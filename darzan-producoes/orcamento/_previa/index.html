@@ -1,0 +1,54 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--papel:#F6F1EA;--tinta:#1E1A16;--suave:#6E6358;--bronze:#8A6634;--linha:#DDD3C6}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--papel);color:var(--tinta);font:400 15px/1.6 Manrope,sans-serif}
+.v{display:none;min-height:100vh;position:relative;overflow:hidden}.v.on{display:block}
+.sc{font:600 10px/1 Manrope;letter-spacing:.3em;text-transform:uppercase;color:var(--suave)}
+.serif{font-family:'Cormorant Garamond',serif;font-weight:400}
+img{display:block;width:100%;height:100%;object-fit:cover}
+.logo{width:44px;height:44px}
+/* A capa de revista */
+#a .foto{position:absolute;inset:0 0 34% 0}
+#a .top{position:absolute;top:18px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+#a .top .sc{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+#a .txt{position:absolute;left:0;right:0;bottom:0;height:42%;padding:0 18px 24px;display:flex;flex-direction:column;justify-content:flex-end}
+#a h1{font-size:clamp(64px,17vw,132px);line-height:.82;letter-spacing:-.03em;margin-bottom:18px;position:relative}
+#a h1 i{display:block;padding-left:12vw}
+#a .meta{display:flex;justify-content:space-between;border-top:1px solid var(--tinta);padding-top:12px}
+#a .meta b{display:block;font:500 20px/1.1 'Cormorant Garamond',serif;letter-spacing:0;text-transform:none;color:var(--tinta);margin-top:6px}
+@media(min-width:900px){#a .foto{inset:0 0 46% 0}#a .txt{height:46%}#a h1{display:flex;gap:.25em;align-items:baseline}#a h1 i{padding:0}}
+/* B editorial dividido */
+#b{display:none;padding:18px}#b.on{display:grid;grid-template-rows:auto 1fr auto;gap:18px}
+#b .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--linha);padding-bottom:14px}
+#b .meio{display:grid;grid-template-columns:1fr;gap:18px}
+#b h1{font-size:clamp(54px,13vw,150px);line-height:.9;letter-spacing:-.02em}
+#b h1 em{color:var(--bronze)}
+#b .foto{height:46vh;border-radius:2px}
+#b p.l{color:var(--suave);max-width:420px}
+#b .rodape{display:flex;gap:22px;border-top:1px solid var(--linha);padding-top:14px}
+#b .rodape b{display:block;font:500 18px 'Cormorant Garamond',serif;letter-spacing:0;text-transform:none;color:var(--tinta);margin-top:4px}
+@media(min-width:900px){#b .meio{grid-template-columns:1.1fr .9fr;align-items:end}#b .foto{height:72vh}}
+/* C álbum */
+#c{padding:22px 18px;text-align:center}
+#c .logo{margin:0 auto 26px}
+#c h1{font-size:clamp(50px,12vw,128px);line-height:.95;letter-spacing:-.02em;margin:14px 0}
+#c h1 em{font-style:italic}
+#c .l{color:var(--suave);max-width:440px;margin:0 auto 26px}
+#c .tira{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;height:38vh;align-items:end}
+#c .tira div{height:80%}#c .tira div:nth-child(2){height:100%}
+#c .data{margin-top:22px;font:italic 400 26px 'Cormorant Garamond',serif}
+@media(min-width:900px){#c .tira{max-width:1000px;margin:0 auto;height:44vh}}
+</style></head><body>
+<section class="v" id="a"><div class="foto"><img src="../comum/fotos/casal.webp"></div>
+<div class="top"><span class="sc">Darzan · Edição 23.01.27</span><span class="sc">Proposta</span></div>
+<div class="txt"><h1 class="serif">O seu sim,<i><em>em filme.</em></i></h1>
+<div class="meta sc"><span>Data<b>23 jan 2027</b></span><span>Início<b>10h</b></span><span>Região<b>Campo Grande</b></span></div></div></section>
+<section class="v" id="b"><div class="top"><img class="logo" src="../comum/logo-preto.svg"><span class="sc">Proposta · Filme de cerimônia</span></div>
+<div class="meio"><div><p class="sc" style="margin-bottom:14px">Nº 01 — Para vocês</p><h1 class="serif">O seu sim, <em><i>em filme.</i></em></h1><p class="l" style="margin-top:16px">Duas formas de guardar o momento mais importante do dia.</p></div><div class="foto"><img src="../comum/fotos/robe.webp"></div></div>
+<div class="rodape sc"><span>Data<b>23 · 01 · 2027</b></span><span>Início<b>10h</b></span><span>Região<b>Campo Grande</b></span></div></section>
+<section class="v" id="c"><img class="logo" src="../comum/logo-preto.svg"><p class="sc">Proposta · Filme de cerimônia</p>
+<h1 class="serif">O seu sim,<br><em>em filme.</em></h1><p class="l">Duas formas de guardar o momento mais importante do dia.</p>
+<div class="tira"><div><img src="../comum/fotos/terco.webp"></div><div><img src="../comum/fotos/casal.webp"></div><div><img src="../comum/fotos/alianca.webp"></div></div>
+<p class="data">sábado, 23 de janeiro de 2027</p></section>
+<script>document.getElementById(location.hash.slice(1)||'a').classList.add('on')</script></body></html>
