@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0D0B0A">
+<meta name="theme-color" content="#0C0C0D">
 <title>Proposta · Darzan Produções</title>
 <meta property="og:title" content="O seu sim, em filme · Darzan Produções">
 <meta property="og:description" content="Proposta do filme de cerimônia · 23/01/2027">
 <link rel="icon" href="../../img/favicon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comum/orcamento.css?v=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum/orcamento.css?v=2">
 </head>
 <body>
 <main id="app"></main>
@@ -21,19 +21,31 @@
 window.ORCAMENTO = {
   cliente: '',                       // só o primeiro nome ou o nome do casal (ex.: 'Ana e Pedro'); vazio = sem nome
   tipo: 'Filme de cerimônia',
-  titulo: 'O seu sim, <em>em filme.</em>',
-  frase: 'Duas formas de guardar o momento mais importante do dia. Escolha a que tem mais a ver com a história de vocês.',
+  titulo: 'O seu sim,<br><i>em filme.</i>',
+  ficha: [['Data', '23.01.2027'], ['Início', '10h'], ['Cobertura', 'Cerimônia'], ['Região', 'Campo Grande']],
   data: '2027-01-23',
-  ficha: [['Data', '23 · Jan · 2027'], ['Início', '10h'], ['Cobertura', 'Cerimônia'], ['Região', 'Campo Grande']],
   validade: '',                      // 'AAAA-MM-DD' (vazio = sem validade)
 
-  olharTexto: 'O bordado no robe, o terço com as iniciais, a aliança, o olhar de quem espera no altar. É isso que fica no filme de vocês.',
-  galeria: [['noivo', 'Quem espera no altar'], ['robe', 'O bordado no robe'], ['terco', 'As iniciais'], ['alianca', 'A aliança'], ['pais', 'Quem sempre esteve junto'], ['casal', 'O olhar']],
+  chamada: 'Duas formas de guardar o momento <i>mais importante</i> do dia.',
+  texto: 'O bordado no robe, o terço com as iniciais, a aliança, o olhar de quem espera no altar. É isso que fica no filme de vocês.',
+  galeria: ['robe', 'terco', 'alianca', 'noivo', 'casal', 'pais'],
 
-  videos: [
-    { titulo: 'Davi e Letícia · Teaser', nuvem: 'davi-e-leticia-teaser' },
+  videos: [                          // nome do vídeo na nuvem (sem -720.mp4) ou youtube: 'link'
     { titulo: 'Kayck e Helloá · Teaser', nuvem: 'kayck-e-helloa-teaser-oficial' },
-    { titulo: 'Carol e Renan · Casal', nuvem: 'casal-carol-e-renan' }
+    { titulo: 'Davi e Letícia · Teaser', nuvem: 'davi-e-leticia-teaser' },
+    { titulo: 'Carol e Renan', nuvem: 'casal-carol-e-renan' },
+    { titulo: 'Davi e Letícia · Casal', nuvem: 'davi-e-leticia-casal' },
+    { titulo: 'Making of da noiva', nuvem: 'davi-e-leticia-making-of' },
+    { titulo: 'Melhores momentos da festa', nuvem: 'melhores-momentos-festa' }
+  ],
+  verticais: [
+    { titulo: 'Depoimento', nuvem: 'depoimento-2025-12-23' },
+    { titulo: 'Trend da aliança', nuvem: 'davi-e-leticia-trend-alianca-vertical' },
+    { titulo: 'Depoimento', nuvem: 'depoimento-2026-05-12' },
+    { titulo: 'Story', nuvem: 'story-1' },
+    { titulo: 'Take', nuvem: 'take-03' },
+    { titulo: 'Story', nuvem: 'story-4' },
+    { titulo: 'Take', nuvem: 'take-14' }
   ],
 
   opcoes: [
@@ -50,15 +62,15 @@ window.ORCAMENTO = {
   saldoQuando: 'até a semana do casamento',
   entrega: 'Todos os vídeos em 4K, entregues por link.',
   condicoes: [
-    ['Reserva', '20% do valor via Pix + assinatura do contrato.'],
-    ['Saldo', 'Até a semana do casamento.'],
-    ['Pagamento', 'Pix ou cartão.'],
-    ['Formato', 'Todos os vídeos em 4K.'],
-    ['Cobertura', 'Cerimônia, a partir das 10h · região do Campo Grande.']
+    ['Reserva', '20% via Pix + contrato'],
+    ['Saldo', 'Até a semana do casamento'],
+    ['Pagamento', 'Pix ou cartão'],
+    ['Formato', 'Todos os vídeos em 4K'],
+    ['Cobertura', 'Cerimônia, a partir das 10h · região do Campo Grande']
   ],
-  fotoFinal: 'padrinhos'
+  fotoFinal: 'joao-bastidores-1'
 };
 </script>
-<script src="../comum/orcamento.js?v=1"></script>
+<script src="../comum/orcamento.js?v=2"></script>
 </body>
 </html>
