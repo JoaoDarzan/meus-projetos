@@ -397,3 +397,31 @@ test('conta fixa dividida (Netflix com o irmão): o débito inteiro do banco con
   assert.deepEqual([r.acao, [...r.grupo].sort()], ['conferir', ['LDV-FF009203001-EU', 'LDV-FF009203001-OUTRO']]);
   assert.equal(casar([{ pid: 'n2', banco: 'BancoTeste', tipo: 'conta', valor: -20.5, data: '2030-01-15', desc: 'x' }], ex)[0].acao, 'novo', 'só metade não confere');
 });
+
+/* a Pluggy às vezes cai por alguns minutos (502): o robô tenta de novo e, se continuar fora, não dá alarme */
+test('Pluggy fora do ar: tenta de novo, e erro de senha continua sendo erro', async () => {
+  const { criarPluggy } = await import('../openfinance/pluggy.mjs');
+  const resp = (status, corpo) => ({ ok: status < 400, status, json: async () => corpo });
+  let n = 0;
+  const volta = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0, 0, 0], fetch: async url => /auth$/.test(url) ? resp(200, { apiKey: 'k' }) : (++n <= 2 ? resp(502) : resp(200, { id: 'x' })) });
+  assert.deepEqual(await volta.item('x'), { id: 'x' }, 'caiu 2 vezes e voltou: deveria funcionar');
+  const fora = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0, 0, 0], fetch: async () => resp(502) });
+  await assert.rejects(fora.item('x'), e => e.foraDoAr === true, 'fora do ar o tempo todo: erro marcado foraDoAr');
+  const rede = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0], fetch: async () => { throw new Error('ECONNRESET'); } });
+  await assert.rejects(rede.item('x'), e => e.foraDoAr === true, 'queda de conexão também');
+  const senha = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0, 0, 0], fetch: async () => resp(401) });
+  await assert.rejects(senha.item('x'), e => !e.foraDoAr && /recusou as credenciais/.test(e.message), 'senha errada não é "fora do ar"');
+});
+
+test('robô com a Pluggy fora do ar: não grava nada e termina sem alarme (o GitHub não manda e-mail)', async () => {
+  const { st, env, fim } = await preparar();
+  const fora = http.createServer((q, r) => { r.writeHead(502); r.end('bad gateway'); });
+  await new Promise(ok => fora.listen(0, '127.0.0.1', ok));
+  try {
+    const antes = st.tabelas.extrato.length;
+    const r = await rodar(Object.assign({}, env, { MODO: 'importar', PLUGGY_URL: `http://127.0.0.1:${fora.address().port}`, PLUGGY_ESPERAS: '0,0' }));
+    assert.equal(r.codigo, 0, 'deveria terminar sem erro: ' + r.saida.slice(-400));
+    assert.match(r.saida, /fora do ar/);
+    assert.equal(st.tabelas.extrato.length, antes, 'não pode gravar nada');
+  } finally { fora.close(); await fim(); }
+});

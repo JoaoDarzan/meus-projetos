@@ -1,7 +1,21 @@
 /* Conversa com a API da Pluggy (Open Finance) só para LER: itens (bancos), contas, lançamentos e faturas.
    As credenciais vêm dos segredos do GitHub (nunca do código). Base: SDK oficial pluggyai/pluggy-node. */
-export function criarPluggy({ clientId, clientSecret, base = 'https://api.pluggy.ai', fetch: f = fetch }) {
+/* a Pluggy às vezes fica fora do ar por alguns minutos (erro 502/503/504, 429 ou queda de conexão): tenta de novo
+   depois de 5, 15 e 30 s; se continuar, o erro sai marcado "foraDoAr" para o robô encerrar sem alarme */
+export const ESPERAS = [5000, 15000, 30000];
+const instavel = st => st === 429 || st >= 500;
+export function criarPluggy({ clientId, clientSecret, base = 'https://api.pluggy.ai', fetch: f0 = fetch, esperas = ESPERAS }) {
   let apiKey = null;
+  const dorme = ms => new Promise(r => setTimeout(r, ms));
+  const f = async (url, op) => {
+    for (let i = 0; ; i++) {
+      let r = null, falhou = null;
+      try { r = await f0(url, op); } catch (e) { falhou = e; }
+      if (r && !instavel(r.status)) return r;
+      if (i >= esperas.length) { const e = new Error(`a Pluggy está fora do ar (${r ? r.status : falhou.message})`); e.foraDoAr = true; throw e; }
+      await dorme(esperas[i]);
+    }
+  };
   const pedir = async (caminho, params = {}) => {
     if (!apiKey) {
       const r = await f(`${base}/auth`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId, clientSecret, nonExpiring: false }) });

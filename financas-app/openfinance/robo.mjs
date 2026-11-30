@@ -29,9 +29,9 @@ async function principal() {
   let ok = true, pg = null, cartoes = [], bancosDoApp = [], contasApp = [];
   if (!process.env.PLUGGY_CLIENT_ID || !process.env.PLUGGY_CLIENT_SECRET) { ok = false; console.log('  ✗ PLUGGY_CLIENT_ID / PLUGGY_CLIENT_SECRET: falta um dos dois'); }
   else {
-    pg = criarPluggy({ clientId: process.env.PLUGGY_CLIENT_ID, clientSecret: process.env.PLUGGY_CLIENT_SECRET, base: process.env.PLUGGY_URL || undefined });
+    pg = criarPluggy({ clientId: process.env.PLUGGY_CLIENT_ID, clientSecret: process.env.PLUGGY_CLIENT_SECRET, base: process.env.PLUGGY_URL || undefined, esperas: process.env.PLUGGY_ESPERAS ? process.env.PLUGGY_ESPERAS.split(',').map(Number) : undefined });
     try { await pg.entrar(); console.log('  ✓ PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET: a Pluggy aceitou'); }
-    catch (e) { ok = false; console.log(`  ✗ PLUGGY_CLIENT_ID / PLUGGY_CLIENT_SECRET: ${e.message}`); }
+    catch (e) { if (e.foraDoAr) throw e; ok = false; console.log(`  ✗ PLUGGY_CLIENT_ID / PLUGGY_CLIENT_SECRET: ${e.message}`); }
   }
   try { cartoes = await ler('cartoes'); contasApp = await ler('contas'); bancosDoApp = contasApp.map(c => c.banco).concat(cartoes.map(k => k.cartao)); console.log('  ✓ DF_CLAUDE_CHAVE: o app aceitou'); }
   catch (e) { ok = false; console.log(`  ✗ DF_CLAUDE_CHAVE: ${e.message}`); }
@@ -44,7 +44,7 @@ async function principal() {
   for (const [i, item] of itens.entries()) {
     const id = item.id;
     let it, banco = item.banco;
-    try { it = await pg.item(id); } catch (e) { console.log(`\n✗ ${banco || 'conexão ' + (i + 1)}: não consegui abrir a conexão (${e.message}). Confira o itemId.`); continue; }
+    try { it = await pg.item(id); } catch (e) { if (e.foraDoAr) throw e; console.log(`\n✗ ${banco || 'conexão ' + (i + 1)}: não consegui abrir a conexão (${e.message}). Confira o itemId.`); continue; }
     const contas = await pg.contas(id);
     /* sem nome no segredo: descobre o banco (o Meu Pluggy chama todos de "MeuPluggy"), sempre com o nome do app */
     let como = 'nome no segredo';
@@ -178,4 +178,9 @@ async function conferenciaDiaria(saldos, caixas, contasApp, extrato) {
   catch (e) { console.log('  · foto do dia: não guardada (falta rodar financas-app/supabase/atualizacao-saldos.sql no Supabase)'); }
 }
 
-principal().catch(e => { console.error('\n✗ ' + e.message); process.exit(1); });
+/* Pluggy fora do ar (depois de tentar de novo): não é defeito do robô nem dos segredos; nada foi gravado,
+   a próxima rodada (a cada 4 horas) traz tudo. Sai sem erro para o GitHub não mandar e-mail de alarme. */
+principal().catch(e => {
+  if (e.foraDoAr) { console.log(`\n⚠ ${e.message}: nada foi gravado, a próxima rodada tenta de novo.`); console.log(`::warning::${e.message}; a próxima rodada tenta de novo`); process.exit(0); }
+  console.error('\n✗ ' + e.message); process.exit(1);
+});
