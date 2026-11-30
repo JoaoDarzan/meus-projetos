@@ -54,13 +54,6 @@
     '<h1 class="h1 rv d1">' + (O.titulo || 'O seu dia, <i>em filme.</i>') + '</h1>' +
     '<div class="ficha rv d2">' + (O.ficha || []).map(function (c) { return '<div><small>' + esc(c[0]) + '</small><b>' + esc(c[1]) + '</b></div>'; }).join('') + '</div></div></header>';
 
-  // 2. A proposta + detalhes
-  var faltam = O.data ? Math.round((dia(O.data) - hoje) / 864e5) : -1;
-  h += '<section><div class="cx resumo-grid"><div>' + eti('A proposta') + '<h2 class="h2 rv d1">' + (O.chamada || esc(O.frase || '')) + '</h2>' +
-    (O.texto ? '<p class="sub rv d2">' + esc(O.texto) + '</p>' : '') + '</div>' +
-    (faltam > 0 ? '<div class="dias rv d2">' + faltam + '<small>dias para o ' + porExtenso(O.data) + '. Cada um deles conta.</small></div>' : '') +
-    '</div>' + ((O.galeria || []).length ? '<div class="tira rv d2">' + O.galeria.map(function (f) { return '<figure><img loading="lazy" src="' + esc(foto(f)) + '" alt=""></figure>'; }).join('') + '</div>' : '') + '</section>';
-
   // 3. Vídeos
   if (vids.length) {
     h += '<section class="preto" id="videos"><div class="cx"><div class="cab lado">' + '<div>' + eti('Assista') + '<h2 class="h2 rv d1">Veja como <i>fica o filme.</i></h2></div>' +
@@ -73,21 +66,11 @@
       '</div></section>';
   }
 
-  // 4. Quem vai filmar
-  var Q = O.quem || {};
-  h += '<section><div class="cx"><div class="quem"><div class="quem-fotos rv"><figure class="a"><img loading="lazy" src="' + esc(foto(Q.foto1 || 'joao-gimbal')) + '" alt="João Darzan filmando com estabilizador"></figure>' +
-    '<figure class="b"><img loading="lazy" src="' + esc(foto(Q.foto2 || 'joao-camera')) + '" alt="João Darzan com a câmera numa festa"></figure></div>' +
-    '<div>' + eti('Quem vai filmar') + '<h2 class="h2 rv d1">Prazer, <i>João Darzan.</i></h2>' +
-    '<p class="sub rv d2">' + esc(Q.texto || 'Videomaker e storymaker em Campinas e região. Eu chego antes, filmo sem atrapalhar e conto o dia de vocês do jeito que ele foi: com calma, verdade e cara de cinema.') + '</p>' +
-    '<ul class="fatos rv d3">' + (Q.fatos || [['Formato', 'Vídeos em 4K'], ['Entrega', 'Por link, para guardar e postar'], ['Equipe', 'Câmera + celular com estabilizador'], ['Atende', 'Campinas e região']])
-      .map(function (f) { return '<li><span>' + esc(f[0]) + '</span><b>' + esc(f[1]) + '</b></li>'; }).join('') + '</ul></div></div>' +
-    '<figure class="larga rv"><img loading="lazy" src="' + esc(foto(Q.larga || 'joao-bastidores-2')) + '" alt="Bastidores de uma gravação"></figure></div></section>';
-
   // 5. Opções
   var nOp = opcoes.length;
   h += '<section class="cinza" id="opcoes"><div class="cx"><div class="cab lado"><div>' + eti(nOp > 1 ? 'Escolha a sua' : 'O que está incluso') +
     '<h2 class="h2 rv d1">' + (O.opcoesTitulo || (nOp > 1 ? (nOp === 2 ? 'Duas' : nOp) + ' formas de <i>guardar esse dia.</i>' : 'Tudo o que <i>vocês recebem.</i>')) + '</h2></div>' +
-    (nOp > 1 ? '<p class="sub rv d2">Toque na opção que mais combina com vocês. O valor e a mensagem de reserva mudam juntos.</p>' : '') + '</div>' +
+    (nOp > 1 ? '<p class="sub rv d2">Toque na que mais combina com vocês.</p>' : '') + '</div>' +
     '<div class="opcoes">' + opcoes.map(function (o, i) {
       var brs = (o.brindes || []).map(function (b) { return [b, 'Brinde']; });
       if (esp) brs.push([esp.nome, 'Até ' + curta(esp.ate)]);
@@ -98,8 +81,8 @@
         (o.itens || []).map(function (t) { return '<li>' + ICO.ok + '<span>' + esc(t) + '</span></li>'; }).join('') +
         brs.map(function (b) { return '<li class="brinde">' + ICO.mais + '<span>' + esc(b[0]) + '</span><em>' + esc(b[1]) + '</em></li>'; }).join('') +
         '</ul><div class="op-preco"><div><small>Investimento</small><strong>' + rs(o.valor) + '</strong></div>' +
-        '<span class="parc">Reserva de ' + rs(Math.round(o.valor * reserva) / 100) + '<br>e o resto depois</span></div></div></article>';
-    }).join('') + '</div></div></section>';
+        '</div><div class="pag"><div><span>Reserva da data · ' + reserva + '% via Pix</span><b>' + rs(Math.round(o.valor * reserva) / 100) + '</b></div><div><span>Saldo ' + esc(O.saldoQuando || 'até a semana do casamento') + '</span><b>' + rs(o.valor - Math.round(o.valor * reserva) / 100) + '</b></div></div></div></article>';
+    }).join('') + '</div>' + (O.rodapeOpcoes ? '<p class="nota-op rv">' + esc(O.rodapeOpcoes) + '</p>' : '') + '</div></section>';
 
   // 6. Condição especial
   if (esp) {
@@ -109,18 +92,15 @@
       '<div class="relogio rv d3" id="relogio" aria-live="off"></div></div></div></section>';
   }
 
-  // 7. Investimento
-  var passos = O.passos || [
-    ['Vocês escolhem', 'Tocam na opção e mandam pelo WhatsApp.'],
-    ['Reserva da data', reserva + '% via Pix e assinatura do contrato. A data fica só de vocês.'],
-    ['O grande dia', 'Eu chego antes, filmo sem atrapalhar. Vocês só vivem.'],
-    ['Entrega', O.entrega || 'Vídeos editados em 4K, por link.']
-  ];
-  h += '<section><div class="cx inv"><div>' + eti('Como funciona') + '<h2 class="h2 rv d1">Do sim <i>ao filme.</i></h2>' +
-    '<ol class="passos rv d2" style="margin-top:40px">' + passos.map(function (p) { return '<li><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></li>'; }).join('') + '</ol>' +
-    '<dl class="conds rv">' + (O.condicoes || []).map(function (c, i, a) { return '<div' + (i === a.length - 1 && a.length % 2 ? ' class="full"' : '') + '><dt>' + esc(c[0]) + '</dt><dd>' + esc(c[1]) + '</dd></div>'; }).join('') + '</dl></div>' +
-    '<aside class="resumo-v rv d2"><p class="eti" style="color:var(--cinza-esc)">Sua escolha</p><h3 id="sNome"></h3><div id="sLinhas"></div>' +
-    '<a class="bt dourado" id="zap3" target="_blank" rel="noopener">' + ICO.zap + 'Reservar a data</a></aside></div></section>';
+  // 4. Quem vai filmar
+  var Q = O.quem || {};
+  h += '<section><div class="cx"><div class="quem"><div class="quem-fotos rv"><figure class="a"><img loading="lazy" src="' + esc(foto(Q.foto1 || 'joao-gimbal')) + '" alt="João Darzan filmando com estabilizador"></figure>' +
+    '<figure class="b"><img loading="lazy" src="' + esc(foto(Q.foto2 || 'joao-camera')) + '" alt="João Darzan com a câmera numa festa"></figure></div>' +
+    '<div>' + eti('Quem vai filmar') + '<h2 class="h2 rv d1">Prazer, <i>João Darzan.</i></h2>' +
+    '<p class="sub rv d2">' + esc(Q.texto || 'Videomaker e storymaker em Campinas e região. Filmo sem atrapalhar, para vocês só viverem o dia.') + '</p>' +
+    (Q.fatos ? '<ul class="fatos rv d3">' + Q.fatos
+      .map(function (f) { return '<li><span>' + esc(f[0]) + '</span><b>' + esc(f[1]) + '</b></li>'; }).join('') + '</ul>' : '') + '</div></div>' +
+    (Q.larga ? '<figure class="larga rv"><img loading="lazy" src="' + esc(foto(Q.larga)) + '" alt=""></figure>' : '') + '</div></section>';
 
   // 8. Final
   h += '<section class="final"><div class="final-bg">' + (O.fotoFinal !== '' ? '<img loading="lazy" src="' + esc(foto(O.fotoFinal || 'joao-bastidores-1')) + '" alt="">' : '') + '</div><div class="cx">' +
@@ -144,13 +124,8 @@
     document.querySelectorAll('.op').forEach(function (el, k) { el.classList.toggle('sel', k === i); el.setAttribute('aria-checked', k === i); });
     var o = opcoes[i]; if (!o) return;
     var r = Math.round(o.valor * reserva) / 100;
-    $('#sNome').textContent = nomeOp(i);
-    $('#sLinhas').innerHTML = '<div class="lin"><span>Reserva (' + reserva + '% via Pix)</span><b>' + rs(r) + '</b></div>' +
-      '<div class="lin"><span>Saldo ' + esc(O.saldoQuando || 'até a semana do casamento') + '</span><b>' + rs(o.valor - r) + '</b></div>' +
-      (o.brindes || []).concat(esp ? [esp.nome] : []).map(function (b) { return '<div class="lin"><span>' + esc(b) + '</span><b>Brinde</b></div>'; }).join('') +
-      '<div class="lin total"><span>Total</span><b>' + rs(o.valor) + '</b></div>';
     $('#bNome').textContent = nomeOp(i); $('#bValor').textContent = rs(o.valor);
-    var l = linkZap(); ['#zap1', '#zap2', '#zap3'].forEach(function (s) { $(s).href = l; });
+    var l = linkZap(); ['#zap1', '#zap2'].forEach(function (s) { $(s).href = l; });
   }
   document.querySelectorAll('.op').forEach(function (el) {
     el.addEventListener('click', function () { escolher(+el.dataset.op); });
@@ -205,11 +180,10 @@
   // Aparecer ao rolar + barra fixa
   var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }); }, { threshold: .12, rootMargin: '0px 0px -40px 0px' });
   document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
-  var barra = $('#barra'), topo = $('.topo'), fim2 = $('.final'), inv = $('.resumo-v');
+  var barra = $('#barra'), topo = $('.topo'), fim2 = $('.final');
   function barraVer() {
     var a = topo.getBoundingClientRect().bottom < 60, b = fim2.getBoundingClientRect().top < innerHeight * .7;
-    var r = inv.getBoundingClientRect(), c = r.top < innerHeight && r.bottom > 0;
-    barra.classList.toggle('on', a && !b && !c);
+    barra.classList.toggle('on', a && !b);
   }
   addEventListener('scroll', barraVer, { passive: true }); barraVer();
 

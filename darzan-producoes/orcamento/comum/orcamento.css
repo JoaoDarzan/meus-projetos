@@ -264,3 +264,11 @@ body::after { content: ''; position: fixed; inset: -50%; z-index: 100; pointer-e
 .dias { background: linear-gradient(180deg, var(--tinta) 30%, #5a4a2e); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .05em; }
 .dias small { -webkit-text-fill-color: var(--cinza); }
 @media print { body::after { display: none; } .bt.dourado { box-shadow: none; } }
+
+/* v4 enxuto: pagamento dentro da opção */
+.op-preco { padding-top: 24px; }
+.pag { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--linha); display: grid; gap: 8px; }
+.pag div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.pag span { color: var(--cinza); }
+.pag b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nota-op { margin-top: 22px; text-align: center; font-size: 14px; color: var(--cinza); }
