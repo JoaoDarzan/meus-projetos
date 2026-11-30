@@ -272,3 +272,5 @@ body::after { content: ''; position: fixed; inset: -50%; z-index: 100; pointer-e
 .pag span { color: var(--cinza); }
 .pag b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .nota-op { margin-top: 22px; text-align: center; font-size: 14px; color: var(--cinza); }
+.topo-bg picture { display: block; width: 100%; height: 100%; }
+.topo-bg img { object-position: center 25%; }

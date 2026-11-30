@@ -48,7 +48,7 @@
 
   // 1. Topo em vídeo
   h += '<header class="topo"><div class="topo-bg">' +
-    (fundo.video ? '<video autoplay muted loop playsinline preload="auto" poster="' + esc(fundo.capa) + '"><source src="' + esc(fundo.video) + '" type="video/mp4"></video>' : '<img src="' + esc(foto(fundo.capa)) + '" alt="">') +
+    (fundo.video ? '<video autoplay muted loop playsinline preload="auto" poster="' + esc(fundo.capa) + '"><source src="' + esc(fundo.video) + '" type="video/mp4"></video>' : '<picture>' + (fundo.celular ? '<source media="(max-width: 700px)" srcset="' + esc(foto(fundo.celular)) + '">' : '') + '<img src="' + esc(foto(fundo.foto || fundo.capa)) + '" alt="João Darzan filmando" fetchpriority="high"></picture>') +
     '</div><div class="cx barra-topo"><img src="../comum/logo-dourado.svg" alt="Darzan Produções"><span class="rec">Proposta</span></div>' +
     '<div class="cx topo-txt"><p class="eti rv">' + esc(O.cliente ? 'Para ' + O.cliente + ' · ' + (O.tipo || '') : (O.tipo || 'Proposta')) + '</p>' +
     '<h1 class="h1 rv d1">' + (O.titulo || 'O seu dia, <i>em filme.</i>') + '</h1>' +
