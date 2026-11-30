@@ -20,3 +20,12 @@ Videomaker e storymaker em Campinas e região. Fale com o usuário **em portugu�
 - **Tarefas sem cara de jogo** (sem nível/XP/confete), com divisões por parte. Tarefa atrasada manda aviso no iPhone todo dia (até 7 dias à frente). **PicPay:** só líquido (o app do banco não mostra bruto). Dinheiro usa espaço que não quebra (`R$\u00a0`): nos testes, use `R\$\s`.
 - YouTube: `marca/youtube-capa.html` e `marca/youtube-perfil.html` geram as imagens do canal.
 - WhatsApp: (19) 99527-3041 · Instagram: @darzanproducoes
+
+## Orçamentos em formato site (combinado com o João em 30/11/2026)
+- **Como o João pede:** abre uma conversa neste repositório e manda cliente, data, local, itens com valor, pagamento e entrega. O Claude monta a página e devolve o link pronto para mandar ao cliente. Mudou valor ou entrega: atualiza a mesma página (o link não muda).
+- **Onde fica:** `darzan-producoes/orcamento/<nome-do-cliente>-<4 letras/números aleatórios>/index.html` → `https://darzan.com.br/orcamento/<pasta>/` (o código no fim impede que alguém adivinhe o link). Publica sozinho no push da `main` (worker `darzanproducoes`).
+- **Modelo:** o primeiro orçamento vira o modelo (`darzan-producoes/orcamento/modelo/`); os próximos copiam ele e trocam só os dados. Visual do site e da marca (`marca/README.md`, logo de `marca/logo/`), sem orçamento com cara de planilha.
+- **O que tem:** nome do cliente, data e local, vídeo de exemplo (dos vídeos do site ou link do YouTube/Vimeo), o que está incluso com o valor de cada item e o total, forma de pagamento, prazo de entrega, validade, botão "Aceitar pelo WhatsApp" ((19) 99527-3041 com mensagem pronta) e "Baixar em PDF" (imprimir da própria página).
+- **Privacidade (o repositório é público):** só primeiro nome ou nome do casal; nunca telefone, CPF, endereço completo ou e-mail do cliente. Toda página de orçamento leva `<meta name="robots" content="noindex">` e não aparece em nenhum menu do site. Orçamento recusado ou velho: apagar a pasta.
+- **Sem custo:** tudo estático na Cloudflare, nada pago.
+- Depois (outro repositório, issue #139 do app-videomaker): a mesma ideia dentro do Finance Maker para cada videomaker. Não misturar.
