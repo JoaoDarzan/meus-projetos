@@ -1,14 +1,18 @@
 /* Orçamento Darzan Produções (v2): branco + preto, cinema e editorial.
    Igual para todas as propostas. Os dados ficam no index.html de cada pasta. */
 :root {
-  --branco: #FFFFFF;
-  --papel: #F5F5F4;
-  --tinta: #0C0C0D;
+  --branco: #FAF9F7;
+  --cartao: #FFFFFF;
+  --ouro: #CDA864;
+  --ouro-claro: #E6CC92;
+  --ouro-esc: #8C6A2F;
+  --papel: #F1EDE7;
+  --tinta: #121110;
   --cinza: #67676C;
   --cinza-esc: #A1A1A6;
-  --linha: #E6E6E8;
+  --linha: #E6E0D7;
   --linha-esc: rgba(255,255,255,.14);
-  --rec: #E5322D;
+  --rec: #CDA864;
   --sans: 'Inter', system-ui, -apple-system, sans-serif;
   --disp: 'Inter Tight', 'Inter', system-ui, sans-serif;
   --ital: 'Instrument Serif', Georgia, serif;
@@ -125,7 +129,7 @@ section { padding: clamp(80px, 12vw, 160px) 0; position: relative; }
 /* 5. Opções */
 .opcoes { display: grid; gap: 16px; }
 @media (min-width: 820px) { .opcoes { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); } }
-.op { position: relative; display: flex; flex-direction: column; background: var(--branco); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; text-align: left; transition: border-color .25s, box-shadow .25s, transform .25s var(--ease); }
+.op { position: relative; display: flex; flex-direction: column; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; text-align: left; transition: border-color .25s, box-shadow .25s, transform .25s var(--ease); }
 .op:hover { transform: translateY(-2px); }
 .op.sel { border-color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta), 0 30px 60px -30px rgba(0,0,0,.35); }
 .op-foto { aspect-ratio: 16 / 9; overflow: hidden; background: var(--papel); }
@@ -175,7 +179,7 @@ section { padding: clamp(80px, 12vw, 160px) 0; position: relative; }
 .passos b { font: 600 18px/1.3 var(--disp); letter-spacing: -.01em; }
 .passos span { font-size: 15px; color: var(--cinza); }
 .conds { margin-top: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--linha); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; }
-.conds div { background: var(--branco); padding: 16px 18px; }
+.conds div { background: var(--cartao); padding: 16px 18px; }
 .conds dt { font: 500 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--cinza); margin-bottom: 8px; }
 .conds dd { font: 500 15px/1.4 var(--sans); }
 .conds div.full { grid-column: 1 / -1; }
@@ -230,3 +234,33 @@ section { padding: clamp(80px, 12vw, 160px) 0; position: relative; }
   .op { box-shadow: none !important; break-inside: avoid; }
   .esp-foto { max-height: 220px; }
 }
+
+/* ===== Textura e dourado (v3): grão de filme em tudo, dourado só nos detalhes ===== */
+body::after { content: ''; position: fixed; inset: -50%; z-index: 100; pointer-events: none; opacity: .07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.preto, .topo, .final { background-color: var(--tinta); background-image: radial-gradient(ellipse 80% 60% at 0% 0%, rgba(205,168,100,.09), transparent 60%), radial-gradient(ellipse 70% 50% at 100% 100%, rgba(205,168,100,.06), transparent 60%); }
+.cinza { background-image: radial-gradient(ellipse 90% 70% at 50% 0%, rgba(255,255,255,.7), transparent 70%); }
+.preto .h1 i, .preto .h2 i, .topo .h1 i, .final .h2 i { color: var(--ouro-claro); }
+.eti .n, .preto .eti .n { color: var(--ouro-esc); }
+.preto .eti .n, .topo .eti .n { color: var(--ouro); }
+.eti .n::after { content: ''; display: inline-block; width: 22px; height: 1px; background: currentColor; vertical-align: middle; margin-left: 10px; opacity: .8; }
+.ficha { border-top-color: rgba(205,168,100,.55); }
+.ficha small { color: var(--ouro-claro); }
+.op.sel { border-color: var(--ouro); box-shadow: 0 0 0 1px var(--ouro), 0 30px 60px -30px rgba(140,106,47,.45); }
+.op.sel .marca-op { background: var(--ouro); border-color: var(--ouro); }
+.selo { white-space: nowrap; background: transparent; color: var(--ouro-esc); border: 1px solid var(--ouro); }
+.op li svg { color: var(--ouro-esc); }
+.op li.brinde em { border-color: var(--ouro); color: var(--ouro-esc); }
+.relogio b, .lin.total b, .dias { color: inherit; }
+.relogio b, .lin.total b { color: var(--ouro-claro); }
+.relogio { border-top-color: rgba(205,168,100,.35); }
+.resumo-v { background-color: var(--tinta); background-image: radial-gradient(ellipse 90% 60% at 100% 0%, rgba(205,168,100,.14), transparent 65%); border: 1px solid rgba(205,168,100,.25); }
+.mini.on img { outline-color: var(--ouro); }
+.bt.dourado { background: linear-gradient(135deg, #E9D3A0 0%, #CDA864 45%, #A9823F 100%); color: #141210; box-shadow: 0 10px 30px -12px rgba(205,168,100,.6); }
+.bt.dourado:hover { filter: brightness(1.06); }
+.final .bt.vazio { border-color: rgba(230,204,146,.6); color: var(--ouro-claro); }
+.rodape { border-top-color: rgba(205,168,100,.3); }
+.dias small { color: var(--cinza); }
+.dias { background: linear-gradient(180deg, var(--tinta) 30%, #5a4a2e); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .05em; }
+.dias small { -webkit-text-fill-color: var(--cinza); }
+@media print { body::after { display: none; } .bt.dourado { box-shadow: none; } }

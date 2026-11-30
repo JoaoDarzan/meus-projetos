@@ -32,7 +32,7 @@
   var sel = Math.max(0, opcoes.findIndex(function (o) { return o.destaque; }));
   var reserva = O.reserva == null ? 20 : O.reserva;
   var vids = O.videos || [], verts = O.verticais || [];
-  var num = 0; function eti(t) { num++; return '<p class="eti rv"><span class="n">' + dd(num) + '</span>— ' + esc(t) + '</p>'; }
+  var num = 0; function eti(t) { num++; return '<p class="eti rv"><span class="n">' + dd(num) + '</span>' + esc(t) + '</p>'; }
   function nomeOp(i) { return 'Opção ' + dd(i + 1) + ' · ' + opcoes[i].nome; }
 
   function linkZap() {
@@ -49,7 +49,7 @@
   // 1. Topo em vídeo
   h += '<header class="topo"><div class="topo-bg">' +
     (fundo.video ? '<video autoplay muted loop playsinline preload="auto" poster="' + esc(fundo.capa) + '"><source src="' + esc(fundo.video) + '" type="video/mp4"></video>' : '<img src="' + esc(foto(fundo.capa)) + '" alt="">') +
-    '</div><div class="cx barra-topo"><img src="../comum/logo-branco.svg" alt="Darzan Produções"><span class="rec">Proposta</span></div>' +
+    '</div><div class="cx barra-topo"><img src="../comum/logo-dourado.svg" alt="Darzan Produções"><span class="rec">Proposta</span></div>' +
     '<div class="cx topo-txt"><p class="eti rv">' + esc(O.cliente ? 'Para ' + O.cliente + ' · ' + (O.tipo || '') : (O.tipo || 'Proposta')) + '</p>' +
     '<h1 class="h1 rv d1">' + (O.titulo || 'O seu dia, <i>em filme.</i>') + '</h1>' +
     '<div class="ficha rv d2">' + (O.ficha || []).map(function (c) { return '<div><small>' + esc(c[0]) + '</small><b>' + esc(c[1]) + '</b></div>'; }).join('') + '</div></div></header>';
@@ -93,7 +93,7 @@
       if (esp) brs.push([esp.nome, 'Até ' + curta(esp.ate)]);
       return '<article class="op rv d' + (i % 3 + 1) + '" data-op="' + i + '" tabindex="0" role="radio" aria-checked="false">' +
         (o.foto ? '<div class="op-foto"><img loading="lazy" src="' + esc(foto(o.foto)) + '" alt=""></div>' : '') +
-        '<div class="op-corpo"><div class="op-top"><span class="eti"><span class="n">' + dd(i + 1) + '</span>— Opção</span>' + (o.selo ? '<span class="selo">' + esc(o.selo) + '</span>' : '') +
+        '<div class="op-corpo"><div class="op-top"><span class="eti"><span class="n">' + dd(i + 1) + '</span>Opção</span>' + (o.selo ? '<span class="selo">' + esc(o.selo) + '</span>' : '') +
         '<span class="marca-op">' + ICO.ok + '</span></div><h3>' + esc(o.nome) + '</h3><ul>' +
         (o.itens || []).map(function (t) { return '<li>' + ICO.ok + '<span>' + esc(t) + '</span></li>'; }).join('') +
         brs.map(function (b) { return '<li class="brinde">' + ICO.mais + '<span>' + esc(b[0]) + '</span><em>' + esc(b[1]) + '</em></li>'; }).join('') +
@@ -120,15 +120,15 @@
     '<ol class="passos rv d2" style="margin-top:40px">' + passos.map(function (p) { return '<li><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></li>'; }).join('') + '</ol>' +
     '<dl class="conds rv">' + (O.condicoes || []).map(function (c, i, a) { return '<div' + (i === a.length - 1 && a.length % 2 ? ' class="full"' : '') + '><dt>' + esc(c[0]) + '</dt><dd>' + esc(c[1]) + '</dd></div>'; }).join('') + '</dl></div>' +
     '<aside class="resumo-v rv d2"><p class="eti" style="color:var(--cinza-esc)">Sua escolha</p><h3 id="sNome"></h3><div id="sLinhas"></div>' +
-    '<a class="bt cheio" style="background:#fff;color:var(--tinta)" id="zap3" target="_blank" rel="noopener">' + ICO.zap + 'Reservar a data</a></aside></div></section>';
+    '<a class="bt dourado" id="zap3" target="_blank" rel="noopener">' + ICO.zap + 'Reservar a data</a></aside></div></section>';
 
   // 8. Final
   h += '<section class="final"><div class="final-bg">' + (O.fotoFinal !== '' ? '<img loading="lazy" src="' + esc(foto(O.fotoFinal || 'joao-bastidores-1')) + '" alt="">' : '') + '</div><div class="cx">' +
     '<h2 class="h2 rv">' + (O.fraseFinal || 'Vamos garantir <i>o ' + (O.data ? curta(O.data) : 'seu dia') + '?</i>') + '</h2>' +
     '<p class="sub rv d1">Me conta qual opção combina com vocês e eu envio o contrato.</p>' +
     (vencida ? '<p class="vencido">Esta proposta venceu em ' + longa(O.validade) + '. Me chama no WhatsApp que eu atualizo para vocês.</p>' : '') +
-    '<div class="botoes rv d2"><a class="bt cheio" id="zap2" target="_blank" rel="noopener">' + ICO.zap + 'Aceitar pelo WhatsApp</a><button class="bt vazio" id="pdf">Baixar em PDF</button></div>' +
-    '<div class="rodape"><img src="../comum/logo-branco.svg" alt=""><span>Darzan Produções · Campinas e região</span><span>WhatsApp (19) 99527-3041</span>' +
+    '<div class="botoes rv d2"><a class="bt dourado" id="zap2" target="_blank" rel="noopener">' + ICO.zap + 'Aceitar pelo WhatsApp</a><button class="bt vazio" id="pdf">Baixar em PDF</button></div>' +
+    '<div class="rodape"><img src="../comum/logo-dourado.svg" alt=""><span>Darzan Produções · Campinas e região</span><span>WhatsApp (19) 99527-3041</span>' +
     '<a href="https://instagram.com/darzanproducoes" target="_blank" rel="noopener">@darzanproducoes</a>' +
     (O.validade && !vencida ? '<span>Proposta válida até ' + longa(O.validade) + '</span>' : '') + '</div></div></section>';
 
