@@ -670,6 +670,16 @@
           : `<b>Diferença de ${u.brl(Math.abs(difT))} com o banco.</b> O banco tem ${difT > 0 ? 'mais' : 'menos'} do que o app: falta algum lançamento ${difT > 0 ? 'de entrada (rendimento da conta, Pix recebido)' : 'de saída'} no app.`}${ok && dif.length ? ` <span class="c-muted">Centavos de rendimento da conta ficam de fora.</span>` : ''}</span></div>
       </div></section>`;
   }
+  /* nome da aba que não cabe (letra mais larga em alguns aparelhos, ex.: "Equipamentos" no celular pequeno): diminui só o necessário */
+  function ajustarAbas() {
+    const tb = $('tabbar'); if (!tb) return;
+    tb.style.removeProperty('--tabfs');
+    const ss = [...tb.querySelectorAll('.tab>span:last-child')].filter(x => x.parentElement.clientWidth > 0);
+    const r = Math.min(1, ...ss.map(x => (x.parentElement.clientWidth - 2) / Math.max(1, x.scrollWidth)));
+    if (r < 1) tb.style.setProperty('--tabfs', Math.max(.7, r).toFixed(3));
+  }
+  addEventListener('resize', () => ajustarAbas());
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ajustarAbas());
   /* os potes (metas) que moram nesta caixinha e o que sobra livre */
   function potesDaCaixinha(cx, v) {
     const ps = c.potesDa(cx); if (!ps.length) return '';
@@ -1658,6 +1668,7 @@
   function nav() {
     const urg = c.urgentes();
     $('tabbar').innerHTML = TABS.map(([k, n, i]) => k === 'tarefas' ? `<button class="tab mid" type="button" data-a="go" data-v="tarefas" ${ui.view === k ? 'aria-current="page"' : ''}><span class="orb">${u.svg(i)}</span>${urg ? `<span class="cnt">${urg}</span>` : ''}<span>${n}</span></button>` : `<button class="tab" type="button" data-a="go" data-v="${u.esc(k)}" ${ui.view === k ? 'aria-current="page"' : ''}>${u.svg(i)}<span>${n}</span></button>`).join('');
+    ajustarAbas();
     const nov = c.novidades().novas.length;
     $('snav').innerHTML = TABS.map(([k, n, i]) => `<button type="button" data-a="go" data-v="${u.esc(k)}" ${ui.view === k ? 'aria-current="page"' : ''}>${u.svg(i)}${n}${k === 'tarefas' && urg ? `<span class="cnt">${urg}</span>` : ''}</button>`).join('') + `<div class="sep"></div><button type="button" data-a="novidades">${u.svg('bell')}Novidades do banco${nov ? `<span class="cnt">${nov}</span>` : ''}</button><button type="button" data-a="irRel" data-v="mes">${u.svg('chart-column')}Relatórios</button><button type="button" data-a="ocultar">${u.svg(ui.oculto ? 'eye-off' : 'eye')}${ui.oculto ? 'Mostrar valores' : 'Esconder valores'}</button><button type="button" data-a="conta">${u.svg('user')}Sua conta</button>`;
     $('sbrand').innerHTML = `<div class="ringw">${foto()}</div><div><b>João Darzan</b><span>Finanças e Darzan Produções</span></div>`;
