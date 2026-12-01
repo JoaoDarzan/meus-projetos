@@ -55,16 +55,22 @@
       return '<figure class="' + c + ' rv"><img loading="lazy" src="' + esc(img(f)) + '" alt=""></figure>';
     }).join('') : [1, 2, 3].map(function (n) { return '<figure class="' + (n === 1 ? 'f' : 'm') + ' reserva rv">Frame do filme</figure>'; }).join('')) + '</div></div></section>';
 
-  // Cenas extras
+  // Cenas extras: um player grande + miniaturas (cada cena: { titulo, video: 'cenas/take-01.mp4', capa: 'cenas/take-01.webp' })
   var cenas = E.cenas || [];
   var breve = E.cenasEmBreve || 0;
-  if (cenas.length || breve) {
-    h += '<section class="preto"><div class="cx"><p class="eti rv">Cenas extras</p><h2 class="h2 rv d1">Um pouco <i>a mais.</i></h2>' +
-      '<p class="sub rv d1">' + esc(E.textoCenas || 'Pedacinhos curtos do dia, para assistir rapidinho e postar quando quiserem.') + '</p><div class="cenas">' +
-      cenas.map(function (c) { return '<div class="cena rv' + (c.vertical === false ? ' h' : '') + '"><video src="' + esc(c.video) + '" poster="' + esc(img(c.capa)) + '" controls playsinline preload="metadata"></video>' + (c.titulo ? '<span>' + esc(c.titulo) + '</span>' : '') + '</div>'; }).join('') +
+  if (cenas.length) {
+    h += '<section class="preto" id="cenas"><div class="cx"><p class="eti rv">Cenas extras</p><h2 class="h2 rv d1">Um pouco <i>a mais.</i></h2>' +
+      '<p class="sub rv d1">' + esc(E.textoCenas || 'Pedacinhos do dia para assistir rapidinho. Os arquivos em qualidade máxima estão no Google Drive.') + '</p>' +
+      '<div class="palco-c rv"><video id="cenaV" controls playsinline preload="metadata" poster="' + esc(cenas[0].capa) + '" src="' + esc(cenas[0].video) + '"></video></div>' +
+      '<div class="minis rv">' + cenas.map(function (c, i) {
+        return '<button class="mini-c' + (i ? '' : ' on') + '" data-c="' + i + '"><img loading="lazy" src="' + esc(c.capa) + '" alt=""><span>' + esc(c.titulo || 'Cena ' + (i + 1)) + '</span></button>';
+      }).join('') + '</div></div></section>';
+  } else if (breve) {
+    h += '<section class="preto"><div class="cx"><p class="eti rv">Cenas extras</p><h2 class="h2 rv d1">Um pouco <i>a mais.</i></h2><div class="cenas">' +
       Array.apply(null, Array(breve)).map(function () { return '<div class="cena breve rv"><div><b>Em breve</b><small>Mais uma cena chegando</small></div></div>'; }).join('') +
       '</div></div></section>';
   }
+
 
   // Obrigado
   var carta = E.carta || [];
@@ -88,6 +94,15 @@
       f.src = 'https://www.youtube-nocookie.com/embed/' + b.dataset.yt + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
       f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.title = b.getAttribute('aria-label');
       b.replaceWith(f);
+    });
+  });
+  var cv = document.getElementById('cenaV');
+  document.querySelectorAll('.mini-c').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var c = cenas[+b.dataset.c];
+      document.querySelectorAll('.mini-c').forEach(function (m) { m.classList.toggle('on', m === b); });
+      cv.poster = c.capa; cv.src = c.video; cv.play().catch(function () {});
+      cv.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
   });
   var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }); }, { threshold: .1 });
