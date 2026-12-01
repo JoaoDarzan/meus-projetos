@@ -90,6 +90,7 @@
   document.getElementById('app').innerHTML = h;
   if (E.posCelular) document.documentElement.style.setProperty('--pos-cel', E.posCelular);
   if (E.aspectoCelular) document.documentElement.style.setProperty('--asp-cel', E.aspectoCelular);
+  if (E.posPC) document.documentElement.style.setProperty('--pos-pc', E.posPC);
   document.querySelectorAll('.yt').forEach(function (b) {
     b.addEventListener('click', function () {
       var f = document.createElement('iframe');

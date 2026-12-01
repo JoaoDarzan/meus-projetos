@@ -173,3 +173,4 @@ section { padding: clamp(80px, 12vw, 150px) 0; position: relative; }
 .janela video { width: min(100%, 1200px); max-height: 86svh; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; }
 .fechar { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; font-size: 26px; line-height: 1; }
 .gv img { position: absolute; inset: 0; }
+@media (min-width: 701px) { .topo-bg img { object-position: var(--pos-pc, center); } }
