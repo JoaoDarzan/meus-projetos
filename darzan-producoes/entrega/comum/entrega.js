@@ -36,14 +36,14 @@
       '<a class="yt-link" href="https://youtu.be/' + vid + '" target="_blank" rel="noopener">Assistir no YouTube ↗</a></div>';
   }
   h += '<section class="preto" id="filme"><div class="cx"><p class="eti rv">O filme</p><h2 class="h2 rv d1">Chegou <i>o filme de vocês.</i></h2>' +
-    '<p class="sub rv d1">Aperte o play para assistir aqui mesmo. Para guardar na qualidade original, baixe pelo Google Drive.</p>' +
+    '<p class="sub rv d1">' + esc(E.textoFilme || 'Aperte o play para assistir aqui mesmo. Para ver com a melhor qualidade, assistam direto no YouTube ou baixem o vídeo pelo Google Drive.') + '</p>' +
     '<div class="videos">' + player('filme', 'O filme', E.capaFilme, true) +
     player('teaser', 'Teaser', E.capaTeaser) +
-    '<div class="baixar rv"><p class="eti">Qualidade original</p><h3>Baixe o filme' + (E.tamanho ? ' <small>' + esc(E.tamanho) + '</small>' : '') + '</h3>' +
-    '<a class="bt dourado" href="' + esc(E.drive) + '" target="_blank" rel="noopener">' + ICO.baixar + 'Abrir no Google Drive</a>' +
+    '<div class="baixar rv"><p class="eti">Qualidade original</p><h3>Baixe os arquivos</h3><p class="baixar-txt">' + esc(E.textoBaixar || 'O filme, o teaser e todos os vídeos estão juntos numa pasta do Google Drive.') + '</p>' +
+    '<a class="bt dourado" href="' + esc(E.drive) + '" target="_blank" rel="noopener">' + ICO.baixar + 'Abrir a pasta no Drive</a>' +
     '<ul class="dicas">' + (E.dicas || [
       'No celular, abra pelo app do Google Drive.',
-      'Baixe no Wi-Fi e confira se tem espaço livre' + (E.tamanho ? ' (' + E.tamanho + ')' : '') + '.',
+      'Baixe no Wi-Fi e confira se tem espaço livre' + (E.tamanho ? ' (só o filme tem ' + E.tamanho + ')' : '') + '.',
       'Guarde uma cópia em mais de um lugar: computador, HD ou outra nuvem.'
     ]).map(function (d, i) { return '<li><b>0' + (i + 1) + '</b><span>' + esc(d) + '</span></li>'; }).join('') + '</ul></div>' +
     '</div></div></section>';

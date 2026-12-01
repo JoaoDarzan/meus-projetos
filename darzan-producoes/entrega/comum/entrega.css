@@ -148,3 +148,4 @@ section { padding: clamp(80px, 12vw, 150px) 0; position: relative; }
 .mini-c img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; }
 .mini-c.on img { outline: 2px solid var(--ouro); outline-offset: 2px; }
 .mini-c span { display: block; font-size: 13px; margin-top: 8px; color: #fff; }
+.baixar-txt { font-size: 15px; color: var(--cinza-esc); margin: -8px 0 20px; }
