@@ -19,29 +19,38 @@
 
   var h = '';
   // Topo
-  var capa = img(E.capa || frames[0]);
+  var capa = img(E.capa);
   h += '<header class="topo"><div class="topo-bg' + (capa ? '' : ' vazio-foto') + '">' + (capa ? (E.capaCelular ? '<picture><source media="(max-width: 700px)" srcset="' + esc(img(E.capaCelular)) + '">' : '<picture>') + '<img src="' + esc(capa) + '" alt="' + esc(nomes) + '" fetchpriority="high"' + '></picture>' : '') + '</div>' +
     '<div class="cx barra-topo"><img src="' + COMUM + 'logo-dourado.svg" alt="Darzan Produções"><span>Entrega do filme</span></div>' +
     '<div class="cx topo-txt"><p class="eti rv">O filme de</p><h1 class="h1 rv d1">' + (E.titulo || esc(nomes)) + '</h1>' +
     (E.data ? '<p class="topo-data rv d2">' + esc(E.data) + '</p>' : '') + '</div></header>';
 
-  // Assistir
-  var capa2 = img(E.capaFilme || frames[1] || frames[0]);
-  h += '<section class="preto" id="filme"><div class="cx assistir"><a class="capa-filme rv' + (capa2 ? '' : ' vazio-foto') + '" href="' + esc(E.drive) + '" target="_blank" rel="noopener" aria-label="Assistir ao filme">' +
-    (capa2 ? '<img loading="lazy" src="' + esc(capa2) + '" alt="">' : '') + '<i class="play"></i></a>' +
-    '<div><p class="eti rv">O filme</p><h2 class="h2 rv d1">Chegou <i>o filme de vocês.</i></h2>' +
-    '<p class="sub rv d1">' + esc(E.textoFilme || 'O filme completo está guardado no Google Drive, na qualidade original. Toque para assistir ou baixar.') + '</p>' +
-    '<div class="botoes rv d2"><a class="bt dourado" href="' + esc(E.drive) + '" target="_blank" rel="noopener">' + ICO.play + 'Assistir ao filme</a>' +
-    (baixar ? '<a class="bt vazio" href="' + esc(baixar) + '" target="_blank" rel="noopener">' + ICO.baixar + 'Baixar' + (E.tamanho ? ' (' + esc(E.tamanho) + ')' : '') + '</a>' : '') + '</div>' +
-    '<ul class="dicas rv d2">' + (E.dicas || [
-      'No celular, abra pelo app do Google Drive para o vídeo rodar sem travar.',
-      'Para baixar, use Wi-Fi e confira se tem espaço livre' + (E.tamanho ? ' (o arquivo tem ' + E.tamanho + ')' : '') + '.',
-      'Guarde uma cópia em mais de um lugar: computador, HD externo ou outra nuvem.'
-    ]).map(function (d, i) { return '<li><b>0' + (i + 1) + '</b><span>' + esc(d) + '</span></li>'; }).join('') + '</ul></div></div></section>';
+  // Assistir: filme e teaser do YouTube (toca na página) + Drive para baixar
+  var yt = E.youtube || {};
+  function ytId(u) { var m = String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
+  function player(chave, rotulo, capaF, grande) {
+    var vid = ytId(yt[chave]); if (!vid) return '';
+    var cp = img(capaF) || 'https://i.ytimg.com/vi/' + vid + '/maxresdefault.jpg';
+    return '<div class="video' + (grande ? ' grande' : '') + ' rv"><button class="yt" data-yt="' + vid + '" aria-label="Assistir ' + esc(rotulo) + '">' +
+      '<img loading="lazy" src="' + esc(cp) + '" alt=""><i class="play"></i><span class="yt-nome">' + esc(rotulo) + '</span></button>' +
+      '<a class="yt-link" href="https://youtu.be/' + vid + '" target="_blank" rel="noopener">Assistir no YouTube ↗</a></div>';
+  }
+  h += '<section class="preto" id="filme"><div class="cx"><p class="eti rv">O filme</p><h2 class="h2 rv d1">Chegou <i>o filme de vocês.</i></h2>' +
+    '<p class="sub rv d1">Aperte o play para assistir aqui mesmo. Para guardar na qualidade original, baixe pelo Google Drive.</p>' +
+    '<div class="videos">' + player('filme', 'O filme', E.capaFilme, true) +
+    player('teaser', 'Teaser', E.capaTeaser) +
+    '<div class="baixar rv"><p class="eti">Qualidade original</p><h3>Baixe o filme' + (E.tamanho ? ' <small>' + esc(E.tamanho) + '</small>' : '') + '</h3>' +
+    '<a class="bt dourado" href="' + esc(E.drive) + '" target="_blank" rel="noopener">' + ICO.baixar + 'Abrir no Google Drive</a>' +
+    '<ul class="dicas">' + (E.dicas || [
+      'No celular, abra pelo app do Google Drive.',
+      'Baixe no Wi-Fi e confira se tem espaço livre' + (E.tamanho ? ' (' + E.tamanho + ')' : '') + '.',
+      'Guarde uma cópia em mais de um lugar: computador, HD ou outra nuvem.'
+    ]).map(function (d, i) { return '<li><b>0' + (i + 1) + '</b><span>' + esc(d) + '</span></li>'; }).join('') + '</ul></div>' +
+    '</div></div></section>';
 
   // Galeria de frames
   h += '<section><div class="cx"><p class="eti rv">Momentos</p><h2 class="h2 rv d1">' + (E.tituloFotos || 'Alguns quadros <i>do dia de vocês.</i>') + '</h2>' +
-    '<div class="galeria">' + (frames.length > 2 ? frames.slice(2).map(function (f, k, a) {
+    '<div class="galeria">' + (frames.length ? frames.map(function (f, k, a) {
       var c = k % 3 === 0 || (k % 3 === 1 && k === a.length - 1) ? 'f' : 'm';
       return '<figure class="' + c + ' rv"><img loading="lazy" src="' + esc(img(f)) + '" alt=""></figure>';
     }).join('') : [1, 2, 3].map(function (n) { return '<figure class="' + (n === 1 ? 'f' : 'm') + ' reserva rv">Frame do filme</figure>'; }).join('')) + '</div></div></section>';
@@ -73,6 +82,14 @@
 
   document.getElementById('app').innerHTML = h;
   if (E.posCelular) document.documentElement.style.setProperty('--pos-cel', E.posCelular);
+  document.querySelectorAll('.yt').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + b.dataset.yt + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+      f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.title = b.getAttribute('aria-label');
+      b.replaceWith(f);
+    });
+  });
   var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }); }, { threshold: .1 });
   document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
 })();

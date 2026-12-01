@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comum/entrega.css?v=3">
+<link rel="stylesheet" href="../comum/entrega.css?v=4">
 </head>
 <body>
 <main id="app"></main>
@@ -25,34 +25,23 @@ window.ENTREGA = {
   drive: 'https://drive.google.com/file/d/1yHlvgBur9JAm9kocNbidWJPGKZJ8-ZLq/view',
   tamanho: '3,9 GB',
 
-  // prints do filme, na pasta frames/ (ex.: 'frame-01' = frames/frame-01.webp).
-  // 1º = fundo do topo, 2º = capa do botão do filme, do 3º ao 9º = galeria.
-  frames: [
-    '01-casal-sorrindo',
-    '03-silhueta-cruz',
-    '21-drone-capela',
-    '18-sapatos-terco',
-    '19-sapatos-jardim',
-    '22-recepcao',
-    '20-caixa-alianca',
-    '06-olhar-casal',
-    '02-casal-abraco',
-    '07-casal-campo',
-    '05-beijo-inclinado',
-    '09-votos',
-    '10-cerimonia',
-    '11-aliancas',
-    '12-beijo-cerimonia',
-    '16-pais',
-    '17-pai-emocionado',
-    '13-comemoracao-familia',
-    '14-brinde',
-    '15-festa',
-    '04-capela-ceu',
-    '08-beijo-capela'
-  ],
-  capaCelular: '04-capela-ceu',      // topo no celular (tela em pé): o casal no alto da capela
+  // prints do filme ficam na pasta frames/ (ex.: 'n01-beijo-na-testa' = frames/n01-beijo-na-testa.webp)
+  youtube: { filme: 'https://youtu.be/zmtCkzqS-NM', teaser: 'https://youtu.be/70-VSry-s5Y' },
+  capa: 'n01-beijo-na-testa',         // topo no computador
+  capaCelular: 'n10-beijo-na-capela', // topo no celular (tela em pé)
   posCelular: '50% center',
+  capaFilme: 'n06-casal-sorrindo',
+  capaTeaser: 'n12-silhueta-cruz',
+
+  // galeria, na ordem do dia (1 grande + 2 menores, repetindo)
+  frames: [
+    'n47-drone-capela', 'n37-maquiagem', 'n42-presente-relogio',
+    'n17-entrada-com-pai', 'n20-risada-no-altar', 'n24-beijo-votos',
+    'n23-beijo-inclinado', 'n27-avos-abracados', 'n30-foto-de-infancia',
+    'n09-casal-no-campo', 'n44-sapatos-terco', '20-caixa-alianca',
+    'n34-comemoracao', 'n31-entrada-na-festa', '14-brinde',
+    'n11-capela-ao-fundo'
+  ],
 
   carta: [
     'Vitória e Marlon, muito obrigado por confiarem no meu trabalho para guardar um dia tão importante.',
@@ -66,6 +55,6 @@ window.ENTREGA = {
   cenasEmBreve: 4                     // espaços "Em breve" enquanto as cenas não chegam
 };
 </script>
-<script src="../comum/entrega.js?v=3"></script>
+<script src="../comum/entrega.js?v=4"></script>
 </body>
 </html>
