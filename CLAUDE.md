@@ -28,4 +28,5 @@ Videomaker e storymaker em Campinas e região. Fale com o usuário **em portugu�
 - **O que tem:** nome do cliente, data e local, vídeo de exemplo (dos vídeos do site ou link do YouTube/Vimeo), o que está incluso com o valor de cada item e o total, forma de pagamento, prazo de entrega, validade, botão "Aceitar pelo WhatsApp" ((19) 99527-3041 com mensagem pronta) e "Baixar em PDF" (imprimir da própria página).
 - **Privacidade (o repositório é público):** só primeiro nome ou nome do casal; nunca telefone, CPF, endereço completo ou e-mail do cliente. Toda página de orçamento leva `<meta name="robots" content="noindex">` e não aparece em nenhum menu do site. Orçamento recusado ou velho: apagar a pasta.
 - **Sem custo:** tudo estático na Cloudflare, nada pago.
+- **Entregas de filme:** `darzan-producoes/entrega/<casal>-<código>/` (mesmo visual, noindex): link do Drive, prints do filme em `frames/`, agradecimento com foto do João, cenas extras. Como fazer: `entrega/LEIA-ME.md`.
 - Depois (outro repositório, issue #139 do app-videomaker): a mesma ideia dentro do Finance Maker para cada videomaker. Não misturar.
