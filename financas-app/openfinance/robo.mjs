@@ -38,7 +38,7 @@ async function principal() {
   if (probs.length || !itens.length) { ok = false; console.log(`  ✗ PLUGGY_ITEMS: ${itens.length} número(s) de conexão certos${probs.length ? '; problemas:\n' + probs.map(x => '      · ' + x).join('\n') : ''}`); }
   else console.log(`  ✓ PLUGGY_ITEMS: ${itens.length} número(s) de conexão no formato certo`);
   if (!ok) throw new Error('arrume o segredo marcado com ✗ e rode de novo (nada foi gravado)');
-  let abertos = 0, semNome = 0;
+  let abertos = 0, semNome = 0, atualizados = 0;
   const saldos = [], caixas = [], detalhes = [];
   const propostas = [];
   for (const [i, item] of itens.entries()) {
@@ -56,6 +56,8 @@ async function principal() {
     }
     abertos++;
     if (!como) semNome++;
+    /* conexão com mais de 3 horas sem atualizar: pede uma atualização agora (os gastos do dia chegam na próxima rodada) */
+    if (MODO === 'importar' && (!it.lastUpdatedAt || Date.now() - Date.parse(it.lastUpdatedAt) > 3 * 3600e3)) { const pedi = await pg.atualizar(id).catch(() => false); if (pedi) atualizados++; }
     console.log(`\n${banco}${como ? ` (reconhecido pelo ${como})` : ' ✗ não reconheci qual banco é'}: conexão ${it.status}${it.lastUpdatedAt ? ' · atualizada em ' + String(it.lastUpdatedAt).slice(0, 10) : ''} · ${contas.length} conta(s)`);
     contas.filter(c => c.type === 'BANK' && c.subtype !== 'SAVINGS_ACCOUNT').slice(0, 1).forEach(c => saldos.push({ banco, saldo: c.balance, em: it.lastUpdatedAt || '' }));
     /* caixinhas e cofrinhos: o banco manda como investimento (ou poupança); guarda o saldo de cada um para o app conferir todo dia */
@@ -86,6 +88,7 @@ async function principal() {
     await gravar(detalhes.map(d => ({ tabela: 'extrato', op: 'salvar', linha: { id: 'LOFD-' + sem(d.banco).replace(/[^a-z0-9]+/g, '-'), data: hoje, banco: d.banco, descricao: 'Detalhe das caixinhas (Open Finance)', grupo: 'Guardado', tipo: 'conta', valor: 0, categoria: '', subcategoria: '', status: 'Cancelado', parcela: '', obs: JSON.stringify(d).slice(0, 60000) } })));
     console.log(`\nDetalhe das caixinhas guardado no app (escondido): ${detalhes.length} banco(s).`); return;
   }
+  if (atualizados) console.log(`\nPedi aos bancos para atualizar ${atualizados} conexão(ões): o que ainda não chegou vem na próxima rodada.`);
   if (MODO === 'diagnostico') { console.log('\nDiagnóstico pronto: a conexão com os bancos funciona. Nada foi gravado.'); return; }
 
   const extrato = await ler('extrato'), mem = memoria(extrato);

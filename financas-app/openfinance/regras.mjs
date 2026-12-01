@@ -135,9 +135,19 @@ export function regraFixa(p) {
 export function casar(propostas, extrato) {
   const usados = new Set(), porPid = new Map();
   /* já importado = linha de verdade com a marca "OF <id>" (a prévia escondida não conta; a cancelada conta: foi excluída ou ignorada de propósito) */
-  extrato.forEach(l => { if (/^LOFP-/.test(l.id)) return; const m = String(l.obs || '').match(/OF ([0-9a-f-]{20,})/i) || (l.status === 'Cancelado' && String(l.obs || '').match(/OFP ([0-9a-f-]{20,})/i)); /* pendente que você cancelou também não volta */ if (m) { porPid.set(m[1], l.id); usados.add(l.id); } });
+  /* compra que entrou pendente ("OFP <id>", ou a linha LOF-<id>) e você já arrumou: quando o banco confirma, a MESMA linha é conferida
+     (ganha "OF <id>" e vira paga), nunca recriada por cima — antes a linha era escrita de novo e perdia a categoria */
+  const pendPorPid = new Map();
+  extrato.forEach(l => {
+    if (/^LOFP-/.test(l.id)) return;
+    const m = String(l.obs || '').match(/\bOF ([0-9a-f-]{20,})/i), mp = String(l.obs || '').match(/\bOFP ([0-9a-f-]{20,})/i), pid = /^LOF-/.test(l.id) ? l.id.slice(4) : null;
+    if (m) { porPid.set(m[1], l.id); usados.add(l.id); }
+    else if (mp && l.status === 'Cancelado') { porPid.set(mp[1], l.id); usados.add(l.id); } /* pendente que você cancelou também não volta */
+    else if (mp || pid) pendPorPid.set(mp ? mp[1] : pid, l.id); /* sem 'usados': se o banco confirmar com outro número, a linha ainda casa por valor e data */
+  });
   return propostas.map(p => {
     if (porPid.has(p.pid)) return Object.assign({ acao: 'ja-importado', app: porPid.get(p.pid) }, p);
+    if (pendPorPid.has(p.pid) && !usados.has(pendPorPid.get(p.pid))) { usados.add(pendPorPid.get(p.pid)); return Object.assign({ acao: p.pendente ? 'ja-importado' : 'conferir', app: pendPorPid.get(p.pid) }, p); }
     const cands = extrato.filter(l => !usados.has(l.id) && l.status !== 'Cancelado' && !/^LOFP-|^LDV-/.test(l.id) && sem(l.banco) === sem(p.banco)
       && (/cart/i.test(l.tipo) ? 'cartão' : 'conta') === p.tipo && Math.abs((+l.valor || 0) - p.valor) < 0.011
       && (l.status === 'Previsto' ? dias(String(l.data).slice(0, 10), p.data) >= -7 && dias(String(l.data).slice(0, 10), p.data) <= 20 : Math.abs(dias(String(l.data).slice(0, 10), p.data)) <= 3))
