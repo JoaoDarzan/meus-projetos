@@ -60,11 +60,12 @@
   var breve = E.cenasEmBreve || 0;
   if (cenas.length) {
     h += '<section class="preto" id="cenas"><div class="cx"><p class="eti rv">Cenas extras</p><h2 class="h2 rv d1">Um pouco <i>a mais.</i></h2>' +
-      '<p class="sub rv d1">' + esc(E.textoCenas || 'Pedacinhos do dia para assistir rapidinho. Os arquivos em qualidade máxima estão no Google Drive.') + '</p>' +
-      '<div class="palco-c rv"><video id="cenaV" controls playsinline preload="metadata" poster="' + esc(cenas[0].capa) + '" src="' + esc(cenas[0].video) + '"></video></div>' +
-      '<div class="minis rv">' + cenas.map(function (c, i) {
-        return '<button class="mini-c' + (i ? '' : ' on') + '" data-c="' + i + '"><img loading="lazy" src="' + esc(c.capa) + '" alt=""><span>' + esc(c.titulo || 'Cena ' + (i + 1)) + '</span></button>';
-      }).join('') + '</div></div></section>';
+      '<p class="sub rv d1">' + esc(E.textoCenas || 'Toque numa cena para assistir. Os arquivos em qualidade máxima estão na pasta do Google Drive.') + '</p>' +
+      '<div class="gv-grade">' + cenas.map(function (c, i) {
+        return '<button class="gv rv" data-c="' + i + '" aria-label="Assistir cena ' + (i + 1) + '"><img loading="lazy" src="' + esc(c.capa) + '" alt=""><i class="play"></i></button>';
+      }).join('') + '</div>' +
+      '<div class="janela" id="janela" role="dialog" aria-modal="true"><button class="fechar" aria-label="Fechar">×</button><video id="cenaV" controls playsinline></video></div>' +
+      '</div></div></section>';
   } else if (breve) {
     h += '<section class="preto"><div class="cx"><p class="eti rv">Cenas extras</p><h2 class="h2 rv d1">Um pouco <i>a mais.</i></h2><div class="cenas">' +
       Array.apply(null, Array(breve)).map(function () { return '<div class="cena breve rv"><div><b>Em breve</b><small>Mais uma cena chegando</small></div></div>'; }).join('') +
@@ -88,6 +89,7 @@
 
   document.getElementById('app').innerHTML = h;
   if (E.posCelular) document.documentElement.style.setProperty('--pos-cel', E.posCelular);
+  if (E.aspectoCelular) document.documentElement.style.setProperty('--asp-cel', E.aspectoCelular);
   document.querySelectorAll('.yt').forEach(function (b) {
     b.addEventListener('click', function () {
       var f = document.createElement('iframe');
@@ -96,15 +98,18 @@
       b.replaceWith(f);
     });
   });
-  var cv = document.getElementById('cenaV');
-  document.querySelectorAll('.mini-c').forEach(function (b) {
+  var jan = document.getElementById('janela'), cv = document.getElementById('cenaV');
+  function fechar() { if (!jan) return; jan.classList.remove('on'); cv.pause(); cv.removeAttribute('src'); cv.load(); }
+  document.querySelectorAll('.gv').forEach(function (b) {
     b.addEventListener('click', function () {
       var c = cenas[+b.dataset.c];
-      document.querySelectorAll('.mini-c').forEach(function (m) { m.classList.toggle('on', m === b); });
-      cv.poster = c.capa; cv.src = c.video; cv.play().catch(function () {});
-      cv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      cv.poster = c.capa; cv.src = c.video; jan.classList.add('on'); cv.play().catch(function () {});
     });
   });
+  if (jan) {
+    jan.addEventListener('click', function (e) { if (e.target === jan || e.target.classList.contains('fechar')) fechar(); });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });
+  }
   var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }); }, { threshold: .1 });
   document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
 })();
