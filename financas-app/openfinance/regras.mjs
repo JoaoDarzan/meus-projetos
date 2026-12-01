@@ -132,6 +132,11 @@ export function regraFixa(p) {
 
 /* acha o lançamento do app que é o mesmo (mesmo banco e tipo, mesmo valor, data até 3 dias de diferença;
    conta prevista: pago até 7 dias antes ou 20 dias depois do vencimento) */
+/* conta fixa sem banco certo ("Qualquer banco"): pode ser paga de qualquer conta */
+export const QUALQUER = new Set(['', 'qualquer banco', 'nao informado']);
+const qualquer = b => QUALQUER.has(sem(b).trim());
+/* o nome da conta fixa aparece no que o banco mandou? (palavras de 4+ letras: "seguro", "porto"...) */
+const nomeParecido = (fixa, banco) => { const b = sem(banco); return sem(fixa).split(/[^a-z0-9]+/).filter(w => w.length >= 4).some(w => b.includes(w)); };
 export function casar(propostas, extrato) {
   const usados = new Set(), porPid = new Map();
   /* já importado = linha de verdade com a marca "OF <id>" (a prévia escondida não conta; a cancelada conta: foi excluída ou ignorada de propósito) */
@@ -148,12 +153,18 @@ export function casar(propostas, extrato) {
   return propostas.map(p => {
     if (porPid.has(p.pid)) return Object.assign({ acao: 'ja-importado', app: porPid.get(p.pid) }, p);
     if (pendPorPid.has(p.pid) && !usados.has(pendPorPid.get(p.pid))) { usados.add(pendPorPid.get(p.pid)); return Object.assign({ acao: p.pendente ? 'ja-importado' : 'conferir', app: pendPorPid.get(p.pid) }, p); }
-    const cands = extrato.filter(l => !usados.has(l.id) && l.status !== 'Cancelado' && !/^LOFP-|^LDV-/.test(l.id) && sem(l.banco) === sem(p.banco)
+    const cands = extrato.filter(l => !usados.has(l.id) && l.status !== 'Cancelado' && !/^LOFP-|^LDV-/.test(l.id) && (sem(l.banco) === sem(p.banco) || (l.status === 'Previsto' && p.tipo === 'conta' && qualquer(l.banco)))
       && (/cart/i.test(l.tipo) ? 'cartão' : 'conta') === p.tipo && Math.abs((+l.valor || 0) - p.valor) < 0.011
       && (l.status === 'Previsto' ? dias(String(l.data).slice(0, 10), p.data) >= -7 && dias(String(l.data).slice(0, 10), p.data) <= 20 : Math.abs(dias(String(l.data).slice(0, 10), p.data)) <= 3))
       /* prefere a mesma parcela; depois a data mais perto */
       .sort((a, b) => ((a.parcela || '') !== p.parcela) - ((b.parcela || '') !== p.parcela) || Math.abs(dias(String(a.data).slice(0, 10), p.data)) - Math.abs(dias(String(b.data).slice(0, 10), p.data)));
     if (cands.length) { usados.add(cands[0].id); return Object.assign({ acao: 'conferir', app: cands[0].id }, p); }
+    /* conta fixa paga com valor maior (juros, multa, reajuste): mesmo nome e até 20% a mais, na janela da previsão.
+       Liga à conta fixa e manda para o Revisar perguntando, em vez de virar um gasto novo solto */
+    const fixa = p.tipo === 'conta' && p.valor < 0 && extrato.find(l => !usados.has(l.id) && l.status === 'Previsto' && /^LFX-/.test(l.id) && !/cart/i.test(l.tipo)
+      && (qualquer(l.banco) || sem(l.banco) === sem(p.banco)) && -p.valor > -l.valor && -p.valor <= -l.valor * 1.2 && nomeParecido(l.descricao, p.desc)
+      && dias(String(l.data).slice(0, 10), p.data) >= -7 && dias(String(l.data).slice(0, 10), p.data) <= 20);
+    if (fixa) { usados.add(fixa.id); return Object.assign({ acao: 'conferir', app: fixa.id, aMais: Math.round((-p.valor + +fixa.valor) * 100) / 100 }, p); }
     const livres = extrato.filter(l => !usados.has(l.id)), grupo = dividido(p, livres) || (p.valor > 0 && holerite(p, livres));
     if (grupo) { grupo.forEach(id => usados.add(id)); return Object.assign({ acao: 'conferir', app: grupo[0], grupo }, p); }
     return Object.assign({ acao: p.pagFatura ? 'ignorar' : 'novo' }, p);

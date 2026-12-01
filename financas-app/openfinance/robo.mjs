@@ -4,7 +4,7 @@
    ⚠️ O registro do GitHub é público: aqui só se escrevem CONTAGENS, nunca valores, nomes ou descrições.
    Segredos (GitHub): PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET, PLUGGY_ITEMS ("Nubank=id,PicPay=id,..." ou só os ids separados por vírgula), DF_CLAUDE_CHAVE. */
 import { criarPluggy } from './pluggy.mjs';
-import { avisosDoBanco, sem, lerItens, conferirItens, nomeBanco, identificarBanco, paraApp, casar, estornos, memoria, linhaNova, saldoBate, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from './regras.mjs';
+import { avisosDoBanco, sem, QUALQUER, lerItens, conferirItens, nomeBanco, identificarBanco, paraApp, casar, estornos, memoria, linhaNova, saldoBate, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from './regras.mjs';
 
 const SUPABASE = process.env.DF_SUPABASE_URL || 'https://sczpyzcozcaibyzekmau.supabase.co';
 const PUBLICA = process.env.DF_SUPABASE_CHAVE || 'sb_publishable_PLND7koek37GWekjKK50bQ_SodtXm14';
@@ -136,7 +136,9 @@ async function principal() {
       if (p.acao === 'conferir') (p.grupo || [p.app]).forEach(id => {
         const l = extrato.find(x => x.id === id), obs = [String(l.obs || '').replace(/\s*·?\s*OFP [0-9a-f-]{20,}/gi, '').trim(), `${p.pendente ? 'OFP' : 'OF'} ${p.pid}`].filter(Boolean).join(' · ');
         /* no cartão, a data do banco diz em qual fatura a compra cai: a linha do app vai para a mesma data (e a mesma fatura) */
-        ops.push({ tabela: 'extrato', op: 'salvar', linha: Object.assign({ id: l.id, obs }, p.tipo === 'cartão' && !p.grupo && String(l.data).slice(0, 10) !== p.data ? { data: p.data } : {}, !p.pendente && l.status === 'Previsto' && p.data <= hoje ? { status: 'Pago', data: p.data } : {}) });
+        /* conta fixa sem banco: o banco de onde saiu vira o banco da linha; pagou a mais (juros?): vale o que saiu e vai para o Revisar perguntar */
+        const extra = Object.assign({}, QUALQUER.has(sem(l.banco).trim()) ? { banco: p.banco } : {}, p.aMais ? { valor: p.valor, obs: `${obs} · conferir: pagou R$ ${p.aMais.toFixed(2).replace('.', ',')} a mais que o previsto (juros ou multa?)` } : {});
+        ops.push({ tabela: 'extrato', op: 'salvar', linha: Object.assign({ id: l.id, obs }, p.tipo === 'cartão' && !p.grupo && String(l.data).slice(0, 10) !== p.data ? { data: p.data } : {}, !p.pendente && l.status === 'Previsto' && p.data <= hoje ? { status: 'Pago', data: p.data } : {}, extra) });
       });
     });
     await gravar(ops);

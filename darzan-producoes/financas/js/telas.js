@@ -801,7 +801,7 @@
   function formFixa(f) {
     const cats = c.listaCats().filter(k => !['Renda', 'Guardado', 'Transferência', 'Reembolso'].includes(c.grupoDe(k))), cat0 = f ? f['CATEGORIA'] : 'Assinaturas';
     const tipos = [['cartão', 'No cartão de crédito'], ['débito automático', 'Débito automático'], ['conta', 'Pagar na mão (Pix/boleto)'], ['anual', 'Paga 1 vez por ano'], ['parcelado', 'Parcelado no cartão']];
-    const onde = c.BANCOS.filter(b => b !== 'Não informado'), t0 = f ? (c.fixaTipo(f) === 'débito' ? 'débito automático' : c.fixaTipo(f)) : 'cartão';
+    const onde = [c.QUALQUER].concat(c.BANCOS.filter(b => b !== 'Não informado')), t0 = f ? (c.fixaTipo(f) === 'débito' ? 'débito automático' : c.fixaTipo(f)) : 'cartão';
     abrir(`<h3 style="margin:0 0 12px">${f ? 'Editar conta fixa' : 'Nova conta fixa'}</h3>
       ${campo('O que é', `<input class="txt" id="xD" required value="${u.esc(f ? f['DESCRIÇÃO'] : '')}" placeholder="Ex.: Netflix, seguro do carro">`)}
       <div class="grid2">${campo(t0 === 'anual' ? 'Valor no ano' : 'Valor', `<input class="txt num" id="xV" inputmode="decimal" value="${u.esc(f ? String(Math.abs(c.num(f['VALOR']))).replace('.', ',') : '')}" placeholder="R$ 0,00">`)}${campo('Dia que cobra', `<input class="txt num" id="xDia" inputmode="numeric" value="${u.esc(f ? f['DIA'] || '' : '')}" placeholder="ex.: 15">`)}</div>

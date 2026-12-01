@@ -441,3 +441,15 @@ test('compra pendente que você já arrumou: quando o banco confirma, a mesma li
   const semMarca = [Object.assign({}, app[0], { obs: 'arrumado à mão' })];
   assert.equal(casar([Object.assign({}, p, { pendente: false })], semMarca)[0].acao, 'conferir', 'linha LOF-<id> sem a marca também é a mesma compra');
 });
+
+test('conta fixa sem banco ("Qualquer banco"): o pagamento de qualquer banco liga a ela; com juros vai para o Revisar', () => {
+  const fixa = valor => [{ id: 'LFX-F006-2026-11', data: '2026-11-27', banco: 'Qualquer banco', tipo: 'conta', valor: -115, status: 'Previsto', descricao: 'Seguro do carro', categoria: 'Carro e transporte', subcategoria: 'Seguro', obs: 'Fixa' }];
+  const pag = (valor, desc, data = '2026-11-28') => ({ pid: 'p1', data, banco: 'PicPay', tipo: 'conta', valor, desc, parcela: '', pendente: false });
+  const exato = casar([pag(-115, 'PIX ENVIADO QUALQUER NOME')], fixa())[0];
+  assert.deepEqual([exato.acao, exato.app, exato.aMais], ['conferir', 'LFX-F006-2026-11', undefined], 'mesmo valor, de outro banco: é a conta fixa');
+  const juros = casar([pag(-119.6, 'PIX ENVIADO PORTO SEGURO CIA')], fixa())[0];
+  assert.deepEqual([juros.acao, juros.app, juros.aMais], ['conferir', 'LFX-F006-2026-11', 4.6], 'nome parecido e um pouco mais caro: liga e marca a diferença');
+  assert.equal(casar([pag(-119.6, 'PIX ENVIADO PADARIA')], fixa())[0].acao, 'novo', 'valor diferente sem o nome da conta: não liga');
+  assert.equal(casar([pag(-200, 'PIX SEGURO')], fixa())[0].acao, 'novo', 'muito mais caro (mais de 20%): não liga');
+  assert.equal(casar([pag(-115, 'PIX X', '2027-01-10')], fixa())[0].acao, 'novo', 'fora da janela do vencimento: não liga');
+});
