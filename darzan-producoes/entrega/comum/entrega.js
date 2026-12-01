@@ -20,7 +20,7 @@
   var h = '';
   // Topo
   var capa = img(E.capa || frames[0]);
-  h += '<header class="topo"><div class="topo-bg' + (capa ? '' : ' vazio-foto') + '">' + (capa ? '<img src="' + esc(capa) + '" alt="' + esc(nomes) + '" fetchpriority="high">' : '') + '</div>' +
+  h += '<header class="topo"><div class="topo-bg' + (capa ? '' : ' vazio-foto') + '">' + (capa ? (E.capaCelular ? '<picture><source media="(max-width: 700px)" srcset="' + esc(img(E.capaCelular)) + '">' : '<picture>') + '<img src="' + esc(capa) + '" alt="' + esc(nomes) + '" fetchpriority="high"' + '></picture>' : '') + '</div>' +
     '<div class="cx barra-topo"><img src="' + COMUM + 'logo-dourado.svg" alt="Darzan Produções"><span>Entrega do filme</span></div>' +
     '<div class="cx topo-txt"><p class="eti rv">O filme de</p><h1 class="h1 rv d1">' + (E.titulo || esc(nomes)) + '</h1>' +
     (E.data ? '<p class="topo-data rv d2">' + esc(E.data) + '</p>' : '') + '</div></header>';
@@ -41,11 +41,10 @@
 
   // Galeria de frames
   h += '<section><div class="cx"><p class="eti rv">Momentos</p><h2 class="h2 rv d1">' + (E.tituloFotos || 'Alguns quadros <i>do dia de vocês.</i>') + '</h2>' +
-    '<div class="galeria">' + [1, 2, 3, 4, 5, 6, 7].map(function (n, i) {
-      var f = frames[i + 2] || (frames.length > 2 ? '' : null);
-      return f ? '<figure class="g' + n + ' rv"><img loading="lazy" src="' + esc(img(f)) + '" alt=""></figure>'
-        : (f === null ? '<figure class="g' + n + ' reserva rv">Frame do filme</figure>' : '');
-    }).join('') + '</div></div></section>';
+    '<div class="galeria">' + (frames.length > 2 ? frames.slice(2).map(function (f, k, a) {
+      var c = k % 3 === 0 || (k % 3 === 1 && k === a.length - 1) ? 'f' : 'm';
+      return '<figure class="' + c + ' rv"><img loading="lazy" src="' + esc(img(f)) + '" alt=""></figure>';
+    }).join('') : [1, 2, 3].map(function (n) { return '<figure class="' + (n === 1 ? 'f' : 'm') + ' reserva rv">Frame do filme</figure>'; }).join('')) + '</div></div></section>';
 
   // Cenas extras
   var cenas = E.cenas || [];
@@ -73,6 +72,7 @@
     '<div class="linha"><img src="' + COMUM + 'logo-dourado.svg" alt=""><span>Darzan Produções · Campinas e região</span><span>WhatsApp (19) 99527-3041</span></div></div></footer>';
 
   document.getElementById('app').innerHTML = h;
+  if (E.posCelular) document.documentElement.style.setProperty('--pos-cel', E.posCelular);
   var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }); }, { threshold: .1 });
   document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
 })();

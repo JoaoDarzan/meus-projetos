@@ -73,16 +73,10 @@ section { padding: clamp(80px, 12vw, 150px) 0; position: relative; }
 .galeria figure { overflow: hidden; border-radius: 4px; background: var(--papel); position: relative; }
 .galeria img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s var(--ease); }
 .galeria figure:hover img { transform: scale(1.04); }
-.galeria .g1 { grid-column: span 12; aspect-ratio: 21 / 9; }
-.galeria .g2, .galeria .g3 { grid-column: span 6; aspect-ratio: 4 / 3; }
-.galeria .g4, .galeria .g5, .galeria .g6 { grid-column: span 4; aspect-ratio: 4 / 5; }
-.galeria .g7 { grid-column: span 12; aspect-ratio: 21 / 9; }
+.galeria .f { grid-column: span 12; aspect-ratio: 2.09 / 1; }
+.galeria .m { grid-column: span 6; aspect-ratio: 2.09 / 1; }
 .reserva { display: grid; place-items: center; color: var(--cinza); font: italic 400 20px/1 var(--ital); }
-@media (max-width: 700px) {
-  .galeria .g1, .galeria .g7 { aspect-ratio: 16 / 10; }
-  .galeria .g4, .galeria .g5 { grid-column: span 6; }
-  .galeria .g6 { grid-column: span 12; aspect-ratio: 16 / 10; }
-}
+@media (max-width: 700px) { .galeria { gap: 6px; } .galeria .f { aspect-ratio: 16 / 10; } }
 
 /* Cenas extras */
 .cenas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 240px), 1fr)); gap: 12px; margin-top: 44px; }
@@ -108,3 +102,6 @@ section { padding: clamp(80px, 12vw, 150px) 0; position: relative; }
 .rodape { padding: clamp(56px, 8vw, 96px) 0 clamp(40px, 6vw, 64px); }
 .rodape .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: 40px; padding-top: 22px; border-top: 1px solid rgba(205,168,100,.3); font-size: 13px; color: rgba(255,255,255,.7); }
 .rodape .linha img { width: 44px; height: 44px; }
+.topo-bg picture { display: block; width: 100%; height: 100%; }
+@media (max-width: 700px) { .topo-bg img { object-position: var(--pos-cel, center); } }
+@media (min-width: 701px) { .topo-bg::after { background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.05) 30%, rgba(0,0,0,.3) 55%, rgba(0,0,0,.85) 100%), linear-gradient(90deg, rgba(0,0,0,.55), transparent 60%); } }

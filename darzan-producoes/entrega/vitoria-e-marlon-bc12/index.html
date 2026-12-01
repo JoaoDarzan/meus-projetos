@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comum/entrega.css?v=1">
+<link rel="stylesheet" href="../comum/entrega.css?v=3">
 </head>
 <body>
 <main id="app"></main>
@@ -27,7 +27,32 @@ window.ENTREGA = {
 
   // prints do filme, na pasta frames/ (ex.: 'frame-01' = frames/frame-01.webp).
   // 1º = fundo do topo, 2º = capa do botão do filme, do 3º ao 9º = galeria.
-  frames: [],
+  frames: [
+    '01-casal-sorrindo',
+    '03-silhueta-cruz',
+    '21-drone-capela',
+    '18-sapatos-terco',
+    '19-sapatos-jardim',
+    '22-recepcao',
+    '20-caixa-alianca',
+    '06-olhar-casal',
+    '02-casal-abraco',
+    '07-casal-campo',
+    '05-beijo-inclinado',
+    '09-votos',
+    '10-cerimonia',
+    '11-aliancas',
+    '12-beijo-cerimonia',
+    '16-pais',
+    '17-pai-emocionado',
+    '13-comemoracao-familia',
+    '14-brinde',
+    '15-festa',
+    '04-capela-ceu',
+    '08-beijo-capela'
+  ],
+  capaCelular: '04-capela-ceu',      // topo no celular (tela em pé): o casal no alto da capela
+  posCelular: '50% center',
 
   carta: [
     'Vitória e Marlon, muito obrigado por confiarem no meu trabalho para guardar um dia tão importante.',
@@ -41,6 +66,6 @@ window.ENTREGA = {
   cenasEmBreve: 4                     // espaços "Em breve" enquanto as cenas não chegam
 };
 </script>
-<script src="../comum/entrega.js?v=1"></script>
+<script src="../comum/entrega.js?v=3"></script>
 </body>
 </html>
