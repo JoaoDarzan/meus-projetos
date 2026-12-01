@@ -126,3 +126,14 @@ section { padding: clamp(80px, 12vw, 150px) 0; position: relative; }
 .baixar .bt { align-self: flex-start; }
 .baixar .dicas { margin-top: 22px; }
 @media (max-width: 700px) { .galeria .m { aspect-ratio: 4 / 3; } }
+
+/* Celular: foto em pé inteira em cima (sem zoom e sem texto por cima do rosto), nomes logo abaixo */
+@media (max-width: 700px) {
+  .topo { min-height: 0; display: block; padding-bottom: 8px; }
+  .topo-bg { position: relative; inset: auto; aspect-ratio: 4 / 5; }
+  .topo-bg::after { background: linear-gradient(180deg, rgba(0,0,0,.4) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 70%, var(--tinta) 100%); }
+  .topo { position: relative; }
+  .topo > .barra-topo { position: absolute; top: 0; left: 0; right: 0; z-index: 2; }
+  .topo-txt { margin-top: -64px; z-index: 2; padding-bottom: 36px; }
+  .h1 { font-size: clamp(46px, 14vw, 64px); }
+}
