@@ -393,3 +393,23 @@ body::after { content: ''; position: fixed; inset: -50%; z-index: 100; pointer-e
 .janela img { max-width: min(100%, 1400px); max-height: 88svh; border-radius: 6px; }
 .janela iframe.vert-if { aspect-ratio: 9 / 16; width: auto; height: 86svh; max-width: 100%; }
 @media (min-width: 900px) { .grade-v { grid-template-columns: repeat(7, 1fr); } }
+
+/* v9: topo com fotos grandes (de ponta a ponta), storymaker e feedbacks */
+.topo.perfil { padding: 0; min-height: 100svh; justify-content: flex-end; }
+.topo.perfil .perfil-grid { display: block; padding: 0; flex: none; position: relative; z-index: 1; }
+.topo.perfil .perfil-fotos { position: absolute; inset: 0; z-index: 0; display: grid; gap: 3px; grid-template-columns: 1fr; padding: 0; margin: 0; max-width: none; }
+.topo.perfil.duas .perfil-fotos { grid-template-columns: 1fr 1fr; }
+.topo.perfil .perfil-fotos figure { aspect-ratio: auto; max-height: none; height: 100%; border-radius: 0; margin: 0 !important; }
+.topo.perfil .perfil-fotos figure::after { background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 25%, rgba(0,0,0,.1) 50%, rgba(0,0,0,.88) 100%); }
+.topo.perfil .perfil-fotos figcaption { top: 92px; bottom: auto; left: 16px; }
+.topo.perfil > .barra-topo { position: absolute; top: 0; left: 0; right: 0; z-index: 2; }
+.topo.perfil .topo-txt { position: relative; z-index: 2; padding: 0 0 clamp(28px, 6vw, 64px); }
+.topo.perfil .perfil-grid > .topo-txt { max-width: var(--larg); margin: 0 auto; padding-left: var(--g); padding-right: var(--g); }
+.topo.perfil .perfil-grid { position: static; }
+.topo.perfil { position: relative; }
+@media (min-width: 900px) { .topo.perfil .perfil-fotos img { object-position: center 25%; } }
+.sv { padding-top: 0; }
+.grade-v.sm { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.grade-v.fb { grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: start; }
+#feedbacks .vert span { font-size: 14px; }
+@media (max-width: 600px) { .grade-v.sm { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; } .grade-v.sm::-webkit-scrollbar { display: none; } .grade-v.sm .vert { flex: 0 0 44%; scroll-snap-align: start; } .grade-v.fb { grid-template-columns: 1fr 1fr; } }
