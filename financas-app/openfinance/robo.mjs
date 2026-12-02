@@ -57,7 +57,7 @@ async function principal() {
     abertos++;
     if (!como) semNome++;
     /* conexão com mais de 3 horas sem atualizar: pede uma atualização agora (os gastos do dia chegam na próxima rodada) */
-    if (MODO === 'importar' && (!it.lastUpdatedAt || Date.now() - Date.parse(it.lastUpdatedAt) > 3 * 3600e3)) { const pedi = await pg.atualizar(id).catch(() => false); if (pedi) atualizados++; }
+    if (MODO === 'importar' && (!it.lastUpdatedAt || Date.now() - Date.parse(it.lastUpdatedAt) > 3 * 3600e3)) { const pedi = await pg.atualizar(id).catch(e => { console.log(`  (pedido de atualizar recusado: ${e.message})`); return false; }); if (pedi) atualizados++; }
     console.log(`\n${banco}${como ? ` (reconhecido pelo ${como})` : ' ✗ não reconheci qual banco é'}: conexão ${it.status}${it.lastUpdatedAt ? ' · atualizada em ' + String(it.lastUpdatedAt).slice(0, 10) : ''} · ${contas.length} conta(s)`);
     contas.filter(c => c.type === 'BANK' && c.subtype !== 'SAVINGS_ACCOUNT').slice(0, 1).forEach(c => saldos.push({ banco, saldo: c.balance, em: it.lastUpdatedAt || '' }));
     /* caixinhas e cofrinhos: o banco manda como investimento (ou poupança); guarda o saldo de cada um para o app conferir todo dia */

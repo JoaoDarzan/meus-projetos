@@ -31,7 +31,11 @@ export function criarPluggy({ clientId, clientSecret, base = 'https://api.pluggy
     /* pede ao banco uma atualização agora (a Pluggy busca os lançamentos novos em alguns minutos; a próxima rodada já pega).
        Só leitura: não mexe em nada no banco. Sem permissão ou com erro, segue sem atualizar. */
     atualizar: async id => { if (!apiKey) await pedir('items/teste-de-entrada').catch(() => { });
-      const r = await f0(`${base}/items/${id}`, { method: 'PATCH', headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' }, body: '{}' }); return r.ok; },
+      const r = await f0(`${base}/items/${id}`, { method: 'PATCH', headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' }, body: '{}' });
+      if (r.ok) return true;
+      /* só o código e a mensagem de erro da Pluggy (nunca valores), para saber por que recusou */
+      const t = await r.text().catch(() => ''); let m = t; try { const j = JSON.parse(t); m = [j.code, j.codeDescription, j.message].filter(Boolean).join(' · '); } catch { }
+      throw new Error(`HTTP ${r.status} ${String(m).slice(0, 200)}`); },
     /* entra na Pluggy antes de tudo: credencial errada para o robô na hora */
     entrar: async () => { await pedir('items/teste-de-entrada').catch(e => { if (/recusou as credenciais/.test(e.message)) throw e; }); },
     item: id => pedir(`items/${id}`),
