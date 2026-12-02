@@ -46,7 +46,28 @@
   var h = '';
   var fundo = O.fundo || { video: '../../videos/topo-720.mp4', capa: '../../videos/topo.jpg' };
 
+  // Formato do trabalho: escolhe as fotos do João e os textos (videomaker = câmera, storymaker = celular, ambos = as duas)
+  var FORMATOS = {
+    videomaker: { fotos: [['joao-camera', 'Videomaker']], quem: ['joao-bastidores-2', 'joao-gimbal'],
+      texto: 'Videomaker em Campinas e região. Filmo com câmera de cinema para contar o dia de vocês num filme para guardar a vida toda.' },
+    storymaker: { fotos: [['joao-gimbal', 'Storymaker']], quem: ['joao-bastidores-1', 'joao-bastidores-2'],
+      texto: 'Storymaker em Campinas e região. Filmo com o celular e entrego vídeos prontos para o Instagram, para todo mundo viver o dia junto com vocês.' },
+    ambos: { fotos: [['joao-camera', 'Videomaker'], ['joao-gimbal', 'Storymaker']], quem: ['joao-bastidores-1', 'joao-bastidores-2'],
+      texto: 'Videomaker e storymaker em Campinas e região. Na câmera, o filme para guardar. No celular, os vídeos para postar.' }
+  };
+  var fq = location.search.match(/formato=(\w+)/); if (fq && FORMATOS[fq[1]]) O.formato = fq[1];   // prévia: ?formato=ambos
+  var F = FORMATOS[O.formato] || null;
+  if (F) { O.quem = O.quem || {}; O.quem.foto1 = O.quem.foto1 || F.quem[0]; O.quem.foto2 = O.quem.foto2 || F.quem[1]; O.quem.texto = O.quem.texto || F.texto; }
+
   // 1. Topo em vídeo
+  if (F) {
+    h += '<header class="topo perfil' + (F.fotos.length > 1 ? ' duas' : '') + '"><div class="cx barra-topo"><img src="../comum/logo-dourado.svg" alt="Darzan Produções"><span class="rec">Proposta</span></div>' +
+      '<div class="cx perfil-grid"><div class="perfil-fotos">' + F.fotos.map(function (f, i) {
+        return '<figure class="rv d' + (i + 1) + '"><img src="' + esc(foto(f[0])) + '" alt="João Darzan, ' + esc(f[1]) + '" fetchpriority="high"><figcaption>' + esc(f[1]) + '</figcaption></figure>';
+      }).join('') + '</div><div class="topo-txt"><p class="eti rv">' + esc(O.cliente ? 'Para ' + O.cliente + ' · ' + (O.tipo || '') : (O.tipo || 'Proposta')) + '</p>' +
+      '<h1 class="h1 rv d1">' + (O.titulo || 'O seu dia, <i>em filme.</i>') + '</h1>' +
+      '<div class="ficha rv d2">' + (O.ficha || []).map(function (c) { return '<div><small>' + esc(c[0]) + '</small><b>' + esc(c[1]) + '</b></div>'; }).join('') + '</div></div></div></header>';
+  } else
   h += '<header class="topo"><div class="topo-bg">' +
     (fundo.video ? '<video autoplay muted loop playsinline preload="auto" poster="' + esc(fundo.capa) + '"><source src="' + esc(fundo.video) + '" type="video/mp4"></video>' : '<picture>' + (fundo.celular ? '<source media="(max-width: 700px)" srcset="' + esc(foto(fundo.celular)) + '">' : '') + '<img src="' + esc(foto(fundo.foto || fundo.capa)) + '" alt="João Darzan filmando" fetchpriority="high"></picture>') +
     '</div><div class="cx barra-topo"><img src="../comum/logo-dourado.svg" alt="Darzan Produções"><span class="rec">Proposta</span></div>' +
@@ -54,16 +75,30 @@
     '<h1 class="h1 rv d1">' + (O.titulo || 'O seu dia, <i>em filme.</i>') + '</h1>' +
     '<div class="ficha rv d2">' + (O.ficha || []).map(function (c) { return '<div><small>' + esc(c[0]) + '</small><b>' + esc(c[1]) + '</b></div>'; }).join('') + '</div></div></header>';
 
-  // 3. Vídeos
+  // 3. Filmes (YouTube ou nuvem) + Storymaker (verticais) + Feedbacks (depoimentos)
+  var fotosEx = O.fotos || [];
+  function ytId(u) { var m = String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
+  function capaV(v) { return v.capa ? foto(v.capa) : (v.youtube ? 'https://i.ytimg.com/vi/' + ytId(v.youtube) + '/hqdefault.jpg' : capa(v)); }
   if (vids.length) {
-    h += '<section class="preto" id="videos"><div class="cx"><div class="cab lado">' + '<div>' + eti('Assista') + '<h2 class="h2 rv d1">Veja como <i>fica o filme.</i></h2></div>' +
-      '<p class="sub rv d2">Filmes de casais que já viveram esse dia com a gente. Ative o som.</p></div>' +
-      '<div class="palco rv"><video id="palco" autoplay muted loop playsinline preload="metadata" poster="' + esc(capa(vids[0])) + '" src="' + esc(src(vids[0])) + '"></video>' +
-      '<button class="som" id="som">' + ICO.somOff + '<span>Ativar som</span></button><span class="palco-nome" id="palcoNome">' + esc(vids[0].titulo) + '</span></div>' +
-      '<div class="lista-v rv">' + vids.map(function (v, i) { return '<button class="mini' + (i ? '' : ' on') + '" data-i="' + i + '"><img loading="lazy" src="' + esc(capa(v)) + '" alt=""><span>' + esc(v.titulo) + '</span></button>'; }).join('') + '</div>' +
-      (verts.length ? '<div class="verticais"><p class="eti rv">Para os stories e depoimentos</p><div class="verticais-l rv">' +
-        verts.map(function (v, i) { return '<button class="vert" data-v="' + i + '"><img loading="lazy" src="' + esc(capa(v)) + '" alt=""><i class="play"></i><span>' + esc(v.titulo) + '</span></button>'; }).join('') + '</div></div>' : '') +
-      '</div></section>';
+    h += '<section class="preto" id="videos"><div class="cx"><div class="cab lado"><div>' + eti('Filmes') + '<h2 class="h2 rv d1">Veja como <i>fica o filme.</i></h2></div>' +
+      '<p class="sub rv d2">Trabalhos de casais que já viveram esse dia com a gente.</p></div>';
+    if (vids.length) {
+      h += '<div><div class="palco rv"><div id="palcoBox"></div>' +
+        '<button class="seta esq" id="vAnt" aria-label="Vídeo anterior">‹</button><button class="seta dir" id="vProx" aria-label="Próximo vídeo">›</button>' +
+        '<span class="palco-nome" id="palcoNome"></span></div>' +
+        '<div class="lista-v">' + vids.map(function (v, i) { return '<button class="mini' + (i ? '' : ' on') + '" data-i="' + i + '"><span class="mini-img"><img loading="lazy" src="' + esc(capaV(v)) + '" alt=""><i class="play"></i></span><span>' + esc(v.titulo) + '</span></button>'; }).join('') + '</div></div>';
+    }
+    h += '</div></section>';
+  }
+  function gradeV(lista, cls) { return '<div class="grade-v ' + cls + '">' + lista.map(function (v, i) { return '<button class="vert" data-lista="' + cls + '" data-v="' + i + '"><img loading="lazy" src="' + esc(capaV(v)) + '" alt=""><i class="play"></i>' + (v.titulo ? '<span>' + esc(v.titulo) + '</span>' : '') + '</button>'; }).join('') + '</div>'; }
+  if (verts.length) {
+    h += '<section class="preto sv" id="storymaker"><div class="cx"><div class="cab lado"><div>' + eti('Storymaker') + '<h2 class="h2 rv d1">Na hora, <i>no celular.</i></h2></div>' +
+      '<p class="sub rv d2">Vídeos em pé, prontos para o Instagram, feitos durante o dia.</p></div>' + gradeV(verts, 'sm') + '</div></section>';
+  }
+  var feeds = O.feedbacks || [];
+  if (feeds.length) {
+    h += '<section id="feedbacks"><div class="cx"><div class="cab lado"><div>' + eti('Feedbacks') + '<h2 class="h2 rv d1">Quem já viveu, <i>conta.</i></h2></div>' +
+      '<p class="sub rv d2">Toque para ouvir o que os noivos acharam.</p></div>' + gradeV(feeds, 'fb') + '</div></section>';
   }
 
   // 5. Opções
@@ -144,34 +179,30 @@
     })();
   }
 
-  // Palco de vídeos
-  var palco = $('#palco');
-  if (palco) {
-    var som = $('#som');
-    function rotuloSom() { som.innerHTML = (palco.muted ? ICO.somOff + '<span>Ativar som</span>' : ICO.somOn + '<span>Som ligado</span>'); }
-    som.addEventListener('click', function () { palco.muted = !palco.muted; if (!palco.muted) { palco.currentTime = 0; palco.play(); } rotuloSom(); });
-    document.querySelectorAll('.mini').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var v = vids[+b.dataset.i];
-        document.querySelectorAll('.mini').forEach(function (m) { m.classList.toggle('on', m === b); });
-        palco.poster = capa(v); palco.src = src(v, innerWidth > 1000); palco.muted = false; palco.play().catch(function () { palco.muted = true; palco.play(); rotuloSom(); });
-        $('#palcoNome').textContent = v.titulo; rotuloSom();
-      });
-    });
-    // pausa quando sai da tela (economiza internet)
-    new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) palco.play().catch(function () {}); else palco.pause(); }); }, { threshold: .2 }).observe(palco);
+  // Palco de vídeos (com controles: pausar, avançar, tela cheia) + setas
+  var box = $('#palcoBox'), atual = 0, jan = $('#janela'), cont = $('#jConteudo');
+  function tocar(i, auto) {
+    atual = (i + vids.length) % vids.length; var v = vids[atual], id = ytId(v.youtube);
+    box.innerHTML = id ? '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1' + (auto ? '&autoplay=1' : '') + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="' + esc(v.titulo) + '"></iframe>'
+      : '<video controls playsinline preload="metadata"' + (auto ? ' autoplay' : '') + ' poster="' + esc(capaV(v)) + '" src="' + esc(src(v, innerWidth > 1000)) + '"></video>';
+    $('#palcoNome').textContent = id ? '' : (v.titulo || '');
+    document.querySelectorAll('.mini').forEach(function (m, k) { m.classList.toggle('on', k === atual); if (k === atual && auto) m.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
   }
-
-  // Verticais em tela cheia
-  var jan = $('#janela'), cont = $('#jConteudo');
+  if (box) {
+    tocar(0, false);
+    document.querySelectorAll('.mini').forEach(function (b) { b.addEventListener('click', function () { tocar(+b.dataset.i, true); }); });
+    $('#vAnt').addEventListener('click', function () { tocar(atual - 1, true); });
+    $('#vProx').addEventListener('click', function () { tocar(atual + 1, true); });
+    new IntersectionObserver(function (es) { es.forEach(function (e) { var vv = box.querySelector('video'); if (!e.isIntersecting && vv) vv.pause(); }); }, { threshold: .2 }).observe(box);
+  }
+  // Verticais e fotos em tela cheia
   function fechar() { jan.classList.remove('on'); cont.innerHTML = ''; }
+  function abrir(html) { var vv = box && box.querySelector('video'); if (vv) vv.pause(); cont.innerHTML = html; jan.classList.add('on'); }
   document.querySelectorAll('.vert').forEach(function (b) {
     b.addEventListener('click', function () {
-      var v = verts[+b.dataset.v], yt = v.youtube && String(v.youtube).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
-      cont.innerHTML = yt ? '<iframe src="https://www.youtube-nocookie.com/embed/' + yt[1] + '?autoplay=1&rel=0" allow="autoplay; fullscreen" allowfullscreen></iframe>'
-        : '<video controls autoplay playsinline poster="' + esc(capa(v)) + '" src="' + esc(src(v)) + '"></video>';
-      if (palco) palco.pause();
-      jan.classList.add('on');
+      var v = (b.dataset.lista === 'fb' ? feeds : verts)[+b.dataset.v], id = ytId(v.youtube);
+      abrir(id ? '<iframe class="vert-if" src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1" allow="autoplay; fullscreen" allowfullscreen></iframe>'
+        : '<video controls autoplay playsinline poster="' + esc(capaV(v)) + '" src="' + esc(src(v)) + '"></video>');
     });
   });
   jan.addEventListener('click', function (e) { if (e.target === jan || e.target.classList.contains('fechar')) fechar(); });
@@ -188,4 +219,49 @@
   addEventListener('scroll', barraVer, { passive: true }); barraVer();
 
   $('#pdf').addEventListener('click', function () { document.querySelectorAll('.rv').forEach(function (el) { el.classList.add('on'); }); setTimeout(print, 150); });
+  /* ---------- PDF (só aparece ao imprimir / "Baixar em PDF"), no estilo da proposta em PDF antiga ---------- */
+  (function () {
+    var tipo = O.tipo || 'Proposta';
+    var dt = O.data ? dia(O.data) : null;
+    var MESC = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    var titulo = (O.titulo || 'O seu dia, <i>em filme.</i>').replace(/<(?!\/?(i|br)\b)[^>]*>/g, '');
+    var pg = 0, total = 2 + opcoes.length + ((O.pdfFotos || ['robe', 'casal', 'terco', 'alianca', 'noivo']).length ? 1 : 0);
+    function rod() { pg++; return '<div class="pp-rod"><span>Darzan Produções</span><span>Proposta · ' + esc(tipo) + '</span><span>' + dd(pg) + '</span></div>'; }
+    var d = '<div class="pdf-doc" aria-hidden="true">';
+    // Capa
+    d += '<section class="pp escura"><div class="pp-topo"><img src="../comum/logo-dourado.svg" alt=""><div><b>Darzan Produções</b><small>Produtora audiovisual</small></div></div>' +
+      '<div class="pp-capa"><p class="pp-eti">Proposta · ' + esc(tipo) + (O.cliente ? ' · Para ' + esc(O.cliente) : '') + '</p><h1>' + titulo + '</h1>' +
+      (O.frase ? '<p class="pp-frase">' + esc(O.frase) + '</p>' : '') + '</div>' +
+      '<div class="pp-ficha">' + (O.ficha || []).map(function (c) { return '<div><small>' + esc(c[0]) + '</small><b>' + esc(c[1]) + '</b></div>'; }).join('') + '</div>' +
+      '<div class="pp-rod"><span>@darzanproducoes · WhatsApp (19) 99527-3041</span><span></span><span>' + dd(++pg) + '</span></div></section>';
+    // Nosso olhar
+    var pf = O.pdfFotos || ['robe', 'casal', 'terco', 'alianca', 'noivo'];
+    if (pf.length) {
+      d += '<section class="pp"><p class="pp-eti">Nosso olhar</p><h2>Cada <i>detalhe</i> conta a história.</h2>' +
+        '<p class="pp-frase">' + esc(O.textoOlhar || 'O bordado no robe, o terço com as iniciais, a aliança, o olhar de quem espera no altar. É isso que fica no filme de vocês.') + '</p>' +
+        '<div class="pp-mosaico">' + pf.slice(0, 5).map(function (f, i) { return '<img class="m' + i + '" src="' + esc(foto(f)) + '" alt="">'; }).join('') + '</div>' + rod() + '</section>';
+    }
+    // Opções
+    opcoes.forEach(function (o, i) {
+      var r = Math.round(o.valor * reserva) / 100, esc2 = o.destaque ? ' escuro' : '';
+      d += '<section class="pp"><p class="pp-eti">Opção ' + dd(i + 1) + '</p><h2>' + esc(o.nome).replace(/(\S+)$/, '<i>$1</i>') + '</h2>' +
+        (o.foto ? '<img class="pp-foto" src="' + esc(foto(o.foto)) + '" alt="">' : '') +
+        '<div class="pp-cartao' + esc2 + '"><div class="pp-cab"><small>Opção ' + dd(i + 1) + '</small><h3>' + esc(o.nome) + (o.selo ? ' <em>' + esc(o.selo) + '</em>' : '') + '</h3></div>' +
+        '<small class="pp-mini">O que está incluso</small><ul>' + (o.itens || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+        ((o.brindes || []).length || esp ? '<small class="pp-mini ouro">Brinde</small><ul class="brinde">' + (o.brindes || []).concat(esp ? [esp.nome + ' (até ' + curta(esp.ate) + ')'] : []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+        '<div class="pp-preco"><small>Investimento</small><b>' + rs(o.valor) + '</b></div>' +
+        '<p class="pp-pag">Reserva de ' + rs(r) + ' (' + reserva + '% via Pix) · saldo de ' + rs(o.valor - r) + ' ' + esc(O.saldoQuando || 'até a semana do casamento') + '</p></div>' +
+        (O.rodapeOpcoes ? '<p class="pp-nota">' + esc(O.rodapeOpcoes) + '</p>' : '') + rod() + '</section>';
+    });
+    // Condições + contato
+    var conds = [['Reserva da data', reserva + '% do valor via Pix + assinatura do contrato.'], ['Saldo', (O.saldoQuando || 'até a semana do casamento').replace(/^./, function (c) { return c.toUpperCase(); }) + '.']].concat(O.condicoes || []);
+    d += '<section class="pp">' + (esp ? '<p class="pp-eti">Condição especial</p><h2>Para quem fecha <i>até ' + curta(esp.ate) + '.</i></h2>' +
+        '<div class="pp-esp"><div><b>' + esc(esp.nome) + '</b><small>' + esc(esp.texto || '') + '</small></div><i>Brinde</i></div>' : '<p class="pp-eti">Condições</p><h2>Como <i>funciona.</i></h2>') +
+      '<small class="pp-mini">Condições</small><dl class="pp-conds">' + conds.map(function (c) { return '<div><dt>' + esc(c[0]) + '</dt><dd>' + esc(c[1]) + '</dd></div>'; }).join('') + '</dl>' +
+      (O.validade ? '<p class="pp-nota">Proposta válida até ' + longa(O.validade) + '.</p>' : '') +
+      '<div class="pp-cta"><div><b>' + (O.data ? 'Vamos garantir o ' + curta(O.data) + '?' : 'Vamos fazer juntos?') + '</b><small>Me conta qual opção mais combina com vocês e eu envio o contrato.</small></div>' +
+      '<div class="pp-contato"><small>WhatsApp</small><b>(19) 99527-3041</b><small>Instagram</small><b>@darzanproducoes</b></div></div>' + rod() + '</section>';
+    d += '</div>';
+    document.body.insertAdjacentHTML('beforeend', d);
+  })();
 })();
