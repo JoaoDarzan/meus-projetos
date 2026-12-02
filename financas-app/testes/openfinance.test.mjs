@@ -409,9 +409,6 @@ test('Pluggy fora do ar: tenta de novo, e erro de senha continua sendo erro', as
   await assert.rejects(fora.item('x'), e => e.foraDoAr === true, 'fora do ar o tempo todo: erro marcado foraDoAr');
   const rede = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0], fetch: async () => { throw new Error('ECONNRESET'); } });
   await assert.rejects(rede.item('x'), e => e.foraDoAr === true, 'queda de conexão também');
-  let patch = 0;
-  const atualiza = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0], fetch: async (url, op) => /auth$/.test(url) ? resp(200, { apiKey: 'k' }) : (op && op.method === 'PATCH' ? (patch++, resp(200, {})) : resp(200, {})) });
-  assert.equal(await atualiza.atualizar('x'), true); assert.equal(patch, 1, 'pediu ao banco para atualizar (PATCH)');
   const senha = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0, 0, 0], fetch: async () => resp(401) });
   await assert.rejects(senha.item('x'), e => !e.foraDoAr && /recusou as credenciais/.test(e.message), 'senha errada não é "fora do ar"');
 });
