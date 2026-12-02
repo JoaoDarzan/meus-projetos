@@ -75,16 +75,33 @@
     '<h1 class="h1 rv d1">' + (O.titulo || 'O seu dia, <i>em filme.</i>') + '</h1>' +
     '<div class="ficha rv d2">' + (O.ficha || []).map(function (c) { return '<div><small>' + esc(c[0]) + '</small><b>' + esc(c[1]) + '</b></div>'; }).join('') + '</div></div></header>';
 
-  // 3. Vídeos
-  if (vids.length) {
-    h += '<section class="preto" id="videos"><div class="cx"><div class="cab lado">' + '<div>' + eti('Assista') + '<h2 class="h2 rv d1">Veja como <i>fica o filme.</i></h2></div>' +
-      '<p class="sub rv d2">Filmes de casais que já viveram esse dia com a gente. Ative o som.</p></div>' +
-      '<div class="palco rv"><video id="palco" autoplay muted loop playsinline preload="metadata" poster="' + esc(capa(vids[0])) + '" src="' + esc(src(vids[0])) + '"></video>' +
-      '<button class="som" id="som">' + ICO.somOff + '<span>Ativar som</span></button><span class="palco-nome" id="palcoNome">' + esc(vids[0].titulo) + '</span></div>' +
-      '<div class="lista-v rv">' + vids.map(function (v, i) { return '<button class="mini' + (i ? '' : ' on') + '" data-i="' + i + '"><img loading="lazy" src="' + esc(capa(v)) + '" alt=""><span>' + esc(v.titulo) + '</span></button>'; }).join('') + '</div>' +
-      (verts.length ? '<div class="verticais"><p class="eti rv">Para os stories e depoimentos</p><div class="verticais-l rv">' +
-        verts.map(function (v, i) { return '<button class="vert" data-v="' + i + '"><img loading="lazy" src="' + esc(capa(v)) + '" alt=""><i class="play"></i><span>' + esc(v.titulo) + '</span></button>'; }).join('') + '</div></div>' : '') +
-      '</div></section>';
+  // 3. Vídeos: abas Filmes / Verticais / Fotos
+  var fotosEx = O.fotos || [];
+  function ytId(u) { var m = String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
+  function capaV(v) { return v.capa ? foto(v.capa) : (v.youtube ? 'https://i.ytimg.com/vi/' + ytId(v.youtube) + '/hqdefault.jpg' : capa(v)); }
+  if (vids.length || verts.length || fotosEx.length) {
+    var abas = [];
+    if (vids.length) abas.push(['filmes', 'Filmes']);
+    if (verts.length) abas.push(['verticais', 'Verticais']);
+    if (fotosEx.length) abas.push(['fotos', 'Fotos']);
+    h += '<section class="preto" id="videos"><div class="cx"><div class="cab lado"><div>' + eti('Assista') + '<h2 class="h2 rv d1">Veja como <i>fica o filme.</i></h2></div>' +
+      '<p class="sub rv d2">Trabalhos de casais que já viveram esse dia com a gente.</p></div>' +
+      (abas.length > 1 ? '<div class="abas rv" role="tablist">' + abas.map(function (a, i) { return '<button role="tab" class="aba' + (i ? '' : ' on') + '" data-aba="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' : '');
+    if (vids.length) {
+      h += '<div class="painel on" data-painel="filmes"><div class="palco rv"><div id="palcoBox"></div>' +
+        '<button class="seta esq" id="vAnt" aria-label="Vídeo anterior">‹</button><button class="seta dir" id="vProx" aria-label="Próximo vídeo">›</button>' +
+        '<span class="palco-nome" id="palcoNome"></span></div>' +
+        '<div class="lista-v">' + vids.map(function (v, i) { return '<button class="mini' + (i ? '' : ' on') + '" data-i="' + i + '"><span class="mini-img"><img loading="lazy" src="' + esc(capaV(v)) + '" alt=""><i class="play"></i></span><span>' + esc(v.titulo) + '</span></button>'; }).join('') + '</div></div>';
+    }
+    if (verts.length) {
+      h += '<div class="painel' + (vids.length ? '' : ' on') + '" data-painel="verticais"><div class="grade-v">' +
+        verts.map(function (v, i) { return '<button class="vert" data-v="' + i + '"><img loading="lazy" src="' + esc(capaV(v)) + '" alt=""><i class="play"></i>' + (v.titulo ? '<span>' + esc(v.titulo) + '</span>' : '') + '</button>'; }).join('') + '</div></div>';
+    }
+    if (fotosEx.length) {
+      h += '<div class="painel" data-painel="fotos"><div class="grade-f">' +
+        fotosEx.map(function (f, i) { return '<button class="ft" data-f="' + i + '"><img loading="lazy" src="' + esc(foto(f)) + '" alt=""></button>'; }).join('') + '</div></div>';
+    }
+    h += '</div></section>';
   }
 
   // 5. Opções
@@ -165,36 +182,42 @@
     })();
   }
 
-  // Palco de vídeos
-  var palco = $('#palco');
-  if (palco) {
-    var som = $('#som');
-    function rotuloSom() { som.innerHTML = (palco.muted ? ICO.somOff + '<span>Ativar som</span>' : ICO.somOn + '<span>Som ligado</span>'); }
-    som.addEventListener('click', function () { palco.muted = !palco.muted; if (!palco.muted) { palco.currentTime = 0; palco.play(); } rotuloSom(); });
-    document.querySelectorAll('.mini').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var v = vids[+b.dataset.i];
-        document.querySelectorAll('.mini').forEach(function (m) { m.classList.toggle('on', m === b); });
-        palco.poster = capa(v); palco.src = src(v, innerWidth > 1000); palco.muted = false; palco.play().catch(function () { palco.muted = true; palco.play(); rotuloSom(); });
-        $('#palcoNome').textContent = v.titulo; rotuloSom();
-      });
-    });
-    // pausa quando sai da tela (economiza internet)
-    new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) palco.play().catch(function () {}); else palco.pause(); }); }, { threshold: .2 }).observe(palco);
+  // Palco de vídeos (com controles: pausar, avançar, tela cheia) + setas
+  var box = $('#palcoBox'), atual = 0, jan = $('#janela'), cont = $('#jConteudo');
+  function tocar(i, auto) {
+    atual = (i + vids.length) % vids.length; var v = vids[atual], id = ytId(v.youtube);
+    box.innerHTML = id ? '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1' + (auto ? '&autoplay=1' : '') + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="' + esc(v.titulo) + '"></iframe>'
+      : '<video controls playsinline preload="metadata"' + (auto ? ' autoplay' : '') + ' poster="' + esc(capaV(v)) + '" src="' + esc(src(v, innerWidth > 1000)) + '"></video>';
+    $('#palcoNome').textContent = id ? '' : (v.titulo || '');
+    document.querySelectorAll('.mini').forEach(function (m, k) { m.classList.toggle('on', k === atual); if (k === atual && auto) m.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
   }
-
-  // Verticais em tela cheia
-  var jan = $('#janela'), cont = $('#jConteudo');
-  function fechar() { jan.classList.remove('on'); cont.innerHTML = ''; }
-  document.querySelectorAll('.vert').forEach(function (b) {
+  if (box) {
+    tocar(0, false);
+    document.querySelectorAll('.mini').forEach(function (b) { b.addEventListener('click', function () { tocar(+b.dataset.i, true); }); });
+    $('#vAnt').addEventListener('click', function () { tocar(atual - 1, true); });
+    $('#vProx').addEventListener('click', function () { tocar(atual + 1, true); });
+    new IntersectionObserver(function (es) { es.forEach(function (e) { var vv = box.querySelector('video'); if (!e.isIntersecting && vv) vv.pause(); }); }, { threshold: .2 }).observe(box);
+  }
+  // Abas
+  document.querySelectorAll('.aba').forEach(function (b) {
     b.addEventListener('click', function () {
-      var v = verts[+b.dataset.v], yt = v.youtube && String(v.youtube).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
-      cont.innerHTML = yt ? '<iframe src="https://www.youtube-nocookie.com/embed/' + yt[1] + '?autoplay=1&rel=0" allow="autoplay; fullscreen" allowfullscreen></iframe>'
-        : '<video controls autoplay playsinline poster="' + esc(capa(v)) + '" src="' + esc(src(v)) + '"></video>';
-      if (palco) palco.pause();
-      jan.classList.add('on');
+      document.querySelectorAll('.aba').forEach(function (x) { x.classList.toggle('on', x === b); });
+      document.querySelectorAll('.painel').forEach(function (p) { p.classList.toggle('on', p.dataset.painel === b.dataset.aba); });
+      var vv = box && box.querySelector('video'); if (vv) vv.pause();
+      if (box && b.dataset.aba !== 'filmes' && box.querySelector('iframe')) tocar(atual, false);
     });
   });
+  // Verticais e fotos em tela cheia
+  function fechar() { jan.classList.remove('on'); cont.innerHTML = ''; }
+  function abrir(html) { var vv = box && box.querySelector('video'); if (vv) vv.pause(); cont.innerHTML = html; jan.classList.add('on'); }
+  document.querySelectorAll('.vert').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = verts[+b.dataset.v], id = ytId(v.youtube);
+      abrir(id ? '<iframe class="vert-if" src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1" allow="autoplay; fullscreen" allowfullscreen></iframe>'
+        : '<video controls autoplay playsinline poster="' + esc(capaV(v)) + '" src="' + esc(src(v)) + '"></video>');
+    });
+  });
+  document.querySelectorAll('.ft').forEach(function (b) { b.addEventListener('click', function () { abrir('<img src="' + esc(foto(fotosEx[+b.dataset.f])) + '" alt="">'); }); });
   jan.addEventListener('click', function (e) { if (e.target === jan || e.target.classList.contains('fechar')) fechar(); });
   addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });
 

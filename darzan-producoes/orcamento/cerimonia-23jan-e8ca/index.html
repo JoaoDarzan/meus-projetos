@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comum/orcamento.css?v=6">
+<link rel="stylesheet" href="../comum/orcamento.css?v=8">
 </head>
 <body>
 <main id="app"></main>
@@ -30,12 +30,29 @@ window.ORCAMENTO = {
 
 
   videos: [                          // nome do vídeo na nuvem (sem -720.mp4) ou youtube: 'link'
+    { titulo: 'Vitória e Marlon · O filme', youtube: 'https://youtu.be/zmtCkzqS-NM', capa: '../../entrega/vitoria-e-marlon-bc12/frames/n06-casal-sorrindo.webp' },
+    { titulo: 'Vitória e Marlon · Teaser', youtube: 'https://youtu.be/70-VSry-s5Y', capa: '../../entrega/vitoria-e-marlon-bc12/frames/n12-silhueta-cruz.webp' },
     { titulo: 'Kayck e Helloá · Teaser', nuvem: 'kayck-e-helloa-teaser-oficial' },
     { titulo: 'Davi e Letícia · Teaser', nuvem: 'davi-e-leticia-teaser' },
     { titulo: 'Carol e Renan', nuvem: 'casal-carol-e-renan' },
     { titulo: 'Davi e Letícia · Casal', nuvem: 'davi-e-leticia-casal' },
     { titulo: 'Making of da noiva', nuvem: 'davi-e-leticia-making-of' },
     { titulo: 'Melhores momentos da festa', nuvem: 'melhores-momentos-festa' }
+  ],
+
+  verticais: [                       // vídeos em pé (nome na nuvem ou youtube: 'link do Shorts')
+    { nuvem: 'davi-e-leticia-trend-alianca-vertical' },
+    { nuvem: 'depoimento-2025-12-23' },
+    { nuvem: 'story-1' },
+    { nuvem: 'take-03' },
+    { nuvem: 'depoimento-2026-05-12' },
+    { nuvem: 'story-4' },
+    { nuvem: 'take-14' }
+  ],
+  fotos: [                           // aba Fotos (nome em orcamento/comum/fotos ou caminho)
+    '../../entrega/vitoria-e-marlon-bc12/frames/n06-casal-sorrindo.webp', '../../entrega/vitoria-e-marlon-bc12/frames/n12-silhueta-cruz.webp', '../../entrega/vitoria-e-marlon-bc12/frames/n42-presente-relogio.webp',
+    '../../entrega/vitoria-e-marlon-bc12/frames/j-pai-beija-foto.webp', '../../entrega/vitoria-e-marlon-bc12/frames/n24-beijo-votos.webp', '../../entrega/vitoria-e-marlon-bc12/frames/n11-capela-ao-fundo.webp',
+    'robe', 'terco', 'alianca'
   ],
 
   opcoes: [
@@ -56,6 +73,6 @@ window.ORCAMENTO = {
   fotoFinal: 'joao-bastidores-2'
 };
 </script>
-<script src="../comum/orcamento.js?v=6"></script>
+<script src="../comum/orcamento.js?v=8"></script>
 </body>
 </html>
