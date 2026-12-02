@@ -274,3 +274,94 @@ body::after { content: ''; position: fixed; inset: -50%; z-index: 100; pointer-e
 .nota-op { margin-top: 22px; text-align: center; font-size: 14px; color: var(--cinza); }
 .topo-bg picture { display: block; width: 100%; height: 100%; }
 .topo-bg img { object-position: center 25%; }
+
+/* Topo com a foto do João conforme o formato (videomaker / storymaker / ambos) */
+.topo.perfil { min-height: 100svh; justify-content: flex-start; padding-bottom: clamp(32px, 6vw, 72px); }
+.perfil-grid { display: grid; gap: 28px; align-items: end; flex: 1; padding-top: 20px; }
+.perfil-fotos { display: grid; gap: 10px; }
+.duas .perfil-fotos { grid-template-columns: 1fr 1fr; }
+.perfil-fotos figure { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 6px; background: #000; }
+.duas .perfil-fotos figure { aspect-ratio: 3 / 4; }
+.perfil-fotos img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+.perfil-fotos figure::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 60%, rgba(0,0,0,.55)); }
+.perfil-fotos figcaption { position: absolute; z-index: 1; left: 14px; bottom: 12px; font: 500 11px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--ouro-claro); }
+.perfil .topo-txt { padding-bottom: 0; }
+@media (min-width: 900px) {
+  .perfil-grid { grid-template-columns: 1.1fr .9fr; gap: 64px; align-items: center; }
+  .perfil-fotos { order: 2; }
+  .perfil-fotos figure { max-height: 78svh; }
+  .duas .perfil-fotos figure:nth-child(2) { margin-top: 64px; }
+}
+@media (max-width: 899px) { .perfil-fotos figure { max-height: 62svh; } .duas .perfil-fotos figure { max-height: 52svh; } }
+
+/* ===== PDF (impressão): A4 em pé, igual à proposta em PDF antiga ===== */
+.pdf-doc { display: none; }
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; }
+  body::after { display: none !important; }
+  #app, .barra, .janela { display: none !important; }
+  .pdf-doc { display: block; --c: #F4EFE7; --t: #1C1814; --s: #6E645A; --o: #A9833F; --e: #141210; --l: #DED5C8;
+    font-family: 'Manrope', system-ui, sans-serif; color: var(--t); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pp { position: relative; width: 210mm; height: 297mm; padding: 22mm 20mm 26mm; background: var(--c); overflow: hidden; break-after: page; page-break-after: always; display: flex; flex-direction: column; }
+  .pp:last-child { break-after: auto; page-break-after: auto; }
+  .pp.escura { background: var(--e); color: #F4EDE4; }
+  .pp h1, .pp h2, .pp h3 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; letter-spacing: -.01em; }
+  .pp h1 i, .pp h2 i { font-style: italic; color: var(--o); }
+  .pp.escura h1 i { color: #D6A85F; }
+  .pp-eti, .pp-mini, .pp-rod, .pp-ficha small, .pp-cab small, .pp-preco small, .pp-contato small, .pp-conds dt { font: 600 7pt/1.2 'Manrope', sans-serif; letter-spacing: .28em; text-transform: uppercase; }
+  .pp-eti { color: var(--o); margin-bottom: 4mm; }
+  .pp h2 { font-size: 30pt; line-height: 1.05; margin-bottom: 6mm; }
+  .pp-frase { font: italic 400 12pt/1.5 'Cormorant Garamond', Georgia, serif; color: var(--s); max-width: 130mm; }
+  .pp.escura .pp-frase { color: #BDB3A6; }
+  .pp-topo { display: flex; align-items: center; gap: 5mm; }
+  .pp-topo img { width: 18mm; height: 18mm; }
+  .pp-topo b { display: block; font: 600 8pt/1.4 'Manrope', sans-serif; letter-spacing: .3em; text-transform: uppercase; }
+  .pp-topo small { font: 500 6.5pt/1 'Manrope', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #8F857A; }
+  .pp-capa { margin-top: auto; margin-bottom: 18mm; }
+  .pp-capa .pp-eti { color: #D6A85F; }
+  .pp h1 { font-size: 54pt; line-height: .98; margin-bottom: 7mm; }
+  .pp-ficha { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; border-top: .3mm solid rgba(214,168,95,.45); padding-top: 5mm; }
+  .pp-ficha small { display: block; color: #8F857A; margin-bottom: 2.5mm; }
+  .pp-ficha b { font: 500 13pt/1.1 'Cormorant Garamond', serif; }
+  .pp-rod { position: absolute; left: 20mm; right: 20mm; bottom: 11mm; display: flex; justify-content: space-between; padding-top: 3mm; border-top: .2mm solid var(--l); color: #9C9287; }
+  .pp.escura .pp-rod { border-color: rgba(255,255,255,.12); color: #8F857A; }
+  .pp-mosaico { display: grid; grid-template-columns: 1fr 1.4fr; grid-template-rows: 58mm 58mm; gap: 3mm; margin-top: 8mm; }
+  .pp-mosaico img { width: 100%; height: 100%; object-fit: cover; border-radius: 1.5mm; }
+  .pp-mosaico .m0 { grid-row: span 2; }
+  .pp-mosaico .m3, .pp-mosaico .m4 { display: none; }
+  .pp-foto { width: 100%; height: 62mm; object-fit: cover; border-radius: 1.5mm; margin-bottom: 6mm; }
+  .pp-cartao { border: .3mm solid var(--l); background: #FBF8F3; border-radius: 1.5mm; padding: 7mm 8mm; }
+  .pp-cartao.escuro { background: var(--e); color: #F4EDE4; border-color: var(--e); }
+  .pp-cab { padding-bottom: 5mm; margin-bottom: 5mm; border-bottom: .2mm solid var(--l); }
+  .escuro .pp-cab { border-color: rgba(255,255,255,.12); }
+  .pp-cab small { color: var(--o); }
+  .pp-cab h3 { font-size: 19pt; margin-top: 2mm; }
+  .pp-cab h3 em { font: 600 6pt/1 'Manrope', sans-serif; letter-spacing: .2em; text-transform: uppercase; font-style: normal; color: #D6A85F; border: .25mm solid #D6A85F; padding: 1.2mm 2mm; border-radius: .6mm; vertical-align: middle; margin-left: 2mm; }
+  .pp-mini { display: block; color: #9C9287; margin: 2mm 0 3mm; }
+  .pp-mini.ouro { color: var(--o); }
+  .pp-cartao ul { list-style: none; margin-bottom: 4mm; }
+  .pp-cartao li { font-size: 9.5pt; padding: 1.8mm 0 1.8mm 6mm; position: relative; border-bottom: .2mm solid var(--l); }
+  .escuro li { border-color: rgba(255,255,255,.08); }
+  .pp-cartao li::before { content: ''; position: absolute; left: 0; top: 50%; width: 3mm; height: .3mm; background: var(--o); }
+  .pp-preco { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4mm; padding-top: 4mm; border-top: .2mm solid var(--l); }
+  .escuro .pp-preco { border-color: rgba(255,255,255,.12); }
+  .pp-preco small { color: #9C9287; }
+  .pp-preco b { font: 500 26pt/1 'Cormorant Garamond', serif; }
+  .escuro .pp-preco b { color: #F0CF94; }
+  .pp-pag { font-size: 8pt; color: #9C9287; margin-top: 3mm; text-align: right; }
+  .pp-nota { font-size: 8pt; color: var(--s); margin-top: 4mm; }
+  .pp-esp { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; padding: 5mm 0; border-top: .3mm solid var(--t); border-bottom: .2mm solid var(--l); margin-bottom: 8mm; }
+  .pp-esp b { display: block; font: 500 13pt/1.2 'Cormorant Garamond', serif; margin-bottom: 1.5mm; }
+  .pp-esp small { font-size: 8pt; color: var(--s); }
+  .pp-esp i { font: italic 400 12pt/1 'Cormorant Garamond', serif; color: var(--o); }
+  .pp-conds div { display: grid; grid-template-columns: 42mm 1fr; padding: 3mm 0; border-bottom: .2mm solid var(--l); }
+  .pp-conds dt { color: #9C9287; align-self: center; }
+  .pp-conds dd { font-size: 9pt; }
+  .pp-cta { margin-top: auto; margin-bottom: 4mm; background: var(--e); color: #F4EDE4; border-radius: 1.5mm; padding: 8mm; display: flex; justify-content: space-between; align-items: center; gap: 8mm; }
+  .pp-cta b { display: block; font: 500 17pt/1.2 'Cormorant Garamond', serif; margin-bottom: 2mm; }
+  .pp-cta > div > small { font-size: 8pt; color: #BDB3A6; }
+  .pp-contato { text-align: right; }
+  .pp-contato small { display: block; color: #D6A85F; margin-top: 2mm; }
+  .pp-contato b { font: 500 10pt/1.3 'Manrope', sans-serif; margin: 0; }
+}

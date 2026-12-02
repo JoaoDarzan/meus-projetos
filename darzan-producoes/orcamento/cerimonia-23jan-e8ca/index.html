@@ -8,11 +8,13 @@
 <title>Proposta · Darzan Produções</title>
 <meta property="og:title" content="O seu sim, em filme · Darzan Produções">
 <meta property="og:description" content="Proposta do filme de cerimônia · 23/01/2027">
-<link rel="icon" href="../../img/favicon-64.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../../img/favicon-64.png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comum/orcamento.css?v=5">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum/orcamento.css?v=6">
 </head>
 <body>
 <main id="app"></main>
@@ -48,12 +50,12 @@ window.ORCAMENTO = {
 
   reserva: 20,
   saldoQuando: 'até a semana do casamento',
+  condicoes: [['Pagamento', 'Pix ou cartão.'], ['Formato', 'Todos os vídeos em 4K.'], ['Cobertura', 'Cerimônia, a partir das 10h · região do Campo Grande.']],   // aparecem no PDF
   rodapeOpcoes: 'Pix ou cartão · Todos os vídeos em 4K · Cobertura a partir das 10h',
-  fundo: { foto: 'joao-bastidores-2', celular: 'joao-camera' },   // topo: foto (ou video: 'link.mp4')
-  quem: { foto1: 'joao-gimbal', foto2: 'joao-bastidores-1' },
+  formato: 'videomaker',             // 'videomaker' (foto com câmera), 'storymaker' (foto com celular) ou 'ambos'
   fotoFinal: 'joao-bastidores-2'
 };
 </script>
-<script src="../comum/orcamento.js?v=5"></script>
+<script src="../comum/orcamento.js?v=6"></script>
 </body>
 </html>
