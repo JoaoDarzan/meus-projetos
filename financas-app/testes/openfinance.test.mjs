@@ -409,6 +409,9 @@ test('Pluggy fora do ar: tenta de novo, e erro de senha continua sendo erro', as
   await assert.rejects(fora.item('x'), e => e.foraDoAr === true, 'fora do ar o tempo todo: erro marcado foraDoAr');
   const rede = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0], fetch: async () => { throw new Error('ECONNRESET'); } });
   await assert.rejects(rede.item('x'), e => e.foraDoAr === true, 'queda de conexão também');
+  let patch = 0;
+  const atualiza = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0], fetch: async (url, op) => /auth$/.test(url) ? resp(200, { apiKey: 'k' }) : (op && op.method === 'PATCH' ? (patch++, resp(200, {})) : resp(200, {})) });
+  assert.equal(await atualiza.atualizar('x'), true); assert.equal(patch, 1, 'pediu ao banco para atualizar (PATCH)');
   const senha = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0, 0, 0], fetch: async () => resp(401) });
   await assert.rejects(senha.item('x'), e => !e.foraDoAr && /recusou as credenciais/.test(e.message), 'senha errada não é "fora do ar"');
 });
@@ -424,4 +427,29 @@ test('robô com a Pluggy fora do ar: não grava nada e termina sem alarme (o Git
     assert.match(r.saida, /fora do ar/);
     assert.equal(st.tabelas.extrato.length, antes, 'não pode gravar nada');
   } finally { fora.close(); await fim(); }
+});
+
+test('compra pendente que você já arrumou: quando o banco confirma, a mesma linha é conferida (não volta para o Revisar)', () => {
+  const app = [{ id: 'LOF-aaaaaaaa-1111-2222-3333-444444444444', data: '2026-12-24', banco: 'Nubank', tipo: 'cartão', valor: -33.78, status: 'Previsto', categoria: 'Trabalho', subcategoria: 'Equipamentos', parcela: '1/3',
+    obs: 'Compra POFX · Open Finance · OFP aaaaaaaa-1111-2222-3333-444444444444 · arrumado pelo João' }];
+  const p = { pid: 'aaaaaaaa-1111-2222-3333-444444444444', data: '2026-11-25', banco: 'Nubank', tipo: 'cartão', valor: -33.78, desc: 'Amazon 1/3', parcela: '1/3' };
+  const [confirmou] = casar([Object.assign({}, p, { pendente: false })], app);
+  assert.equal(confirmou.acao, 'conferir', 'confirmada pelo banco: confere a linha que já existe');
+  assert.equal(confirmou.app, app[0].id);
+  const [ainda] = casar([Object.assign({}, p, { pendente: true })], app);
+  assert.equal(ainda.acao, 'ja-importado', 'ainda pendente: não mexe');
+  const semMarca = [Object.assign({}, app[0], { obs: 'arrumado à mão' })];
+  assert.equal(casar([Object.assign({}, p, { pendente: false })], semMarca)[0].acao, 'conferir', 'linha LOF-<id> sem a marca também é a mesma compra');
+});
+
+test('conta fixa sem banco ("Qualquer banco"): o pagamento de qualquer banco liga a ela; com juros vai para o Revisar', () => {
+  const fixa = valor => [{ id: 'LFX-F006-2026-11', data: '2026-11-27', banco: 'Qualquer banco', tipo: 'conta', valor: -115, status: 'Previsto', descricao: 'Seguro do carro', categoria: 'Carro e transporte', subcategoria: 'Seguro', obs: 'Fixa' }];
+  const pag = (valor, desc, data = '2026-11-28') => ({ pid: 'p1', data, banco: 'PicPay', tipo: 'conta', valor, desc, parcela: '', pendente: false });
+  const exato = casar([pag(-115, 'PIX ENVIADO QUALQUER NOME')], fixa())[0];
+  assert.deepEqual([exato.acao, exato.app, exato.aMais], ['conferir', 'LFX-F006-2026-11', undefined], 'mesmo valor, de outro banco: é a conta fixa');
+  const juros = casar([pag(-119.6, 'PIX ENVIADO PORTO SEGURO CIA')], fixa())[0];
+  assert.deepEqual([juros.acao, juros.app, juros.aMais], ['conferir', 'LFX-F006-2026-11', 4.6], 'nome parecido e um pouco mais caro: liga e marca a diferença');
+  assert.equal(casar([pag(-119.6, 'PIX ENVIADO PADARIA')], fixa())[0].acao, 'novo', 'valor diferente sem o nome da conta: não liga');
+  assert.equal(casar([pag(-200, 'PIX SEGURO')], fixa())[0].acao, 'novo', 'muito mais caro (mais de 20%): não liga');
+  assert.equal(casar([pag(-115, 'PIX X', '2027-01-10')], fixa())[0].acao, 'novo', 'fora da janela do vencimento: não liga');
 });

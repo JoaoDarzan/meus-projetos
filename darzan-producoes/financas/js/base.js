@@ -282,6 +282,8 @@ window.A = window.A || {};
   /* o grupo vem da subcategoria quando ela tem um próprio (ex.: Alimentação > Mercado é necessidade, Alimentação > Delivery é desejo) */
   c.grupoDe = (cat, sub) => ((sub && c.categorias().find(x => x['CATEGORIA'] === cat && x['SUB-CATEGORIA'] === sub)) || c.categorias().find(x => x['CATEGORIA'] === cat) || {})['GRUPO'] || 'Desejos';
   c.BANCOS = ['Nubank', 'PicPay', 'Mercado Pago', 'Inter', 'Banco Pan', 'Não informado'];
+  /* conta fixa que pode sair de qualquer banco (seguro, boleto): o robô liga o pagamento quando ele aparecer */
+  c.QUALQUER = 'Qualquer banco';
   c.CORBANCO = Object.assign(Object.create(null), { 'Nubank': ['#c3b0ff', '#5b38d0'], 'PicPay': ['#7cf0a8', '#15a352'], 'Mercado Pago': ['#9fd8ff', '#2a62d8'], 'Inter': ['#ffc996', '#d0621e'], 'Banco Pan': ['#9be7ff', '#0a8fc7'], 'Não informado': ['#b5bfd6', '#5c6886'] });
   c.CORCARTAO = Object.assign(Object.create(null), { 'Nubank': '#8a05be', 'Mercado Pago': '#00a6e0', 'Inter': '#ff7a00', 'PicPay': '#21c25e' });
   c.GRAD = Object.assign(Object.create(null), { 'Nubank': 'var(--nu)', 'Mercado Pago': 'var(--mp)', 'Inter': 'var(--inter)', 'PicPay': 'linear-gradient(135deg,#b7f5cc 0%,#3cc46f 48%,#137a3d 100%)' });
@@ -774,7 +776,8 @@ window.A = window.A || {};
   };
   /* o que precisa de conserto */
   c.REVISAR = {
-    banco: { nome: 'Sem banco', f: l => l.tipo === 'conta' && (!l.banco || l.banco === 'Não informado') },
+    /* previsão de conta fixa sem banco ("Qualquer banco") não entra: o banco vem do pagamento, quando o robô ligar */
+    banco: { nome: 'Sem banco', f: l => l.tipo === 'conta' && l.status !== 'Previsto' && (!l.banco || l.banco === 'Não informado' || l.banco === c.QUALQUER) },
     categoria: { nome: 'Sem categoria', f: l => c.semCategoria(l) && l.grupo !== 'Transferência' && l.grupo !== 'Reembolso' },
     conferir: { nome: 'Para conferir', f: l => /conferir/i.test(l.obs) },
   };
@@ -805,8 +808,8 @@ window.A = window.A || {};
     };
     c.tarefas().filter(t => !t.feita).forEach(t => {
       const [tp, a] = t.id.split(':'), valor = t.valor ? u.reais(t.valor) : '';
-      if (tp === 'f') add(t.id, t.data, `vence a fatura do ${a}`, [valor, t.estimado ? 'vencimento estimado' : '', t.banco && `sai do ${t.banco}`].filter(Boolean).join(' · '), 'fatura');
-      else if (tp === 'l') add(t.id, t.data, t.titulo.charAt(0).toLowerCase() + t.titulo.slice(1), [valor, t.banco && t.banco !== 'Não informado' ? (t.grupo === 'receber' ? `entra no ${t.banco}` : `sai do ${t.banco}`) : ''].filter(Boolean).join(' · '), t.grupo === 'receber' ? 'receber' : 'conta');
+      if (tp === 'f') add(t.id, t.data, `vence a fatura do ${a}`, [valor, t.estimado ? 'vencimento estimado' : '', t.banco && t.banco !== c.QUALQUER && `sai do ${t.banco}`].filter(Boolean).join(' · '), 'fatura');
+      else if (tp === 'l') add(t.id, t.data, t.titulo.charAt(0).toLowerCase() + t.titulo.slice(1), [valor, t.banco && t.banco !== 'Não informado' && t.banco !== c.QUALQUER ? (t.grupo === 'receber' ? `entra no ${t.banco}` : `sai do ${t.banco}`) : ''].filter(Boolean).join(' · '), t.grupo === 'receber' ? 'receber' : 'conta');
       else add(t.id, t.data, t.titulo.charAt(0).toLowerCase() + t.titulo.slice(1), [valor, t.nota].filter(Boolean).join(' · '), 'tarefa');
     });
     c.trabalhos().filter(j => j['ETAPA'] !== 'Entregue' && !c.naoFechado(j)).forEach(j => {

@@ -1219,3 +1219,5 @@ body{min-height:100dvh}
 .bal-b{margin-top:10px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1)}
 .bal-b .sub{display:block;font-size:.76rem;color:var(--faint);margin:4px 0 2px}
 .bal-l .c-warn{color:var(--xp)}
+/* v74: o nome da aba encolhe só o necessário para caber (--tabfs, calculado em ajustarAbas) */
+.tab>span:last-child{font-size:calc(var(--tabfs, 1) * 1em)}

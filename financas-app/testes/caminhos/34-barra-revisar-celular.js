@@ -11,6 +11,13 @@ module.exports = { etapa: 'Barra e Revisar no celular', testes: [
       abas.forEach(([, sw, cw, n]) => certo(sw <= cw, `${JSON.stringify(o)}: "${n}" não cabe (${sw} > ${cw})`));
     }
   }],
+  ['barra de baixo com letra mais larga (como no computador do GitHub): o nome ainda cabe inteiro', async (st, abrir) => {
+    const p = await abrir({ aparelho: 'iphone-se' });
+    await p.addStyleTag({ content: '.tab{font-family:Verdana,"DejaVu Sans",sans-serif!important;letter-spacing:.06em!important}' });
+    await p.evaluate(() => dispatchEvent(new Event('resize'))); await p.waitForTimeout(200);
+    const abas = await p.$$eval('#tabbar .tab', ts => ts.map(t => { const s = t.querySelector('span:last-child'); return [s.scrollWidth, t.clientWidth, s.textContent]; }));
+    abas.forEach(([sw, cw, n]) => certo(sw <= cw, `letra larga: "${n}" não cabe (${sw} > ${cw})`));
+  }],
   ['Revisar no celular: nome do lançamento com espaço, valor e lápis na mesma coluna, "Salvo" acima da barra', async (st, abrir) => {
     const p = await abrir({ aparelho: 'iphone-se' });
     await preparar(p, [1, 2, 3].map(i => ({ 'DESCRIÇÃO': `Compra no débito teste de largura ${i}`, 'CATEGORIA': '', 'SUBCATEGORIA': '' })));

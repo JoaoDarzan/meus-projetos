@@ -28,6 +28,10 @@ export function criarPluggy({ clientId, clientSecret, base = 'https://api.pluggy
     return r.json();
   };
   return {
+    /* pede ao banco uma atualização agora (a Pluggy busca os lançamentos novos em alguns minutos; a próxima rodada já pega).
+       Só leitura: não mexe em nada no banco. Sem permissão ou com erro, segue sem atualizar. */
+    atualizar: async id => { if (!apiKey) await pedir('items/teste-de-entrada').catch(() => { });
+      const r = await f0(`${base}/items/${id}`, { method: 'PATCH', headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' }, body: '{}' }); return r.ok; },
     /* entra na Pluggy antes de tudo: credencial errada para o robô na hora */
     entrar: async () => { await pedir('items/teste-de-entrada').catch(e => { if (/recusou as credenciais/.test(e.message)) throw e; }); },
     item: id => pedir(`items/${id}`),
