@@ -969,6 +969,7 @@
       ${tipo === 'guardar' ? campo('Para onde foi', `<select class="txt" id="fX">${opts(c.caixinhas().map(x => [x['CONTA'], `${x['CONTA']} (${x['BANCO']})`]).concat([['', 'Outro lugar']]), l ? ((l.obs.match(/(?:^|· )Para ([^·]+?)\s*(?:·|$)/) || [])[1] || '') : '')}</select>`) + (c.metas().length ? campo('Para qual pote (meta)', `<select class="txt" id="fPt">${opts([['', 'Nenhum, só guardar']].concat(c.metas().map(g => [g.ID, g['META']])), l ? ((l.obs.match(/(?:^|· )Pote (M[\w-]+)/) || [])[1] || '') : '')}</select>`) : '') : ''}
       ${tipo === 'saida' || tipo === 'entrada' ? `<div class="grid2">${campo(tipo === 'entrada' ? 'De onde veio' : 'Categoria', `<select class="txt" id="fC">${cat0 ? '' : '<option value="" selected>Escolha a categoria</option>'}${opts(cats, cat0)}</select>`)}${campo('Sub-categoria', `<select class="txt" id="fS">${opts(c.subsDe(cat0), sub0)}</select>`)}</div>` : ''}
       ${tipo === 'saida' ? campo('Grupo', `<div class="rchips"><input type="radio" name="fG" id="fG1" value="Necessidades" ${(l ? l.grupo : c.grupoDe(cat0, l ? l.sub : c.subsDe(cat0)[0])) === 'Necessidades' ? 'checked' : ''}><label for="fG1">Necessidade</label><input type="radio" name="fG" id="fG2" value="Desejos" ${!['Necessidades', 'Reembolso'].includes(l ? l.grupo : c.grupoDe(cat0, l ? l.sub : c.subsDe(cat0)[0])) ? 'checked' : ''}><label for="fG2">Desejo</label><input type="radio" name="fG" id="fG3" value="Reembolso" ${l && l.grupo === 'Reembolso' ? 'checked' : ''}><label for="fG3">Reembolsado</label></div>`) + '<p class="dica-g">Reembolsado: alguém te devolve (ex.: gasto da JPL SOM). Fica no extrato, mas não conta como gasto.</p>' : ''}
+      ${tipo === 'saida' && !compra && !(l && /^LDEV-/.test(l.id)) ? campo('Alguém te devolveu uma parte?', `<input class="txt num" id="fDv" inputmode="decimal" placeholder="Quanto devolveu (opcional)" aria-label="Quanto devolveram">`) + '<p class="dica-g">Ex.: pagou R$ 130 no restaurante e a outra pessoa te mandou R$ 54. Só R$ 76 contam como seu gasto; o resto fica como reembolsado.</p>' : ''}
       <div class="checkline"><input type="checkbox" id="fPrev" ${l && l.status === 'Previsto' ? 'checked' : ''}><label for="fPrev">${tipo === 'entrada' ? 'Ainda não recebi (previsto)' : 'Ainda não paguei (previsto)'}</label></div>
       ${campo('Anotação', `<input class="txt" id="fO" value="${u.esc(l ? obsLivre(l.obs) : '')}" placeholder="opcional">`)}
       ${l && /conferir/i.test(l.obs) ? `<div class="checkline"><input type="checkbox" id="fOk" checked><label for="fOk">Já conferi (sai do Revisar)</label></div>` : ''}
@@ -1037,8 +1038,14 @@
     /* as marcas do app ficam (Compra P…, "Open Finance · OF …" do robô dos bancos: sem ela o robô traria o lançamento de novo); "conferir" sai quando você confere */
     const of = l && (l.obs.match(/\bOF [0-9a-f-]{20,}/i) || [])[0], ainda = l && /conferir/i.test(l.obs) && !($('fOk') && $('fOk').checked);
     const obsFinal = transf ? (ainda ? l.obs : l.obs.replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, '')) : [tipo === 'guardar' && val('fX') ? `Para ${val('fX')}` : '', tipo === 'guardar' && $('fPt') && val('fPt') ? `Pote ${val('fPt')}` : '', l && (l.obs.match(/Compra P[\w-]+/) || [])[0], of ? 'Open Finance · ' + of : '', obs, ainda ? 'conferir' : ''].filter(Boolean).join(' · ');
+    /* alguém devolveu uma parte: o lançamento fica só com a sua parte e a parte devolvida vira uma linha "reembolsada" (o total do banco não muda) */
+    const dv = tipo === 'saida' && $('fDv') ? u.r2(u.num(val('fDv')) || 0) : 0;
+    if (dv && !(dv < v)) { toast('A parte devolvida tem que ser menor que o valor da compra'); return false; }
+    const devolvida = (id, banco, forma) => dv ? db.salvar('EXTRATO', { ID: 'LDEV-' + id.replace(/^L/, ''), 'DATA': data, 'BANCO': banco, 'DESCRIÇÃO': `${desc} (parte que te devolveram)`, 'GRUPO': 'Reembolso', 'TIPO': forma, 'VALOR': -dv, 'CATEGORIA': cat, 'SUB-CATEGORIA': sub, 'STATUS': status, 'PARCELA': '', 'OBS': `Parte devolvida de ${id}` }) : null;
     if (l) {
-      db.salvar('EXTRATO', { ID: l.id, 'DATA': data, 'BANCO': val('fB') || l.banco, 'DESCRIÇÃO': desc, 'GRUPO': grupo, 'VALOR': (transf || tipo === 'saida') && l.valor > 0 ? v : tipo === 'entrada' ? v : -v, 'CATEGORIA': cat, 'SUB-CATEGORIA': sub, 'STATUS': status, 'OBS': obsFinal });
+      if (dv) { devolvida(l.id, val('fB') || l.banco, l.tipo); toast(`Seu gasto: ${u.brl(u.r2(v - dv))} · ${u.brl(dv)} reembolsado`); }
+      const vv = dv ? u.r2(v - dv) : v;
+      db.salvar('EXTRATO', { ID: l.id, 'DATA': data, 'BANCO': val('fB') || l.banco, 'DESCRIÇÃO': desc, 'GRUPO': grupo, 'VALOR': (transf || tipo === 'saida') && l.valor > 0 ? vv : tipo === 'entrada' ? vv : -vv, 'CATEGORIA': cat, 'SUB-CATEGORIA': sub, 'STATUS': status, 'OBS': obsFinal });
       /* parcelas da mesma compra andam juntas: conferiu ou mudou a categoria de uma, vale para todas */
       const irmas = /^[cp]:/.test(grupoConf(l)) ? c.lancs().filter(x => x.id !== l.id && grupoConf(x) === grupoConf(l)) : [];
       if (irmas.length && !transf) mudarVarios(irmas.map(x => x.id), { cat: cat !== l.cat || sub !== l.sub ? cat : '', sub, grupo, conferido: /conferir/i.test(l.obs) && !ainda });
@@ -1046,7 +1053,7 @@
       /* mudou a categoria: oferece mudar também os outros com a mesma descrição */
       const k = c.chave(desc), outros = !transf && (cat !== l.cat || sub !== l.sub) && k ? c.lancs().filter(x => x.id !== l.id && c.chave(x.desc) === k && (x.cat !== cat || x.sub !== sub) && x.grupo === l.grupo) : [];
       if (outros.length) toast(`Mudar também os outros ${outros.length} “${u.cap(k)}”?`, () => { const volta = mudarVarios(outros.map(x => x.id), { cat, sub, grupo }); render(false); toast(`${outros.length} mudado${outros.length > 1 ? 's' : ''} para ${sub || cat}`, volta); }, 'Mudar todos');
-      else toast('Lançamento atualizado');
+      else if (!dv) toast('Lançamento atualizado');
       return;
     }
     if (tipo === 'saida' && val('fF') === 'cartão') {
@@ -1055,6 +1062,7 @@
       toast(`Compra lançada na fatura de ${u.nomeMes(u.mes(ops[1].registro['DATA'])).toLowerCase()}`);
       return;
     }
+    if (dv) { const id = db.novoId('EXTRATO'); devolvida(id, val('fB'), 'conta'); db.salvar('EXTRATO', { ID: id, 'DATA': data, 'BANCO': val('fB'), 'DESCRIÇÃO': desc, 'GRUPO': grupo, 'TIPO': 'conta', 'VALOR': -u.r2(v - dv), 'CATEGORIA': cat, 'SUB-CATEGORIA': sub, 'STATUS': status, 'PARCELA': '', 'OBS': obsFinal }); fechar(); render(false); toast(`Seu gasto: ${u.brl(u.r2(v - dv))} · ${u.brl(dv)} reembolsado`); return; }
     db.salvar('EXTRATO', { 'DATA': data, 'BANCO': val('fB'), 'DESCRIÇÃO': desc, 'GRUPO': grupo, 'TIPO': 'conta', 'VALOR': tipo === 'entrada' ? v : -v, 'CATEGORIA': cat, 'SUB-CATEGORIA': sub, 'STATUS': status, 'PARCELA': '', 'OBS': obsFinal });
     fechar(); render(false);
     if (u.mes(data) !== ui.mes) toast(`Lançado em ${u.nomeMes(u.mes(data)).toLowerCase()}`); else toast('Lançamento salvo');

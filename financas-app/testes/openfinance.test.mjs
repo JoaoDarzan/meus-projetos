@@ -6,7 +6,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { avisosDoBanco, lerItens, conferirItens, nomeBanco, identificarBanco, faturaDe, paraApp, linhaNova, entreMinhas, estornos, casar, saldoBate, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from '../openfinance/regras.mjs';
+import { avisosDoBanco, lerItens, conferirItens, nomeBanco, identificarBanco, faturaDe, paraApp, linhaNova, devolucao, entreMinhas, estornos, casar, saldoBate, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from '../openfinance/regras.mjs';
 const require = createRequire(import.meta.url);
 const { criar } = require('./supabase-de-mentira.js');
 const ROBO = new URL('../openfinance/robo.mjs', import.meta.url).pathname;
@@ -460,4 +460,15 @@ test('hora da compra: o robô guarda "às HH:MM" (Brasília) quando o banco mand
     const semHora = paraApp(t('h2', d), { type: 'BANK' }, 'BancoTeste', []);
     assert.equal(semHora.hora, '', d); assert.doesNotMatch(linhaNova(semHora, new Map()).obs, /às/);
   }
+});
+
+test('devolução: Pix com o valor da parte "que te devolveram" (até 10 dias depois) entra como Reembolso ligado à parte, não como renda', () => {
+  const ext = [{ id: 'LDEV-X1', data: '2026-12-03', descricao: 'Restaurante teste (parte que te devolveram)', valor: -54.45, grupo: 'Reembolso', status: 'Pago', obs: 'Parte devolvida de LX1' }];
+  const pix = { pid: 'p1', data: '2026-12-04', valor: 54.45, tipo: 'conta', desc: 'PIX recebido' };
+  const usados = new Set(), d = devolucao(pix, ext, usados);
+  assert.equal(d.grupo, 'Reembolso'); assert.match(d.obs, /Devolução de LDEV-X1/); assert.match(d.descricao, /Restaurante teste/);
+  assert.equal(devolucao(Object.assign({}, pix, { pid: 'p2' }), ext, usados), null, 'a mesma parte não liga dois Pix');
+  assert.equal(devolucao(Object.assign({}, pix, { valor: 50 }), ext), null, 'valor diferente');
+  assert.equal(devolucao(Object.assign({}, pix, { data: '2026-12-20' }), ext), null, 'muito depois');
+  assert.equal(devolucao(pix, ext.concat([{ id: 'LOF-z', obs: 'Devolução de LDEV-X1', valor: 54.45 }])), null, 'já ligada antes');
 });

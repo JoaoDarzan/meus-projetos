@@ -318,3 +318,17 @@ export function avisosDoBanco(casados, hoje) {
   const ent = ps.filter(p => p.valor > 0).reduce((s, p) => s + +p.valor, 0), sai = ps.filter(p => p.valor < 0).reduce((s, p) => s - p.valor, 0);
   return [Object.assign({ id: `VOF-${hoje}-${ps.length}-${String(ps[0].pid).slice(0, 12)}`, titulo: `${ps.length} novidades do banco`, corpo: `Entrou ${reais(ent)} · Saiu ${reais(sai)}. Toque para ver no app.` }, base)];
 }
+
+/* Pix que chega com o mesmo valor de uma parte "que te devolveram" (LDEV-…, ou LDV-…-AMIGO), até 10 dias depois:
+   é essa devolução, não renda. Entra pronto como Reembolso › Amigos, ligado à parte (não vai para o Revisar). */
+export function devolucao(p, extrato, usados = new Set()) {
+  if (!(p.valor > 0) || p.tipo !== 'conta') return null;
+  const dias = l => (Date.parse(p.data) - Date.parse(String(l.data).slice(0, 10))) / 864e5;
+  const parte = extrato.find(l => (/^LDEV-/.test(l.id) || /^LDV-.+-AMIGO$/.test(l.id)) && l.status !== 'Cancelado' && !usados.has(l.id)
+    && Math.abs(Math.abs(+l.valor) - p.valor) < 0.005 && dias(l) >= 0 && dias(l) <= 10
+    && !extrato.some(x => x.id !== l.id && String(x.obs || '').includes(l.id)));
+  if (!parte) return null;
+  usados.add(parte.id);
+  return { grupo: 'Reembolso', categoria: 'Reembolso', subcategoria: 'Amigos', descricao: `Pix de volta (${String(parte.descricao || '').replace(/\s*\(parte que te devolveram\)$/, '').slice(0, 90)})`,
+    obs: `Open Finance · OF ${p.pid} · Devolução de ${parte.id}` };
+}

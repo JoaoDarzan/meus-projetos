@@ -4,7 +4,7 @@
    ⚠️ O registro do GitHub é público: aqui só se escrevem CONTAGENS, nunca valores, nomes ou descrições.
    Segredos (GitHub): PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET, PLUGGY_ITEMS ("Nubank=id,PicPay=id,..." ou só os ids separados por vírgula), DF_CLAUDE_CHAVE. */
 import { criarPluggy } from './pluggy.mjs';
-import { avisosDoBanco, sem, QUALQUER, lerItens, conferirItens, nomeBanco, identificarBanco, paraApp, casar, estornos, memoria, linhaNova, saldoBate, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from './regras.mjs';
+import { avisosDoBanco, sem, QUALQUER, lerItens, conferirItens, nomeBanco, identificarBanco, paraApp, casar, estornos, memoria, linhaNova, devolucao, saldoBate, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from './regras.mjs';
 
 const SUPABASE = process.env.DF_SUPABASE_URL || 'https://sczpyzcozcaibyzekmau.supabase.co';
 const PUBLICA = process.env.DF_SUPABASE_CHAVE || 'sb_publishable_PLND7koek37GWekjKK50bQ_SodtXm14';
@@ -128,9 +128,9 @@ async function principal() {
     return;
   }
   if (MODO === 'importar') {
-    const ops = extrato.filter(l => /^LOFP-/.test(l.id)).map(l => ({ tabela: 'extrato', op: 'apagar', linha: { id: l.id } }));
+    const ops = extrato.filter(l => /^LOFP-/.test(l.id)).map(l => ({ tabela: 'extrato', op: 'apagar', linha: { id: l.id } })), devUsadas = new Set();
     casados.forEach(p => {
-      if (p.acao === 'novo') { const l = linhaNova(p, mem); if (p.parcela) l.obs = `Compra ${grupoParcelas(p)} · ` + l.obs; /* parcelas da mesma compra andam juntas no app (uma linha só no Revisar) */ if (p.pendente) Object.assign(l, { status: 'Previsto', obs: l.obs.replace(`OF ${p.pid}`, `OFP ${p.pid}`) }); ops.push({ tabela: 'extrato', op: 'salvar', linha: l }); }
+      if (p.acao === 'novo') { const l = linhaNova(p, mem); const dev = !p.pendente && devolucao(p, extrato, devUsadas); if (dev) Object.assign(l, dev); if (p.parcela) l.obs = `Compra ${grupoParcelas(p)} · ` + l.obs; /* parcelas da mesma compra andam juntas no app (uma linha só no Revisar) */ if (p.pendente) Object.assign(l, { status: 'Previsto', obs: l.obs.replace(`OF ${p.pid}`, `OFP ${p.pid}`) }); ops.push({ tabela: 'extrato', op: 'salvar', linha: l }); }
       /* conferido pelo banco (no holerite, todas as linhas que somam o depósito ganham a marca) */
       if (p.acao === 'conferir') (p.grupo || [p.app]).forEach(id => {
         const l = extrato.find(x => x.id === id), obs = [String(l.obs || '').replace(/\s*·?\s*OFP [0-9a-f-]{20,}/gi, '').trim(), `${p.pendente ? 'OFP' : 'OF'} ${p.pid}`].filter(Boolean).join(' · ');
