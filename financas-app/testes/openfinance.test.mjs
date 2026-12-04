@@ -450,3 +450,14 @@ test('conta fixa sem banco ("Qualquer banco"): o pagamento de qualquer banco lig
   assert.equal(casar([pag(-200, 'PIX SEGURO')], fixa())[0].acao, 'novo', 'muito mais caro (mais de 20%): não liga');
   assert.equal(casar([pag(-115, 'PIX X', '2027-01-10')], fixa())[0].acao, 'novo', 'fora da janela do vencimento: não liga');
 });
+
+test('hora da compra: o robô guarda "às HH:MM" (Brasília) quando o banco manda a hora; meia-noite certinha = sem hora', () => {
+  const t = (id, date) => ({ id, accountId: 'c1', type: 'DEBIT', amount: 10, description: 'LOJA', date, status: 'POSTED' });
+  const com = paraApp(t('h1', '2026-12-02T18:30:00.000Z'), { type: 'BANK' }, 'BancoTeste', []);
+  assert.equal(com.hora, '15:30');
+  assert.match(linhaNova(com, new Map()).obs, /às 15:30/);
+  for (const d of ['2026-12-02T03:00:00.000Z', '2026-12-02T00:00:00.000Z']) {
+    const semHora = paraApp(t('h2', d), { type: 'BANK' }, 'BancoTeste', []);
+    assert.equal(semHora.hora, '', d); assert.doesNotMatch(linhaNova(semHora, new Map()).obs, /às/);
+  }
+});

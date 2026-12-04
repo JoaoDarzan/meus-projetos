@@ -7,6 +7,9 @@ const dias = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a +
 const addMes = (m, n) => { let [y, mm] = m.split('-').map(Number); mm += n; y += Math.floor((mm - 1) / 12); mm = ((mm - 1) % 12 + 12) % 12 + 1; return `${y}-${pad(mm)}`; };
 const diaMax = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
 const dataNoMes = (m, d) => `${m}-${pad(Math.min(Math.max(1, d), diaMax(m)))}`;
+/* a hora da compra em Brasília, quando o banco manda (meia-noite certinha = o banco não mandou a hora) */
+const horaBR = d => { const t = new Date(d); if (isNaN(t) || (t.getUTCMinutes() === 0 && t.getUTCSeconds() === 0 && [0, 3].includes(t.getUTCHours()))) return '';
+  return new Date(t.getTime() - 3 * 3600e3).toISOString().slice(11, 16); };
 const dataBR = d => { /* a data do lançamento no fuso de Brasília */
   const t = new Date(d); if (isNaN(t)) return String(d).slice(0, 10);
   return new Date(t.getTime() - 3 * 3600e3).toISOString().slice(0, 10);
@@ -89,7 +92,7 @@ export function paraApp(t, conta, banco, cartoes, faturas = {}) {
   }
   /* pagamento da fatura que aparece dentro do cartão: o app já registra pelo lado da conta */
   const pagFatura = ehCartao && valor > 0 && /pagamento|pgto|pagto|payment|pag fatura/i.test(t.description || '');
-  return { pid: t.id, data, banco, tipo: ehCartao ? 'cartão' : 'conta', valor, desc: String(t.description || '').trim(), parcela, pendente: t.status === 'PENDING', pagFatura,
+  return { pid: t.id, data, banco, tipo: ehCartao ? 'cartão' : 'conta', valor, desc: String(t.description || '').trim(), hora: horaBR(ehCartao && cm.purchaseDate ? cm.purchaseDate : t.date), parcela, pendente: t.status === 'PENDING', pagFatura,
     propria: entreMinhas(t.description, conta.owner), categoriaPluggy: t.category || '' };
 }
 
@@ -257,7 +260,7 @@ export function linhaNova(p, mem, prefixo = 'LOF-') {
   const grupo = s ? s.grupo : p.valor > 0 ? 'Renda' : 'Desejos';
   return { id: prefixo + p.pid, data: p.data, banco: p.banco, descricao: p.desc.slice(0, 120), grupo, tipo: p.tipo, valor: p.valor,
     categoria: s ? s.categoria : '', subcategoria: s ? s.subcategoria : '', status: 'Pago', parcela: p.parcela,
-    obs: `${s && s.fatura ? s.fatura + ' · ' : ''}Open Finance · OF ${p.pid}${s ? '' : ' · conferir'}` }; /* só vai para o Revisar o que o robô não sabe o que é: transferência entre contas do João, caixinha, rendimento
+    obs: `${s && s.fatura ? s.fatura + ' · ' : ''}Open Finance · OF ${p.pid}${p.hora ? ' · às ' + p.hora : ''}${s ? '' : ' · conferir'}` }; /* só vai para o Revisar o que o robô não sabe o que é: transferência entre contas do João, caixinha, rendimento
        e o que já foi classificado antes (memória) entram prontos */
 }
 

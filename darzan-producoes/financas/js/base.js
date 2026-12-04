@@ -104,6 +104,8 @@ window.A = window.A || {};
     const abas = {};
     ABAS.forEach((aba, i) => {
       abas[aba] = lido[i].map(l => TAB.doNuvem(aba, l));
+      /* quando cada lançamento entrou no app: no mesmo dia, o mais novo aparece primeiro no extrato */
+      if (aba === 'EXTRATO') db.criado = new Map(lido[i].map(l => [l.id, String(l.criado_em || '')]));
       /* coluna nova que o Supabase ainda não tem: o app segue funcionando e só não manda essa coluna */
       const sem = lido[i].length ? T[aba].colunas.map(x => x[1]).filter(col => !(col in lido[i][0])) : [];
       if (sem.length) TAB.falta[aba] = new Set(sem); else delete TAB.falta[aba];
@@ -320,7 +322,13 @@ window.A = window.A || {};
     return L.map((l, i) => [l, i]).sort(([a, i], [b, j]) => { const fa = a.data > h, fb = b.data > h;
       if (fa !== fb) return fa ? 1 : -1;
       if (a.data !== b.data) return (a.data < b.data ? 1 : -1) * (fa ? -1 : 1);
+      /* mesmo dia: o mais recente primeiro (hora da compra que o banco mandou; senão, quando entrou no app; recém-anotado = agora) */
+      const ha = c.hora(a), hb = c.hora(b), ca = c.criadoEm(a), cb = c.criadoEm(b);
+      if (ha && hb && ha !== hb) return ha < hb ? 1 : -1;
+      if (ca !== cb) return ca < cb ? 1 : -1;
       return j - i; }).map(x => x[0]); };
+  c.hora = l => { const h = /às (\d\d:\d\d)/.exec(l.obs); return h ? h[1] : ''; };
+  c.criadoEm = l => (db.criado && db.criado.get(l.id)) || '9999';
   c.ehGasto = l => l.grupo === 'Necessidades' || l.grupo === 'Desejos';
 
   c.resumo = m => {
@@ -489,7 +497,7 @@ window.A = window.A || {};
     if (!d0 || !d1 || d1 < d0) return null;
     const tot = (xs, d) => u.r2(u.sum(xs, cx => c.saldoEm(cx, d) || 0));
     const L = c.lancs().filter(l => l.tipo === 'conta' && c.paga(l) && l.data > d0 && l.data <= d1);
-    const fat = l => l.sub === 'Pagamento de fatura', neutro = l => (l.grupo === 'Transferência' || l.grupo === 'Guardado') && !fat(l);
+    const fat = l => l.sub === 'Pagamento de fatura', neutro = l => (l.grupo === 'Transferência' || l.grupo === 'Guardado') && !fat(l) && l.sub !== 'Dívida'; /* dinheiro de dívida vem de fora: não é renda, mas entra na conta */
     const entrou = u.r2(u.sum(L.filter(l => l.valor > 0 && !neutro(l) && !fat(l)), l => l.valor));
     const gastou = u.r2(-u.sum(L.filter(l => l.valor < 0 && !neutro(l) && !fat(l)), l => l.valor));
     const faturas = u.r2(-u.sum(L.filter(fat), l => l.valor));
