@@ -120,12 +120,12 @@ module.exports = { etapa: 'Trabalhos: quadro, recorrentes e balanço', testes: [
     const p = await abrir({ aparelho: 'iphone-15' });
     await p.evaluate(() => { A.ui.view = 'trabalhos'; A.render(false); });
     await clica(p, '#view .job[data-id="JA"]');
-    certo(await p.isVisible('#jAnx [data-a=recarregarX]') && !(await p.$('#aArqC')), 'sem a tabela: avisa e oferece tentar de novo');
+    certo(await p.isVisible('#jAnx [data-a=recarregarX]') && !(await p.$('#aArq-comprovante')), 'sem a tabela: avisa e oferece tentar de novo');
     st.criarTabela('anexos');
     await clica(p, '#jAnx [data-a=recarregarX]');
-    await p.waitForSelector('#aArqC', { state: 'attached' });
+    await p.waitForSelector('#aArq-comprovante', { state: 'attached' });
     certo(!/rodar a atualização|Não consegui carregar/.test(await p.textContent('#jAnx')), 'o aviso sumiu sem precisar fechar o app');
-    await p.setInputFiles('#aArqC', PNG);
+    await p.setInputFiles('#aArq-comprovante', PNG);
     await p.waitForSelector('#s2 #xVer img'); await calmo(p);
     const x = st.linhas('anexos')[0];
     certo(x && x.tipo === 'Comprovante' && x.arquivo === 'image/jpeg' && x.nome === 'print do pix', 'print PNG vira JPEG leve: ' + JSON.stringify(x && Object.assign({}, x, { conteudo: undefined })));
@@ -133,7 +133,7 @@ module.exports = { etapa: 'Trabalhos: quadro, recorrentes e balanço', testes: [
     const y = st.linhas('anexos')[0];
     certo(y.lancamento === 'LX1' && y.valor === 300 && y.data === m0 + '-05', 'ligado ao recebimento (valor e data dele): ' + JSON.stringify(Object.assign({}, y, { conteudo: undefined })));
     certo(await p.isVisible('#jRec .vercomp'), 'o recebimento mostra "Ver comprovante"');
-    await p.setInputFiles('#aArqC', { name: 'foto.heic', mimeType: 'image/heic', buffer: Buffer.from('nao-e-uma-foto-que-o-chrome-abre') });
+    await p.setInputFiles('#aArq-comprovante', { name: 'foto.heic', mimeType: 'image/heic', buffer: Buffer.from('nao-e-uma-foto-que-o-chrome-abre') });
     await p.waitForSelector('#s2 #xVer'); await calmo(p);
     certo(st.linhas('anexos').some(a => a.arquivo === 'image/heic'), 'foto que o navegador não abre (HEIC) entra como está');
   }],

@@ -1372,7 +1372,7 @@
 
   /* ---------- trabalhos ---------- */
   const SUBJ = { 'Casamento': 'Casamento', 'Social media': 'Social media', 'Palestra': 'Palestra' };
-  const TIPOANX = { 'Comprovante': ['receipt', '#5fe0a1', '#0f8a55'], 'Contrato': ['file-text', '#9cc6ff', '#2a62e0'], 'Orçamento': ['file-text', '#ffd97a', '#c07a0a'], 'Outro': ['paperclip', '#b9c3ff', '#5a5fe0'] };
+  const TIPOANX = { 'Comprovante': ['receipt', '#5fe0a1', '#0f8a55'], 'Contrato': ['file-text', '#9cc6ff', '#2a62e0'], 'Orçamento': ['file-text', '#ffd97a', '#c07a0a'], 'Nota fiscal': ['landmark', '#c9a7ff', '#7a35e6'], 'Outro': ['paperclip', '#b9c3ff', '#5a5fe0'] };
   const arquivos = {}; /* arquivos já abertos nesta visita (para não baixar de novo) */
   const semAnexos = () => db.faltando && db.faltando.has('ANEXOS');
   const anexoDoLanc = id => db.linhas('ANEXOS').find(x => x['LANÇAMENTO'] === id);
@@ -1415,14 +1415,15 @@
         vs[i] = { feito: v.feito, nome: val('eN').replace(/ \| /g, ' - ').trim() || v.nome, prazo: val('eP'), link }; db.salvar('TRABALHOS', { ID: id, 'ENTREGAS': c.textoEntregas(vs) }); formJob(db.achar('TRABALHOS', id)); render(false); toast('Vídeo salvo'); });
   }
   const tipoArq = m => /pdf/.test(m) ? 'PDF' : /^image\//.test(m) ? 'foto' : 'arquivo';
+  /* documentos em 3 grupos (como no Finance Maker), cada arquivo com miniatura; o arquivo só baixa ao abrir */
+  const GRUPOS_ANX = [['contrato', 'Contrato e orçamento', ['Contrato', 'Orçamento', 'Outro'], 'Contrato', 'file-text', 'contrato, orçamento, PDF'], ['comprovante', 'Comprovantes de pagamento', ['Comprovante'], 'Comprovante', 'receipt', 'foto, print ou PDF do Pix'], ['nota', 'Nota fiscal', ['Nota fiscal'], 'Nota fiscal', 'landmark', 'PDF ou foto da nota']];
   function anexosJob(j) {
     const xs = c.anexos(j);
-    return `<h4>${u.svg('paperclip')} Comprovantes e contratos${xs.length ? ` · ${xs.length}` : ''}</h4>
-      ${xs.map(x => `<button type="button" class="it btn" data-a="verX" data-id="${u.esc(x.ID)}">${u.ti(TIPOANX[x['TIPO']] || TIPOANX.Outro)}<div style="min-width:0"><div class="t">${u.esc(x['NOME'] || x['TIPO'])}</div><div class="m">${[x['TIPO'], x['DATA'] ? u.dm(String(x['DATA'])) : '', tipoArq(x['ARQUIVO'])].filter(Boolean).map(t => `<span>${u.esc(t)}</span>`).join('<span>·</span>')}</div></div><div class="v num">${c.num(x['VALOR']) ? u.brl(c.num(x['VALOR'])) : u.svg('eye')}</div></button>`).join('')}
-      ${semAnexos() ? `<div class="aviso">Não consegui carregar os anexos agora (sem internet?). <button type="button" class="chip mini" data-a="recarregarX" data-id="${u.esc(j.ID)}">${u.svg('refresh-cw')}Tentar de novo</button></div>` : `<div class="addx2">
-        <label class="btn2 grande" for="aArqC">${u.svg('receipt')}<span>Anexar comprovante<small>foto, print ou PDF do Pix</small></span></label><input type="file" id="aArqC" hidden>
-        <label class="btn2 grande" for="aArqD">${u.svg('file-text')}<span>Anexar contrato ou PDF<small>contrato, orçamento, outros</small></span></label><input type="file" id="aArqD" hidden>
-      </div><p class="c-muted" id="aSt" style="font-size:.82rem;margin:8px 2px 0" hidden></p>`}`;
+    const miniX = x => `<button type="button" class="xmini" data-a="verX" data-id="${u.esc(x.ID)}" aria-label="Abrir ${u.esc(x['NOME'] || x['TIPO'])}">${x['MINIATURA'] ? `<img src="${u.esc(u.dadoSeguro(x['MINIATURA']))}" alt="">` : `<i>${u.svg(/pdf/.test(x['ARQUIVO']) ? 'file-text' : 'image')}</i>`}<span class="t">${u.esc(x['NOME'] || x['TIPO'])}</span><span class="m">${u.esc([c.num(x['VALOR']) ? u.brl(c.num(x['VALOR'])) : '', x['DATA'] ? u.dm(String(x['DATA'])) : '', tipoArq(x['ARQUIVO'])].filter(Boolean).join(' · '))}</span></button>`;
+    return `<h4>${u.svg('paperclip')} Documentos${xs.length ? ` · ${xs.length}` : ''}</h4>
+      ${semAnexos() ? `<div class="aviso">Não consegui carregar os anexos agora (sem internet?). <button type="button" class="chip mini" data-a="recarregarX" data-id="${u.esc(j.ID)}">${u.svg('refresh-cw')}Tentar de novo</button></div>`
+        : GRUPOS_ANX.map(([k, nome, tipos, tipo, ic, dica]) => { const g = xs.filter(x => tipos.includes(x['TIPO'] || 'Outro') || (k === 'contrato' && !GRUPOS_ANX.some(G => G[2].includes(x['TIPO'])))); return `<div class="xgrupo" data-g="${k}"><div class="xgh"><b>${u.svg(ic)}${nome}${g.length ? ` · ${g.length}` : ''}</b><label class="chip mini" for="aArq-${k}">${u.svg('plus')}Anexar</label><input type="file" id="aArq-${k}" data-tipo="${u.esc(tipo)}" accept="image/*,application/pdf" hidden></div>
+          ${g.length ? `<div class="xminis">${g.map(miniX).join('')}</div>` : `<p class="c-muted xvazio">${dica}</p>`}</div>`; }).join('') + `<p class="c-muted" id="aSt" style="font-size:.82rem;margin:8px 2px 0" hidden></p>`}`;
   }
   function recebimentosJob(j) {
     const recs = c.recebimentos(j), prev = c.parcelasPrevistas(j), tot = c.num(j['VALOR TOTAL']);
@@ -1486,7 +1487,7 @@
     ligarArquivosJob(j); render(false);
   }
   function ligarArquivosJob(j) {
-    [['aArqC', 'Comprovante'], ['aArqD', 'Contrato']].forEach(([k, tipo]) => { const a = $(k); if (a) a.onchange = async ev => { const arq = ev.target.files[0]; ev.target.value = ''; if (!arq) return; const id = await anexar(j.ID, arq, { 'TIPO': tipo }); if (id) verAnexo(id, true); }; });
+    GRUPOS_ANX.forEach(([k, , , tipo]) => { const a = $('aArq-' + k); if (a) a.onchange = async ev => { const arq = ev.target.files[0]; ev.target.value = ''; if (!arq) return; const id = await anexar(j.ID, arq, { 'TIPO': tipo }); if (id) verAnexo(id, true); }; });
     const r = $('rArq'); if (r) r.onchange = ev => { const arq = ev.target.files[0]; $('rArqN').textContent = arq ? arq.name : 'Anexar comprovante (opcional)'; };
   }
   function mexerVideos(id, f) {
@@ -1511,10 +1512,11 @@
     try {
       diz('Preparando o arquivo…');
       const { dado, tipo } = await lerArquivo(arq), id = db.novoId('ANEXOS');
+      const mini = await miniaturaDe(dado, tipo);
       diz('Enviando…');
       await N.guardarArquivo(id, dado);
       arquivos[id] = dado;
-      db.salvar('ANEXOS', Object.assign({ ID: id, 'TRABALHO': trabalho, 'NOME': arq.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || extra['TIPO'], 'DATA': u.hoje(), 'ARQUIVO': tipo, 'TAMANHO': dado.length, 'VALOR': '', 'LANÇAMENTO': '' }, extra));
+      db.salvar('ANEXOS', Object.assign({ ID: id, 'TRABALHO': trabalho, 'NOME': arq.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || extra['TIPO'], 'DATA': u.hoje(), 'ARQUIVO': tipo, 'TAMANHO': dado.length, 'VALOR': '', 'LANÇAMENTO': '', 'MINIATURA': mini || '' }, extra));
       refazJob(trabalho, ['jAnx', 'jRec']); toast(`${extra['TIPO'] || 'Arquivo'} guardado`);
       return id;
     } catch (e) {
@@ -1546,6 +1548,17 @@
   }
   /* ficha do anexo: vê, abre em tela cheia, compartilha/salva e ajusta nome, tipo, valor e de qual recebimento é */
   const dadoDe = async id => arquivos[id] || (arquivos[id] = await N.arquivo(id));
+  /* miniatura: JPEG de até 360 px da foto ou da 1ª página do PDF (sem ela, a lista mostra um ícone) */
+  async function miniaturaDe(dado, tipo) {
+    try {
+      let cv;
+      if (/pdf/.test(tipo)) { const doc = await (await carregarPdfjs()).getDocument({ data: bytesDe(dado), isEvalSupported: false }).promise, pg = await doc.getPage(1), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 360 / Math.max(v1.width, v1.height) });
+        cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); await pg.render({ canvasContext: g, viewport: vp }).promise; doc.destroy(); }
+      else if (/^image\//.test(tipo)) { const img = new Image(); img.src = dado; await img.decode(); const k = Math.min(1, 360 / Math.max(img.naturalWidth, img.naturalHeight)); cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); }
+      else return '';
+      const m = cv.toDataURL('image/jpeg', 0.7); return m.length < 120000 ? m : '';
+    } catch (e) { return ''; }
+  }
   const bytesDe = dado => { const bin = atob(dado.split(',')[1] || ''), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; };
   async function verAnexo(id, novo) {
     const x = db.achar('ANEXOS', id); if (!x) return;
@@ -1569,6 +1582,7 @@
     try { dado = await dadoDe(id); } catch (e) { dado = null; }
     const el = $('xVer'); if (!el || el.closest('#s2') !== $('s2')) return;
     if (!dado) { el.innerHTML = `<p class="aviso">Não consegui abrir agora (sem internet?). Toque para tentar de novo.</p>`; return; }
+    if (!x['MINIATURA']) miniaturaDe(dado, x['ARQUIVO']).then(m => { if (m) db.salvar('ANEXOS', { ID: id, 'MINIATURA': m }); }).catch(() => { }); /* anexo antigo ganha a miniatura */
     if (img) { el.innerHTML = `<img src="${u.esc(u.dadoSeguro(dado))}" alt="${u.esc(x['NOME'] || 'comprovante')}">`; return; }
     if (!pdf) { el.innerHTML = `<div class="xarq">${u.svg('file-text')}<span>Este tipo de arquivo não abre aqui. Use “Compartilhar” para abrir em outro app ou salvar.</span></div>`; return; }
     try {

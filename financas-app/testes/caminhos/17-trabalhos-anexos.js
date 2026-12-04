@@ -57,7 +57,7 @@ module.exports = { etapa: 'Trabalhos: vídeos, anexos e parcelas', testes: [
     const p = await abrir();
     await abrirJob(p, 'JT3');
     await p.fill('#jNv', 'Filme'); await clica(p, '#s2 [data-a=addVid]'); /* mexer nos vídeos antes não pode fazer o arquivo ir duas vezes */
-    await p.setInputFiles('#aArqD', PDF);
+    await p.setInputFiles('#aArq-contrato', PDF);
     await p.waitForSelector('#s2 #xVer'); await calmo(p); await p.waitForTimeout(300);
     certo(/Guardado no trabalho/.test(await p.textContent('#s2')), 'depois de anexar, abre o arquivo para conferir');
     igual(st.linhas('anexos').length, 1, 'o contrato foi guardado uma vez só');
@@ -65,7 +65,7 @@ module.exports = { etapa: 'Trabalhos: vídeos, anexos e parcelas', testes: [
     certo(x && x.tipo === 'Contrato' && x.arquivo === 'application/pdf' && x.nome === 'contrato teste' && /^data:application\/pdf;base64,/.test(x.conteudo), 'contrato guardado: ' + JSON.stringify(x && Object.assign({}, x, { conteudo: String(x.conteudo).slice(0, 40) })));
     certo(Buffer.from(x.conteudo.split(',')[1], 'base64').equals(PDF.buffer), 'o PDF guardado é igual ao original');
     await clica(p, '#s2 [data-a=editJ]');
-    await p.setInputFiles('#aArqD', { name: 'planilha.xlsx', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from('xyz') });
+    await p.setInputFiles('#aArq-contrato', { name: 'planilha.xlsx', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from('xyz') });
     await p.waitForSelector('#s2 #xVer .xarq'); await calmo(p);
     const xl = st.linhas('anexos').find(a => a.arquivo === 'application/vnd.ms-excel');
     certo(xl && Buffer.from(xl.conteudo.split(',')[1], 'base64').toString() === 'xyz', 'arquivo de outro tipo também entra, igual ao original');
@@ -136,7 +136,7 @@ module.exports = { etapa: 'Trabalhos: vídeos, anexos e parcelas', testes: [
     const p = await abrir();
     const j = await p.evaluate(() => A.c.trabalhos()[0].ID);
     await abrirJob(p, j);
-    certo(await p.isVisible('#jAnx .aviso') && !(await p.$('#aArqC')) && !(await p.$('#aArqD')) && !(await p.$('#rArq')), 'avisa que não conseguiu carregar os anexos');
+    certo(await p.isVisible('#jAnx .aviso') && !(await p.$('#aArq-comprovante')) && !(await p.$('#aArq-contrato')) && !(await p.$('#rArq')), 'avisa que não conseguiu carregar os anexos');
     certo(/rodar a atualização/.test(await p.textContent('#s2')), 'avisa que briefing e parcela dependem da atualização');
     await p.fill('#jL', 'Local novo'); await p.fill('#jBr', 'briefing que ainda não tem onde ficar');
     await clica(p, '#s2 .save'); await calmo(p);

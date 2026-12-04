@@ -1242,3 +1242,16 @@ body{min-height:100dvh}
 .ag-prox .prox1>small{display:block;padding:0 2px}
 .ag-marcar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .ag-marcar .btn2{justify-content:center;padding-left:6px;padding-right:6px;font-size:.84rem}
+/* v80: documentos do trabalho em grupos com miniatura (como no Finance Maker) */
+.xgrupo{border:1px solid var(--stroke);border-radius:14px;padding:10px 12px;margin-top:10px;background:rgba(255,255,255,.02)}
+.xgh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.xgh b{display:flex;gap:6px;align-items:center;font-size:.9rem;min-width:0}
+.xgh b svg{width:16px;height:16px;flex:none}
+.xvazio{font-size:.8rem;margin:6px 2px 0}
+.xminis{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:10px}
+.xmini{display:grid;gap:3px;border:0;background:none;color:inherit;text-align:left;padding:0;min-width:0;cursor:pointer}
+.xmini img,.xmini>i{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:10px;background:#fff;border:1px solid var(--stroke);display:grid;place-items:center}
+.xmini>i{background:rgba(255,255,255,.05);color:var(--muted)}
+.xmini>i svg{width:26px;height:26px}
+.xmini .t{font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xmini .m{font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

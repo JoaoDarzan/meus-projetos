@@ -285,6 +285,7 @@ create table if not exists public.anexos (
   arquivo text,
   tamanho numeric,
   conteudo text,
+  miniatura text check (miniatura is null or (miniatura like 'data:image/jpeg;base64,%' and length(miniatura) < 120000)), /* JPEG pequeno para a lista (04/12) */
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
