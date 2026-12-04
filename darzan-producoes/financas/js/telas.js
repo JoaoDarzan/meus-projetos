@@ -214,7 +214,7 @@
     abrir(`<h3 style="margin:0 0 12px">Novo cliente</h3>
       ${campo('Nome', `<input class="txt" id="nN" required placeholder="Ex.: Ana e Pedro">`)}
       ${campo('WhatsApp', `<input class="txt" id="nW" inputmode="tel" placeholder="(19) 9…">`)}
-      <div class="grid2">${campo('Tipo de evento', `<select class="txt" id="nT">${opts(Object.keys(TIPOEV), 'Casamento')}</select>`)}${campo('Data do evento', `<input class="txt" id="nD" type="date">`)}</div>
+      <div class="grid2">${campo('Tipo de evento', `<select class="txt" id="nT">${opts(Object.keys(TIPOEV), 'Casamento')}</select>`)}${campo('Data do evento', `<input class="txt" id="nD" type="date" data-dig>`)}</div>
       ${campo('De onde veio', `<div class="rchips">${ORIGENS.map((o, i) => `<input type="radio" name="nO" id="nO${i}" value="${u.esc(o)}" ${!i ? 'checked' : ''}><label for="nO${i}">${u.esc(o)}</label>`).join('')}</div>`)}
       ${campo('O que pediu', `<textarea class="txt" id="nB" rows="3" placeholder="Ex.: filme do casamento, igreja e festa, uns 200 convidados"></textarea>`)}
       <button class="save" type="submit">Criar cliente</button>`, () => {
@@ -1377,7 +1377,7 @@
       ${ed ? `<div class="jsec" id="jVid">${videosJob(j)}</div><div class="jsec" id="jAnx">${anexosJob(j)}</div><div class="jsec" id="jRec">${recebimentosJob(j)}</div><div class="jsec"><h4>${u.svg('pencil')} Dados do trabalho</h4></div>` : ''}
       ${campo('Cliente ou casal', `<input class="txt" id="jC" required value="${u.esc(j ? j['CLIENTE'] : '')}" placeholder="Ex.: Ana e Pedro">`)}
       ${campo('Tipo de evento', `<select class="txt" id="jT">${opts(Object.keys(TIPOEV), j ? j['TIPO DE EVENTO'] : (novo && novo['TIPO DE EVENTO']) || 'Casamento')}</select>`)}
-      <div class="grid2">${campo('Data do evento', `<input class="txt" id="jD" type="date" value="${u.esc(j ? String(j['DATA DO EVENTO'] || '') : '')}">`)}${campo('Entrega', `<input class="txt" id="jEn" type="date" value="${u.esc(j ? String(j['ENTREGA'] || '') : '')}">`)}</div>
+      <div class="grid2">${campo('Data do evento', `<input class="txt" id="jD" type="date" data-dig value="${u.esc(j ? String(j['DATA DO EVENTO'] || '') : '')}">`)}${campo('Entrega', `<input class="txt" id="jEn" type="date" data-dig value="${u.esc(j ? String(j['ENTREGA'] || '') : '')}">`)}</div>
       <div class="grid2">${campo('Valor total', `<input class="txt num" id="jV" inputmode="decimal" value="${u.esc(j && j['VALOR TOTAL'] !== '' ? String(c.num(j['VALOR TOTAL']).toFixed(2)).replace('.', ',') : '')}" placeholder="R$ 0,00">`)}${campo('Local', `<input class="txt" id="jL" value="${u.esc(j ? j['LOCAL'] || '' : '')}">`)}</div>
       <div class="grid2">${campo('Paga por mês', `<input class="txt num" id="jPm" inputmode="decimal" value="${u.esc(j && c.num(j['PARCELA MENSAL']) ? String(c.num(j['PARCELA MENSAL']).toFixed(2)).replace('.', ',') : '')}" placeholder="se paga parcelado">`)}${campo('Todo dia', `<input class="txt num" id="jPd" inputmode="numeric" value="${u.esc(j && j['DIA DA PARCELA'] ? parseInt(j['DIA DA PARCELA'], 10) : '')}" placeholder="ex.: 26">`)}</div>
       ${campo('O que foi fechado', `<input class="txt" id="jF" value="${u.esc(j ? j['O QUE FOI FECHADO'] || '' : '')}" placeholder="Ex.: Teaser + filme completo + 10 reels">`)}

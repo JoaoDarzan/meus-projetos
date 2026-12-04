@@ -1221,3 +1221,11 @@ body{min-height:100dvh}
 .bal-l .c-warn{color:var(--xp)}
 /* v74: o nome da aba encolhe só o necessário para caber (--tabfs, calculado em ajustarAbas) */
 .tab>span:last-child{font-size:calc(var(--tabfs, 1) * 1em)}
+/* v77: data do trabalho digitada (dd/mm/aaaa) ou pelo calendário (ícone) — igual ao Finance Maker */
+.data-campo{position:relative;display:block;min-width:0;width:100%}
+.data-campo .data-txt{width:100%;padding-right:52px}
+.data-campo .data-txt.invalida{border-color:var(--out)}
+.data-campo .data-cal{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted);pointer-events:none;display:grid}
+.data-campo .data-cal svg{width:20px;height:20px}
+.data-campo input[type=date]{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px!important;height:44px!important;min-height:0!important;min-width:0!important;padding:0!important;border:0!important;background:transparent!important;opacity:0;cursor:pointer;z-index:1}
+.data-campo input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
