@@ -21,3 +21,23 @@ test('agenda: trabalhos fechados, visitas, dias e prazos; orçamento e perdido f
   assert.ok(!/filme|Perdeu|SUMMARY:Trabalho · Orçado/.test(ics));
   assert.ok(ics.split('\r\n').every(l => l.length <= 75));
 });
+
+test('google: evento com hora e de dia inteiro, e o que criar/mudar/apagar', async () => {
+  const { paraGoogle, diferenca } = await import('../supabase/functions/google/google.mjs');
+  const v = paraGoogle({ uid: 'v-J1-V1', d: '2026-12-10', titulo: 'Visita · Ana', hora: '23:30', local: 'Sítio' });
+  assert.match(v.id, /^[0-9a-f]+$/);
+  assert.deepEqual([v.start.dateTime, v.end.dateTime, v.colorId], ['2026-12-10T23:30:00-03:00', '2026-12-11T00:30:00-03:00', '7']);
+  const t = paraGoogle({ uid: 't-J1', d: '2026-12-31', titulo: 'Casamento · Ana' });
+  assert.deepEqual([t.start, t.end, t.transparency], [{ date: '2026-12-31' }, { date: '2027-01-01' }, 'transparent']);
+  const t2 = paraGoogle({ uid: 't-J1', d: '2026-12-31', titulo: 'Casamento · Ana Maria' });
+  assert.notEqual(t.extendedProperties.private.h, t2.extendedProperties.private.h);
+  const d = diferenca([v, t2], [{ id: t.id, extendedProperties: t.extendedProperties }, { id: 'abc', extendedProperties: {} }]);
+  assert.deepEqual([d.criar.map(x => x.id), d.mudar.map(x => x.id), d.apagar], [[v.id], [t.id], ['abc']]);
+  assert.equal(diferenca([v], [{ id: v.id, extendedProperties: v.extendedProperties }]).criar.length + diferenca([v], [{ id: v.id, extendedProperties: v.extendedProperties }]).mudar.length, 0);
+});
+
+test('google: a cópia do ics.mjs é igual à da agenda (as duas funções publicam juntas)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const f = n => readFileSync(new URL(`../supabase/functions/${n}/ics.mjs`, import.meta.url), 'utf8');
+  assert.equal(f('google'), f('agenda'));
+});
