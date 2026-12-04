@@ -625,8 +625,14 @@ window.A = window.A || {};
   };
   c.parcelasPrevistas = j => c.lancs().filter(l => l.grupo === 'Renda' && l.status === 'Previsto' && c.doTrabalho(j, l));
   /* vídeos a entregar: uma linha cada, "[x] teaser" quando está pronto */
-  c.entregas = j => String(j['ENTREGAS'] || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^\[([ xX])\]\s*(.*)$/); return m ? { feito: m[1] !== ' ', nome: m[2] } : { feito: false, nome: x }; });
-  c.textoEntregas = lista => lista.map(e => `[${e.feito ? 'x' : ' '}] ${e.nome}`).join('\n');
+  /* vídeos a entregar, um por linha: "[x] teaser | 2026-12-20 | https://drive…" (prazo e link do Drive são opcionais) */
+  c.entregas = j => String(j['ENTREGAS'] || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^\[([ xX])\]\s*(.*)$/), feito = !!m && m[1] !== ' ';
+    const ps = (m ? m[2] : x).split(' | '), prazo = ps.find((q, i) => i && /^\d{4}-\d{2}-\d{2}$/.test(q)) || '', link = ps.find((q, i) => i && /^https?:\/\//i.test(q)) || '';
+    return { feito, nome: ps.filter((q, i) => !i || (q !== prazo && q !== link)).join(' | '), prazo, link }; });
+  c.textoEntregas = lista => lista.map(e => `[${e.feito ? 'x' : ' '}] ${[e.nome, e.prazo, e.link].filter(Boolean).join(' | ')}`).join('\n');
+  /* visitas técnicas e reuniões de um trabalho (ficam no CRM do trabalho) */
+  c.visitas = j => (Array.isArray(c.crm(j).visitas) ? c.crm(j).visitas : []).slice().sort((a, b) => (a.data + (a.hora || '')) < (b.data + (b.hora || '')) ? -1 : 1);
+  c.todasVisitas = () => c.trabalhos().filter(j => j['ETAPA'] !== 'Perdido').flatMap(j => c.visitas(j).map(v => Object.assign({ job: j }, v)));
   /* cliente recorrente (ex.: social media todo mês): fica fora do quadro, com o que rende mês a mês */
   c.recorrente = j => j['ETAPA'] === 'Recorrente';
 
@@ -719,6 +725,17 @@ window.A = window.A || {};
   };
   /* lembrete de pagamento no WhatsApp: o número do cliente (com 55 do Brasil) e uma mensagem educada, que muda se
      a parcela ainda vai vencer, vence hoje ou já venceu. Abre o WhatsApp com o texto pronto; você confere e envia */
+  /* clientes: juntos pelo WhatsApp (ou pelo nome, quando não tem número). Não tem tabela própria: sai dos trabalhos */
+  c.chaveCliente = j => c.foneWhats(j['TELEFONE']) || 'n:' + String(j['CLIENTE'] || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  c.clientes = () => { const m = new Map();
+    c.trabalhos().forEach(j => { const k = c.chaveCliente(j); if (!m.has(k)) m.set(k, { chave: k, trabalhos: [] }); m.get(k).trabalhos.push(j); });
+    return [...m.values()].map(x => { const ts = x.trabalhos.slice().sort((a, b) => String(b['DATA DO EVENTO'] || '') < String(a['DATA DO EVENTO'] || '') ? -1 : 1), fech = ts.filter(j => !c.naoFechado(j)), h = u.hoje();
+      const ult = fech.map(j => String(j['DATA DO EVENTO'] || '')).filter(d => d && d <= h).sort().pop() || '', prox = fech.map(j => String(j['DATA DO EVENTO'] || '')).filter(d => d > h).sort()[0] || '';
+      const com = ts.find(j => j['TELEFONE']) || ts[0], org = ts.map(j => c.crm(j).origem).find(Boolean) || '';
+      return Object.assign(x, { trabalhos: ts, nome: ts[0]['CLIENTE'], fone: com['TELEFONE'] || '', origem: org, fechados: fech.length, pago: u.r2(u.sum(fech, c.recebido)), falta: u.r2(u.sum(fech, j => Math.max(c.faltaReceber(j) || 0, 0))), ultimo: ult, proximo: prox,
+        diasSem: ult ? -u.ateHoje(ult) : null }); })
+      .sort((a, b) => (b.proximo || b.ultimo || '') < (a.proximo || a.ultimo || '') ? -1 : 1); };
+  c.msgChamar = cl => `Oi ${String(cl.nome).split(/\s+e\s+|\s+/)[0]}, tudo bem? Aqui é o João, da Darzan Produções. Passando para saber se você tem algum evento ou projeto vindo aí, posso te ajudar com o vídeo!`;
   c.foneWhats = t => { let d = String(t || '').replace(/\D/g, ''); if (d.length === 10 || d.length === 11) d = '55' + d; return /^55\d{10,11}$/.test(d) ? d : null; };
   c.msgCobranca = (j, valor, venc) => {
     const nome = String(j['CLIENTE'] || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(), primeiro = / e /i.test(nome) ? nome : nome.split(' ')[0];
