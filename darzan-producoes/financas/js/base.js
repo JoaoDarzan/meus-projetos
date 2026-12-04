@@ -841,7 +841,10 @@ window.A = window.A || {};
       const quem = j['CLIENTE'], ev = j['TIPO DE EVENTO'] || 'evento';
       add(`J-ev-${j.ID}`, String(j['DATA DO EVENTO'] || ''), `${ev.toLowerCase()} ${quem}`, [j['LOCAL'], j['O QUE FOI FECHADO']].filter(Boolean).join(' · ') || 'Trabalho da Darzan', 'trabalho');
       add(`J-en-${j.ID}`, String(j['ENTREGA'] || ''), `entregar o trabalho de ${quem}`, j['O QUE FOI FECHADO'] || ev, 'trabalho');
+      c.entregas(j).forEach((v, i) => { if (!v.feito && v.prazo) add(`J-vd-${j.ID}-${i}`, v.prazo, `entregar ${v.nome} de ${quem}`, ev, 'trabalho'); });
     });
+    /* visitas e reuniões: aviso na véspera e no dia (visita que passou sem marcar não vira "atrasada") */
+    c.todasVisitas().filter(v => !v.feito && v.data >= hoje).forEach(v => add(`J-vis-${v.job.ID}-${v.id}`, v.data, `${v.tipo.toLowerCase()} ${v.job['CLIENTE']}`, [v.hora && 'às ' + v.hora, v.local].filter(Boolean).join(' · ') || 'Visita do trabalho', 'trabalho'));
     return out;
   };
 

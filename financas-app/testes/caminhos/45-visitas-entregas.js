@@ -33,7 +33,7 @@ module.exports = { etapa: 'Visitas e entregas', testes: [
     await conferirLayout(p, 'vídeo com prazo e link');
   }],
   ['agenda junta visitas: marcar pelo botão, aparece no dia e em "Próximo trabalho"', async (st, abrir) => {
-    st.tabelas.trabalhos.push({ id: 'JVIS2', user_id: 'u-joao', cliente: 'Cliente Agenda', tipo_de_evento: 'Corporativo', data_do_evento: '2026-11-05', etapa: 'Fechado', valor_total: 2000 });
+    st.tabelas.trabalhos.push({ id: 'JVIS2', user_id: 'u-joao', cliente: 'Cliente Agenda', tipo_de_evento: 'Corporativo', data_do_evento: '2026-11-05', etapa: 'Fechado', valor_total: 2000, entregas: '[ ] teaser | 2026-10-28\n[x] filme | 2026-10-29' });
     const p = await abrir({ aparelho: 'iphone-15' });
     await p.waitForTimeout(800); await calmo(p);
     await p.evaluate(() => { A.ui.view = 'tarefas'; A.ui.mes = '2026-10'; A.render(false); }); await calmo(p);
@@ -48,6 +48,9 @@ module.exports = { etapa: 'Visitas e entregas', testes: [
     const p0 = await p.$eval('.ag-prox .prox1', e => e.textContent);
     certo(/Cliente Agenda/.test(p0) && /Reunião/.test(p0) && /às 10:00/.test(p0), 'próximo trabalho: ' + p0);
     await conferirLayout(p, 'agenda com visita');
+    const avs = await p.evaluate(() => A.c.avisos().filter(a => /JVIS2/.test(a.ID)).map(a => a['QUANDO'] + ' ' + a['TITULO'] + ' / ' + a['CORPO']).sort());
+    certo(avs.includes('2026-10-29 Amanhã: reunião Cliente Agenda / às 10:00') && avs.includes('2026-10-30 Hoje: reunião Cliente Agenda / às 10:00'), 'avisos da visita: ' + JSON.stringify(avs));
+    certo(avs.includes('2026-10-28 Hoje: entregar teaser de Cliente Agenda / Corporativo') && !avs.some(x => /filme/.test(x)), 'aviso do prazo do vídeo: ' + JSON.stringify(avs));
     await clica(p, '.cal [data-v="2026-10-30"]'); await calmo(p);
     certo(await p.$eval('#s2', e => /Reunião · Cliente Agenda/.test(e.textContent)), 'o dia não mostra a visita');
   }],
