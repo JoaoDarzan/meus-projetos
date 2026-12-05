@@ -1,0 +1,20 @@
+# mapa do graphify: só o código do app, do robô e das funções (sem textos, imagens, vendor)
+.claude/
+marca/
+sprnt/
+financeiro/
+node_modules/
+**/vendor/
+**/*.md
+**/*.png
+**/*.jpg
+**/*.jpeg
+**/*.webp
+**/*.svg
+**/*.pdf
+**/*.mp4
+**/*.mov
+**/*.woff2
+darzan-producoes/orcamento/
+darzan-producoes/entrega/
+**/*.html
