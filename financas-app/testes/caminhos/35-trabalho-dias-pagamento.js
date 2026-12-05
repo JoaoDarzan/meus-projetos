@@ -11,7 +11,7 @@ module.exports = { etapa: 'Trabalho de vários dias e pagamento', testes: [
     st.tabelas.extrato.push(pix('LANTJPL', addDias(HOJE, -20), 300, { categoria: 'JPL SOM', subcategoria: 'Diária de som', obs: '' }), pix('LPIX500', dom, 500));
     st.tabelas.dias.push({ id: 'WDOM', user_id: 'u-joao', data: dom, empresa: 'JPL SOM', descricao: 'Corrida teste', valor: 500, pagamento: null, obs: null });
     const p = await abrir({ aparelho: 'iphone-15' });
-    await ir(p, 'trabalhos', { jseg: 'calendario', mes: dom.slice(0, 7) }); await calmo(p);
+    await ir(p, 'tarefas', { agseg: 'dias', mes: dom.slice(0, 7) }); await calmo(p);
     await clica(p, '#view .diai[data-id=WDOM]');
     certo(await p.isVisible(`#s2 label[for="wX-${sab}"]`), 'não mostrou o dia anterior para marcar junto');
     await clica(p, `#s2 label[for="wX-${sab}"]`);
@@ -28,7 +28,7 @@ module.exports = { etapa: 'Trabalho de vários dias e pagamento', testes: [
   ['dia novo com o dia seguinte marcado no formulário: 2 dias, uma paga só', async (st, abrir) => {
     const d1 = addDias(HOJE, 5), d2 = addDias(HOJE, 6);
     const p = await abrir({ aparelho: 'iphone-15' });
-    await ir(p, 'trabalhos', { jseg: 'calendario', mes: d1.slice(0, 7) }); await calmo(p);
+    await ir(p, 'tarefas', { agseg: 'dias', mes: d1.slice(0, 7) }); await calmo(p);
     await clica(p, `#view .cd[data-v="${d1}"]`);
     if (!(await p.isVisible('#s2 #wD'))) await clica(p, '#s2 [data-a=novoDia]');
     await p.fill('#wD', 'Montagem e evento teste'); await clica(p, `#s2 label[for="wX-${d2}"]`); await p.fill('#wV', '500');

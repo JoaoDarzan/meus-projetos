@@ -5,7 +5,7 @@ const addDias = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toI
 const mesmo = (a, b, msg) => certo(a === b, `${msg}: esperava ${b}, veio ${a}`);
 const SAB = addDias(HOJE, -3), DOM = addDias(HOJE, -2); /* um fim de semana antes de hoje, no mesmo mês */
 const L = (id, extra) => Object.assign({ id, user_id: 'u-joao', data: addDias(HOJE, -1), banco: 'PicPay', descricao: id, grupo: 'Renda', tipo: 'conta', valor: 500, categoria: 'JPL SOM', subcategoria: 'Diária de som', status: 'Pago', parcela: '', obs: '' }, extra);
-const irCalendario = async p => { await p.evaluate(() => { A.ui.view = 'trabalhos'; A.ui.jseg = 'calendario'; A.render(false); }); await p.waitForSelector('#view .cal'); };
+const irCalendario = async p => { await p.evaluate(() => { A.ui.view = 'tarefas'; A.ui.agseg = 'dias'; A.render(false); }); await p.waitForSelector('#view .cal'); };
 const dias = st => st.linhas('dias').sort((a, b) => a.data < b.data ? -1 : 1);
 
 module.exports = { etapa: 'Calendário dos dias trabalhados', testes: [
@@ -29,7 +29,7 @@ module.exports = { etapa: 'Calendário dos dias trabalhados', testes: [
     certo(await p.isVisible(`#view .cd.falta[data-v="${SAB}"]`), 'dia sem pagamento com a borda de "falta receber"');
     const t = await p.evaluate(() => A.c.tarefas().find(t => t.id === 'w:JPL SOM'));
     certo(t && t.valor === 500 && /2 dias/.test(t.titulo) && !t.feita, 'tarefa "Receber JPL SOM · 2 dias": ' + JSON.stringify(t));
-    await p.evaluate(() => { A.ui.view = 'tarefas'; A.render(false); });
+    await p.evaluate(() => { A.ui.view = 'tarefas'; A.ui.agseg = 'fazer'; A.render(false); });
     certo(await p.isVisible('#view .tk:has-text("Receber JPL SOM")'), 'aparece nas Tarefas');
   }],
   ['o Pix de R$ 500 chega: ligar aos 2 dias divide R$ 250 cada, os dias ficam pagos, a tarefa some e a renda não conta em dobro', async (st, abrir) => {
@@ -101,7 +101,7 @@ module.exports = { etapa: 'Calendário dos dias trabalhados', testes: [
     certo(a.agora === a.passados && a.todos > a.passados && a.agendados >= 1, 'no mês de hoje só conta o que já passou; o dia marcado para frente fica em "agendados": ' + JSON.stringify(a));
     const pr = await p.evaluate(() => A.c.proximosTrabalhos().map(x => x.titulo));
     certo(pr[0] === 'x' && pr[1] === 'Noiva Futura' && !pr.includes('Só orçamento') && !pr.includes('Noiva Passada'), 'próximos, do mais perto ao mais longe: o dia marcado e o casamento fechado (orçamento e passado não): ' + pr);
-    certo(await p.isVisible('#view h2:has-text("Próximos trabalhos")') && await p.isVisible('#view .anob'), 'as duas partes aparecem na tela');
+    certo(await p.isVisible('#view h2:has-text("Próximo trabalho")') && await p.isVisible('#view .anob'), 'as duas partes aparecem na tela');
     await conferirLayout(p, 'calendário com ano e próximos');
     await clica(p, `#view .anob [data-v="${ano}-03"]`);
     mesmo(await p.evaluate(() => A.ui.mes), ano + '-03', 'tocar no mês do gráfico vai para ele');
@@ -127,7 +127,7 @@ module.exports = { etapa: 'Calendário dos dias trabalhados', testes: [
   ['sem a tabela no Supabase (falta rodar a atualização): o calendário explica o passo e não deixa marcar (nada se perde)', async (st, abrir) => {
     delete st.tabelas.dias;
     const p = await abrir({ aparelho: 'iphone-15' });
-    await p.evaluate(() => { A.ui.view = 'trabalhos'; A.ui.jseg = 'calendario'; A.render(false); });
+    await p.evaluate(() => { A.ui.view = 'tarefas'; A.ui.agseg = 'dias'; A.render(false); });
     certo(await p.isVisible('#view :text("Falta 1 passo para usar o calendário")') && !(await p.$('#view .cal')), 'mostra o passo a passo no lugar do calendário');
     certo(await p.evaluate(() => A.c.tarefas().every(t => !t.id.startsWith('w:'))), 'sem tarefa de dias');
   }],

@@ -71,7 +71,7 @@ module.exports = { etapa: 'Novidades, produção e equipamentos', testes: [
   }],
   ['calendário: o mês fica dentro do calendário (trocar e voltar para hoje), com fim de semana e o valor do dia', async (st, abrir) => {
     const p = await abrir({ aparelho: 'iphone-15' });
-    await ir(p, 'trabalhos', { jseg: 'calendario' }); await p.waitForSelector('#view .calh');
+    await ir(p, 'tarefas', { agseg: 'dias' }); await p.waitForSelector('#view .calh');
     const ms = await p.evaluate(() => A.c.meses()), i = ms.indexOf(m0);
     certo(await p.$$eval('#view .cal .cd.fds', x => x.length) >= 8, 'sábados e domingos marcados');
     if (i > 0) {

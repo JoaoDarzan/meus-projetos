@@ -1016,7 +1016,7 @@ html{background:var(--bg);overscroll-behavior-y:none}
 body{overflow-x:hidden;overflow-x:clip;background-attachment:scroll}
 .app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60vw 45vh at 90% 0%,rgba(117,170,219,.42),transparent 70%),radial-gradient(55vw 45vh at 0% 35%,rgba(43,93,170,.42),transparent 70%),radial-gradient(55vw 40vh at 100% 70%,rgba(117,170,219,.26),transparent 70%),radial-gradient(60vw 45vh at 5% 100%,rgba(30,70,140,.45),transparent 70%)}
 .tabbar{transform:translateZ(0);-webkit-transform:translateZ(0);backface-visibility:hidden}
-.main,.wrap,#view{min-width:0;max-width:100%}
+.main,#view{min-width:0;max-width:100%}.wrap{min-width:0}
 /* bancos: lista que cabe no celular (no PC vira tabela) */
 .bkl{padding:4px 14px}
 .bkr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--stroke)}
@@ -1193,15 +1193,12 @@ body{min-height:100dvh}
   body:has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus) .fabwrap{visibility:hidden}
 }
 /* v66: no computador a Agenda e o Calendário dos trabalhos ficam em duas colunas (calendário | lista), sem esticar */
-.cal-pc{display:contents}
 @media (min-width:1100px){
   .ag-pc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
   .ag-fazer>.divt:first-child{margin-top:30px}
   .ag-fazer .kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .cal-pc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"cal dias" "emp emp" "prox prox" "ano ano";gap:0 32px;align-items:start}
-  .cal-pc>.cal-s{grid-area:cal}.cal-pc>.dias-s{grid-area:dias}.cal-pc>.emp-s{grid-area:emp}.cal-pc>.prox-s{grid-area:prox}.cal-pc>.ano-s{grid-area:ano}
 }
-@media (min-width:1600px){.ag-pc,.cal-pc{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+@media (min-width:1600px){.ag-pc{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
 /* v70: número da versão no fim do menu (para conferir se o app atualizou) */
 .sver{display:block;margin-top:10px;text-align:center;font-size:.72rem;color:var(--faint)}
 /* v71: Balanço do mês (Bancos): começou, entrou, saiu, rendeu, deveria ter x tem */
@@ -1255,3 +1252,23 @@ body{min-height:100dvh}
 .xmini>i svg{width:26px;height:26px}
 .xmini .t{font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xmini .m{font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v81: no computador nada estica: conteúdo com largura máxima e centrado; Agenda com "A fazer | Dias trabalhados"; clientes em cartões; balanço com números ao lado do gráfico */
+.ag-seg{margin-top:18px}
+@media (min-width:1100px){.ag-fazer>.ag-seg:first-child{margin-top:30px}}
+@media (min-width:1000px){
+  .wrap{max-width:1180px}
+  .search{max-width:440px}
+  .cli-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;padding:0!important;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .cli-lista>.it.cli{border:1px solid var(--stroke);border-radius:18px;background:var(--glass);padding:14px 16px}
+  .cli-lista>.it.cli:hover{border-color:rgba(117,170,219,.45)}
+  .bal-top{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:0 24px;align-items:start}
+  .bal-top .kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bal-top .chart svg{min-width:0}
+  .board .col{min-height:180px}
+}
+@media (min-width:1500px){.wrap{max-width:1280px}}
+@media (min-width:1000px){
+  .sec:has(>.balm){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  .sec:has(>.balm)>:not(.balm){grid-column:1/-1}
+  .sec>.balm+.balm{margin-top:0}
+}
