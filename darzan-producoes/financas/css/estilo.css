@@ -1272,3 +1272,8 @@ body{min-height:100dvh}
   .sec:has(>.balm)>:not(.balm){grid-column:1/-1}
   .sec>.balm+.balm{margin-top:0}
 }
+/* v82: documentos escolhidos no Novo trabalho (vão junto ao criar) */
+.xpend{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.xp{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border:1px solid var(--stroke);border-radius:12px;background:var(--glass);font-size:.86rem;min-width:0}
+.xp .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xp .x{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:0;background:rgba(255,255,255,.06);color:var(--muted);cursor:pointer}

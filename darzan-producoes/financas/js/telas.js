@@ -333,7 +333,8 @@
     abrir(`<h3 style="margin:0 0 4px">${u.esc(u.cap(diaLongo(data)))}</h3><p class="c-muted" style="margin:0 0 12px">O que você fez neste dia</p>
       <div class="panel" style="padding:4px 10px">${x.dias.map(z => `<button type="button" class="it btn diai" data-a="editDia" data-id="${u.esc(z.id)}"><span class="pto" style="background:${c.corEmpresa(z.empresa)}"></span><div style="min-width:0"><div class="t">${u.esc(z.desc || z.empresa)}</div><div class="m"><span>${u.esc(z.empresa)}</span>${z.valor ? (c.diaPago(z) ? '<span class="pago">pago</span>' : '<span class="prev">a receber</span>') : ''}</div></div><div class="v num">${z.valor ? u.brl(z.valor) : ''}</div></button>`).join('')}${x.eventos.map(j => `<button type="button" class="it btn diai" data-a="editJ" data-id="${u.esc(j.ID)}"><span class="pto" style="background:${c.corEmpresa('Darzan Produções')}"></span><div style="min-width:0"><div class="t">${u.esc(j['CLIENTE'])}</div><div class="m"><span>evento da Darzan</span></div></div><div class="v num"></div></button>`).join('')}</div>
       ${vs.length ? `<div class="panel" style="padding:4px 10px;margin-top:10px">${vs.map(v => `<button type="button" class="it btn diai" data-a="editVis" data-id="${u.esc(v.job.ID)}" data-v="${u.esc(v.id)}"><span class="pto" style="background:${COR_VIS}"></span><div style="min-width:0"><div class="t">${u.esc(v.tipo)} · ${u.esc(v.job['CLIENTE'])}</div><div class="m"><span>${v.hora ? 'às ' + u.esc(v.hora) : 'sem hora'}</span>${v.local ? `<span>·</span><span>${u.esc(v.local)}</span>` : ''}${v.feito ? '<span class="pago">feita</span>' : ''}</div></div><div class="v"></div></button>`).join('')}</div>` : ''}
-      <button type="button" class="btn2" data-a="novoDia" data-v="${u.esc(data)}" style="width:100%;margin-top:12px">${u.svg('plus')}Marcar outro trabalho neste dia</button>
+      <button type="button" class="btn2" data-a="novoJ" data-v="${u.esc(data)}" style="width:100%;margin-top:12px">${u.svg('clapperboard')}Novo trabalho da Darzan neste dia</button>
+      <button type="button" class="btn2" data-a="novoDia" data-v="${u.esc(data)}" style="width:100%;margin-top:8px">${u.svg('plus')}Marcar outro trabalho neste dia</button>
       <button type="button" class="btn2" data-a="novaVis" data-d="${u.esc(data)}" style="width:100%;margin-top:8px">${u.svg('plus')}Marcar visita ou reunião neste dia</button>`);
   }
   /* entradas que podem ter pago dias: as dos últimos 4 meses, a mais nova primeiro */
@@ -349,7 +350,7 @@
     const d0 = z ? z.data : datas[0], ocup = new Set(viz.map(d => d.data).concat(z && z.grupo ? c.doGrupo(z.grupo).map(d => d.data) : []));
     const perto = datas.length > 1 ? [] : [-3, -2, -1, 1, 2, 3].map(n => u.addDias(d0, n)).filter(d => !ocup.has(d));
     const curto = d => { const x = new Date(d + 'T12:00:00'); return x.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '') + ' ' + x.getDate(); };
-    abrir(`<h3 style="margin:0 0 4px">${z ? 'Editar dia trabalhado' : datas.length > 1 ? `Marcar ${datas.length} dias trabalhados` : 'Marcar dia trabalhado'}</h3>
+    abrir(`<h3 style="margin:0 0 4px">${z ? 'Editar dia trabalhado' : datas.length > 1 ? `Marcar ${datas.length} dias trabalhados` : 'Marcar dia trabalhado'}</h3>${!z && datas.length === 1 ? `<button type="button" class="btn2" data-a="novoJ" data-v="${u.esc(d0)}" style="width:100%;margin:8px 0 4px">${u.svg('clapperboard')}É trabalho da Darzan? Novo trabalho neste dia</button>` : ''}
       <p class="c-muted" style="margin:0 0 12px">${u.esc(datas.map(d => u.cap(diaLongo(d))).join(' · '))}</p>
       ${campo('Para quem', `<div class="rchips">${emps.map((e, i) => `<input type="radio" name="wE" id="wE${i}" value="${u.esc(e)}" ${e === emp0 ? 'checked' : ''}><label for="wE${i}">${u.esc(e)}</label>`).join('')}<input type="radio" name="wE" id="wEo" value="" ${outro ? 'checked' : ''}><label for="wEo">Outro</label></div>`)}
       <div id="boxOutro" ${outro ? '' : 'hidden'}>${campo('Nome de quem', `<input class="txt" id="wEn" value="${u.esc(outro ? emp0 : '')}" placeholder="Ex.: Buffet Alegria">`)}</div>
@@ -1432,7 +1433,15 @@
         ${semAnexos() ? '' : `<label class="btn2 comp" for="rArq">${u.svg('paperclip')}<span id="rArqN">Anexar comprovante (opcional)</span></label><input type="file" id="rArq" hidden>`}
         <button type="button" class="btn2 pri" data-a="receber" data-id="${u.esc(j.ID)}" data-sub="${u.esc(SUBJ[j['TIPO DE EVENTO']] || 'Evento')}" style="width:100%;margin-top:10px">${u.svg('plus')}Registrar</button></div>`;
   }
+  /* Novo trabalho: os documentos escolhidos ficam esperando e vão junto quando criar o trabalho */
+  let pendNovo = [];
+  const anexosNovo = () => `<h4>${u.svg('paperclip')} Documentos${pendNovo.length ? ` · ${pendNovo.length}` : ''}</h4>` + GRUPOS_ANX.map(([k, nome, , tipo, ic, dica]) => { const g = pendNovo.map((x, i) => [x, i]).filter(([x]) => x.k === k);
+    return `<div class="xgrupo" data-g="${k}"><div class="xgh"><b>${u.svg(ic)}${nome}${g.length ? ` · ${g.length}` : ''}</b><label class="chip mini" for="nArq-${k}">${u.svg('plus')}Anexar</label><input type="file" id="nArq-${k}" data-k="${k}" data-tipo="${u.esc(tipo)}" accept="image/*,application/pdf" hidden></div>
+      ${g.length ? `<div class="xpend">${g.map(([x, i]) => `<span class="xp">${u.svg(/pdf/i.test(x.arq.type || x.arq.name) ? 'file-text' : 'image')}<span class="t">${u.esc(x.arq.name)}</span><button type="button" class="x" data-a="tiraPend" data-v="${i}" aria-label="Tirar ${u.esc(x.arq.name)}">${u.svg('x')}</button></span>`).join('')}</div>` : `<p class="c-muted xvazio">${dica}</p>`}</div>`; }).join('') + '<p class="c-muted" style="font-size:.82rem;margin:8px 2px 0">Os arquivos vão junto quando você tocar em “Criar trabalho”.</p>';
+  function ligarPend() { document.querySelectorAll('#jAnxN input[type=file]').forEach(a => { a.onchange = ev => { [...ev.target.files].forEach(arq => pendNovo.push({ arq, k: a.dataset.k, tipo: a.dataset.tipo })); ev.target.value = ''; refazPend(); }; }); }
+  function refazPend() { const el = $('jAnxN'); if (el) { el.innerHTML = anexosNovo(); ligarPend(); } }
   function formJob(j, novo) {
+    if (!j) pendNovo = [];
     const ed = !!j, tot = j ? c.num(j['VALOR TOTAL']) : 0, rec = j ? c.recebido(j) : 0, falta = j ? c.faltaReceber(j) : null, prox = j ? c.parcelasPrevistas(j)[0] : null;
     const sem = TAB.falta.TRABALHOS || new Set();
     const et0 = (j && c.etapaQuadro(j)) || (novo && novo['ETAPA']) || 'Orçamento';
@@ -1444,7 +1453,7 @@
       ${ed ? `<button type="button" class="btn2" data-a="abreCli" data-v="${u.esc(c.chaveCliente(j))}" style="width:100%;margin-bottom:12px">${u.svg('user')}Ver ficha do cliente</button>` : ''}
       ${campo('Cliente ou casal', `<input class="txt" id="jC" required value="${u.esc(j ? j['CLIENTE'] : (novo && novo['CLIENTE']) || '')}" placeholder="Ex.: Ana e Pedro">`)}
       ${campo('Tipo de evento', `<select class="txt" id="jT">${opts(Object.keys(TIPOEV), j ? j['TIPO DE EVENTO'] : (novo && novo['TIPO DE EVENTO']) || 'Casamento')}</select>`)}
-      <div class="grid2">${campo('Data do evento', `<input class="txt" id="jD" type="date" data-dig value="${u.esc(j ? String(j['DATA DO EVENTO'] || '') : '')}">`)}${campo('Entrega', `<input class="txt" id="jEn" type="date" data-dig value="${u.esc(j ? String(j['ENTREGA'] || '') : '')}">`)}</div>
+      <div class="grid2">${campo('Data do evento', `<input class="txt" id="jD" type="date" data-dig value="${u.esc(j ? String(j['DATA DO EVENTO'] || '') : (novo && novo['DATA DO EVENTO']) || '')}">`)}${campo('Entrega', `<input class="txt" id="jEn" type="date" data-dig value="${u.esc(j ? String(j['ENTREGA'] || '') : '')}">`)}</div>
       <div class="grid2">${campo('Valor total', `<input class="txt num" id="jV" inputmode="decimal" value="${u.esc(j && j['VALOR TOTAL'] !== '' ? String(c.num(j['VALOR TOTAL']).toFixed(2)).replace('.', ',') : '')}" placeholder="R$ 0,00">`)}${campo('Local', `<input class="txt" id="jL" value="${u.esc(j ? j['LOCAL'] || '' : '')}">`)}</div>
       <div class="grid2">${campo('Paga por mês', `<input class="txt num" id="jPm" inputmode="decimal" value="${u.esc(j && c.num(j['PARCELA MENSAL']) ? String(c.num(j['PARCELA MENSAL']).toFixed(2)).replace('.', ',') : '')}" placeholder="se paga parcelado">`)}${campo('Todo dia', `<input class="txt num" id="jPd" inputmode="numeric" value="${u.esc(j && j['DIA DA PARCELA'] ? parseInt(j['DIA DA PARCELA'], 10) : '')}" placeholder="ex.: 26">`)}</div>
       ${campo('O que foi fechado', `<input class="txt" id="jF" value="${u.esc(j ? j['O QUE FOI FECHADO'] || '' : '')}" placeholder="Ex.: Teaser + filme completo + 10 reels">`)}
@@ -1452,14 +1461,18 @@
       <div class="grid2">${campo('WhatsApp', `<input class="txt" id="jW" inputmode="tel" value="${u.esc(j ? j['TELEFONE'] || '' : (novo && novo['TELEFONE']) || '')}" placeholder="(19) 9…">`)}${campo('Contrato (link)', `<input class="txt" id="jK" value="${u.esc(j ? j['CONTRATO'] || '' : '')}" placeholder="ou anexe o PDF acima">`)}</div>
       ${campo('Anotações', `<textarea class="txt" id="jO">${u.esc(j ? j['OBS'] || '' : '')}</textarea>`)}
       ${sem.has('briefing') ? '<p class="aviso">Briefing, vídeos e parcela mensal só ficam salvos depois de rodar a atualização no Supabase (atualizacao-trabalhos.sql).</p>' : ''}
+      ${ed ? '' : `<div class="jsec" id="jAnxN">${anexosNovo()}</div>`}
       ${ed ? `<div class="acoes"><button type="button" class="btn2 perigo" data-a="apagarJ" data-id="${u.esc(j.ID)}">${u.svg('trash-2')}Excluir</button><button class="save" type="submit">Salvar</button></div>` : '<button class="save" type="submit">Criar trabalho</button>'}`,
       () => {
         const nome = val('jC').trim(); if (!nome) { toast('Coloque o nome do cliente'); return false; }
         const pm = u.num(val('jPm')), pd = parseInt(val('jPd'), 10), og = $('oOg') ? val('oOg') : null;
-        db.salvar('TRABALHOS', Object.assign(j ? { ID: j.ID } : {}, { 'CLIENTE': nome, 'TIPO DE EVENTO': val('jT'), 'ETAPA': val('jE') || 'Orçamento', 'DATA DO EVENTO': val('jD'), 'ENTREGA': val('jEn'), 'VALOR TOTAL': val('jV') ? u.r2(u.num(val('jV'))) : '', 'LOCAL': val('jL'), ...(og !== null && !c.semCrm() ? { 'CRM': JSON.stringify(Object.assign(c.crm(j), { origem: og })) } : {}), 'O QUE FOI FECHADO': val('jF'), 'BRIEFING': val('jBr'), 'PARCELA MENSAL': pm > 0 ? u.r2(pm) : '', 'DIA DA PARCELA': pd >= 1 && pd <= 31 ? pd : '', 'TELEFONE': val('jW'), 'CONTRATO': val('jK'), 'OBS': val('jO') }));
+        const idJ = j ? j.ID : db.novoId('TRABALHOS'), fila = j ? [] : pendNovo.splice(0);
+        db.salvar('TRABALHOS', Object.assign({ ID: idJ }, { 'CLIENTE': nome, 'TIPO DE EVENTO': val('jT'), 'ETAPA': val('jE') || 'Orçamento', 'DATA DO EVENTO': val('jD'), 'ENTREGA': val('jEn'), 'VALOR TOTAL': val('jV') ? u.r2(u.num(val('jV'))) : '', 'LOCAL': val('jL'), ...(og !== null && !c.semCrm() ? { 'CRM': JSON.stringify(Object.assign(c.crm(j), { origem: og })) } : {}), 'O QUE FOI FECHADO': val('jF'), 'BRIEFING': val('jBr'), 'PARCELA MENSAL': pm > 0 ? u.r2(pm) : '', 'DIA DA PARCELA': pd >= 1 && pd <= 31 ? pd : '', 'TELEFONE': val('jW'), 'CONTRATO': val('jK'), 'OBS': val('jO') }));
         db.garantirFixas(); fechar(); render(false); toast(j ? 'Trabalho atualizado' : 'Trabalho criado');
+        /* tinha documentos esperando: abre a ficha do trabalho novo e guarda um por um (dá para ver chegando) */
+        if (fila.length) { formJob(db.achar('TRABALHOS', idJ)); (async () => { for (const x of fila) await anexar(idJ, x.arq, { 'TIPO': x.tipo }); })(); }
       }, true);
-    if (ed) ligarArquivosJob(j);
+    if (ed) ligarArquivosJob(j); else ligarPend();
   }
   /* muda a etapa (pelo arrastar do quadro ou pelos botões da ficha), com "Desfazer" */
   const semParcelas = j => c.parcelasPrevistas(j).map(l => ({ op: 'apagar', aba: 'EXTRATO', id: l.id }));
@@ -1850,7 +1863,8 @@
     novoE: () => formEquip(null),
     editE: b => formEquip(db.achar('EQUIPAMENTOS', b.dataset.id)),
     apagarE: b => apagarEquip(b.dataset.id, b),
-    novoJ: () => formJob(null),
+    novoJ: b => formJob(null, b && b.dataset.v ? { 'DATA DO EVENTO': b.dataset.v, 'ETAPA': 'Fechado' } : undefined),
+    tiraPend: b => { pendNovo.splice(+b.dataset.v, 1); refazPend(); },
     novoLead: () => formLead(),
     enviouOrc: b => { moverJob(b.dataset.id, 'Orçamento'); fechar(); render(false); },
     fechouJ: b => { const j = db.achar('TRABALHOS', b.dataset.id); moverJob(b.dataset.id, 'Fechado'); fechar(); const r = b.getBoundingClientRect(); confete(r.left + r.width / 2, r.top); toast(`${j ? j['CLIENTE'] : 'Cliente'} fechou! Agora está no quadro, em “Fechado”`); },
