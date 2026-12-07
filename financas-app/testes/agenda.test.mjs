@@ -41,3 +41,23 @@ test('google: a cópia do ics.mjs é igual à da agenda (as duas funções publi
   const f = n => readFileSync(new URL(`../supabase/functions/${n}/ics.mjs`, import.meta.url), 'utf8');
   assert.equal(f('google'), f('agenda'));
 });
+
+test('horário do trabalho: começa e termina no iPhone e no Google; sem fim = 3 h; passou da meia-noite = dia seguinte', async () => {
+  const { paraGoogle } = await import('../supabase/functions/google/google.mjs');
+  const trabalhos = [
+    { id: 'H1', cliente: 'Ana', tipo_de_evento: 'Casamento', data_do_evento: '2026-12-20', etapa: 'Fechado', crm: JSON.stringify({ hora: '14:00', fim: '19:30' }) },
+    { id: 'H2', cliente: 'Bia', tipo_de_evento: 'Festa', data_do_evento: '2026-12-21', etapa: 'Fechado', crm: JSON.stringify({ hora: '22:00', fim: '02:00' }) },
+    { id: 'H3', cliente: 'Caio', tipo_de_evento: 'Evento', data_do_evento: '2026-12-22', etapa: 'Fechado', crm: JSON.stringify({ hora: '09:00' }) },
+    { id: 'H4', cliente: 'Dani', tipo_de_evento: 'Evento', data_do_evento: '2026-12-23', etapa: 'Fechado', crm: JSON.stringify({ hora: '9h' }) },
+  ];
+  const ev = eventos({ trabalhos }), ics = calendario(ev, new Date('2026-12-01T00:00:00Z'));
+  assert.match(ics, /DTSTART:20261220T170000Z\r\nDTEND:20261220T223000Z/);
+  assert.match(ics, /DTSTART:20261222T010000Z\r\nDTEND:20261222T050000Z/);
+  assert.match(ics, /DTSTART:20261222T120000Z\r\nDTEND:20261222T150000Z/);
+  assert.match(ics, /DTSTART;VALUE=DATE:20261223/);
+  const g = id => paraGoogle(ev.find(e => e.uid === id));
+  assert.deepEqual([g('t-H1').start.dateTime, g('t-H1').end.dateTime], ['2026-12-20T14:00:00-03:00', '2026-12-20T19:30:00-03:00']);
+  assert.equal(g('t-H2').end.dateTime, '2026-12-22T02:00:00-03:00');
+  assert.equal(g('t-H3').end.dateTime, '2026-12-22T12:00:00-03:00');
+  assert.deepEqual(g('t-H4').start, { date: '2026-12-23' });
+});

@@ -643,6 +643,9 @@ window.A = window.A || {};
   c.etapaQuadro = j => { const e = j['ETAPA'] || 'Orçamento'; return e === 'Novo contato' ? 'Orçamento' : e; };
   c.naoFechado = j => c.ETAPAS_VENDA.includes(j['ETAPA'] || 'Orçamento');
   c.crm = j => { try { const o = JSON.parse((j && j['CRM']) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+  /* horário do trabalho (no CRM, sem mudar o banco): "14:00 às 19:00", "14:00" ou "" */
+  c.HORA_OK = h => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(h || ''));
+  c.horario = j => { const k = c.crm(j), h = c.HORA_OK(k.hora) ? k.hora : ''; return h ? (c.HORA_OK(k.fim) ? `${h} às ${k.fim}` : h) : ''; };
   c.semCrm = () => !!(TAB.falta.TRABALHOS && TAB.falta.TRABALHOS.has('crm')); /* falta rodar a atualização no Supabase */
   /* há quantos dias o cliente não responde (só de quem ainda está decidindo) */
   c.semResposta = j => { if (!['Novo contato', 'Orçamento'].includes(j['ETAPA'] || 'Orçamento')) return null; const k = String(c.crm(j).contato || ''); return /^\d{4}-\d{2}-\d{2}$/.test(k) ? Math.max(0, -u.ateHoje(k)) : null; };
@@ -678,7 +681,7 @@ window.A = window.A || {};
   /* o que vem pela frente (dias marcados e eventos da Darzan), do mais perto ao mais longe */
   c.proximosTrabalhos = (n = 5) => { const h = u.hoje();
     return c.dias().filter(d => d.data > h).map(d => ({ data: d.data, empresa: d.empresa, titulo: d.desc || d.empresa, dia: d }))
-      .concat(c.trabalhos().filter(j => j['DATA DO EVENTO'] && String(j['DATA DO EVENTO']).slice(0, 10) > h && !c.naoFechado(j) && !c.recorrente(j)).map(j => ({ data: String(j['DATA DO EVENTO']).slice(0, 10), empresa: 'Darzan Produções', titulo: j['CLIENTE'], job: j })))
+      .concat(c.trabalhos().filter(j => j['DATA DO EVENTO'] && String(j['DATA DO EVENTO']).slice(0, 10) > h && !c.naoFechado(j) && !c.recorrente(j)).map(j => ({ data: String(j['DATA DO EVENTO']).slice(0, 10), hora: c.horario(j), empresa: 'Darzan Produções', titulo: j['CLIENTE'], job: j })))
       .sort((a, b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0).slice(0, n); };
   /* o ano: quantos dias trabalhou em cada mês (só o que já passou) e por empresa */
   c.anoTrabalho = ano => {

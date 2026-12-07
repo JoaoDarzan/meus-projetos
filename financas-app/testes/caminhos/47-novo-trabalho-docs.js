@@ -36,4 +36,21 @@ module.exports = { etapa: 'Novo trabalho com documentos', testes: [
     certo(await p.$eval('#s2 [data-a=etapaJ][data-v="Fechado"]', b => b.getAttribute('aria-pressed')) === 'true', 'não veio como Fechado');
     certo(await p.$('#jAnxN .xgrupo'), 'sem documentos no novo trabalho pela agenda');
   }],
+  ['horário do trabalho (começa e termina): grava, aparece no cartão e na Agenda, e editar não apaga de onde veio', async (st, abrir) => {
+    st.tabelas.trabalhos.push({ id: 'JHORA', user_id: 'u-joao', cliente: 'Cliente Hora', tipo_de_evento: 'Casamento', data_do_evento: '2026-11-14', etapa: 'Fechado', valor_total: 2000, crm: JSON.stringify({ origem: 'Instagram' }) });
+    const p = await abrir({ aparelho: 'iphone-15' });
+    await p.waitForTimeout(800); await calmo(p);
+    await p.evaluate(() => { A.ui.view = 'trabalhos'; A.ui.jseg = 'quadro'; A.render(false); });
+    await clica(p, '#view [data-a=editJ][data-id="JHORA"]'); await calmo(p);
+    await p.fill('#jH', '14:00'); await p.fill('#jHf', '19:30'); await clica(p, '#s2 .save'); await calmo(p);
+    const k = JSON.parse(st.linhas('trabalhos').find(r => r.id === 'JHORA').crm);
+    certo(k.hora === '14:00' && k.fim === '19:30' && k.origem === 'Instagram', 'CRM: ' + JSON.stringify(k));
+    certo(/14:00 às 19:30/.test(await p.textContent('#view .job[data-id="JHORA"]')), 'cartão sem o horário');
+    await p.evaluate(() => { A.ui.view = 'tarefas'; A.ui.agseg = 'fazer'; A.render(false); });
+    certo(/14:00 às 19:30/.test(await p.textContent('#view .ag-prox')), 'Agenda sem o horário: ' + await p.textContent('#view .ag-prox'));
+    await p.evaluate(() => { A.ui.view = 'trabalhos'; A.render(false); });
+    await clica(p, '#view [data-a=editJ][data-id="JHORA"]'); await calmo(p);
+    certo(await p.$eval('#jH', i => i.value) === '14:00' && await p.$eval('#jHf', i => i.value) === '19:30', 'a ficha não mostra o horário salvo');
+    await conferirLayout(p, 'horário do trabalho');
+  }],
 ] };

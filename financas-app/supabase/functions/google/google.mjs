@@ -8,10 +8,10 @@ const hora1 = h => { const [a, b] = h.split(':').map(Number), m = a * 60 + b + 6
 /* cor do Google por tipo: trabalho (mirtilo), visita (pavão), dia trabalhado (sálvia), prazo de vídeo (banana) */
 const COR = { t: '9', v: '7', d: '2', e: '5' };
 export function paraGoogle(e) {
-  const passa = e.hora && hora1(e.hora) < e.hora; /* visita às 23:30 termina no dia seguinte */
+  const fim = e.hora ? e.fim || hora1(e.hora) : '', passa = e.hora && fim <= e.hora; /* terminou depois da meia-noite = dia seguinte */
   const ev = { id: hex(e.uid), summary: e.titulo, colorId: COR[e.uid[0]] || '9',
     start: e.hora ? { dateTime: `${e.d}T${e.hora}:00-03:00`, timeZone: 'America/Sao_Paulo' } : { date: e.d },
-    end: e.hora ? { dateTime: `${passa ? mais1(e.d) : e.d}T${hora1(e.hora)}:00-03:00`, timeZone: 'America/Sao_Paulo' } : { date: mais1(e.d) },
+    end: e.hora ? { dateTime: `${passa ? mais1(e.d) : e.d}T${fim}:00-03:00`, timeZone: 'America/Sao_Paulo' } : { date: mais1(e.d) },
     transparency: e.hora ? 'opaque' : 'transparent' };
   if (e.local) ev.location = String(e.local);
   if (e.desc) ev.description = String(e.desc);
