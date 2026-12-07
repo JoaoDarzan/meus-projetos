@@ -46,7 +46,7 @@ module.exports = { etapa: 'Visitas e entregas', testes: [
     const cel = await p.$eval('.cal [data-v="2026-10-30"]', b => [b.classList.contains('tem'), b.getAttribute('aria-label')]);
     certo(cel[0] && /1 visita ou reunião/.test(cel[1]), 'dia sem a visita: ' + cel);
     const p0 = await p.$eval('.ag-prox .prox1', e => e.textContent);
-    certo(/Cliente Agenda/.test(p0) && /Reunião/.test(p0) && /às 10:00/.test(p0), 'próximo trabalho: ' + p0);
+    certo(/Cliente Agenda/.test(p0) && /Reunião/.test(p0) && /· 10:00/.test(p0), 'próximo trabalho: ' + p0);
     await conferirLayout(p, 'agenda com visita');
     const avs = await p.evaluate(() => A.c.avisos().filter(a => /JVIS2/.test(a.ID)).map(a => a['QUANDO'] + ' ' + a['TITULO'] + ' / ' + a['CORPO']).sort());
     certo(avs.includes('2026-10-29 Amanhã: reunião Cliente Agenda / às 10:00') && avs.includes('2026-10-30 Hoje: reunião Cliente Agenda / às 10:00'), 'avisos da visita: ' + JSON.stringify(avs));
