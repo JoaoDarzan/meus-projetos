@@ -713,7 +713,8 @@ window.A = window.A || {};
     const pedidos = js.filter(j => String(k(j).enviado || k(j).criado || '').slice(0, 7) === m), fechados = js.filter(j => noMes(j, 'fechado')), perdidos = js.filter(j => noMes(j, 'perdido'));
     const conta = (lista, chave) => { const o = {}; lista.forEach(j => { const n = chave(j) || 'Não anotado'; o[n] = o[n] || { n: 0, valor: 0, fechou: 0 }; o[n].n++; o[n].valor = u.r2(o[n].valor + c.num(j['VALOR TOTAL'])); }); return Object.entries(o).sort((a, b) => b[1].n - a[1].n || b[1].valor - a[1].valor); };
     const origem = conta(pedidos.concat(fechados.filter(j => !pedidos.includes(j))), j => k(j).origem); origem.forEach(([n, x]) => { x.fechou = fechados.filter(j => (k(j).origem || 'Não anotado') === n).length; });
-    return { m, pedidos: pedidos.length, fechados: fechados.length, perdidos: perdidos.length, faturou: (c.resumo(m).fonte || {})['Darzan Produções'] || 0,
+    const lm = c.lucroMes(m);
+    return { m, pedidos: pedidos.length, fechados: fechados.length, perdidos: perdidos.length, faturou: (c.resumo(m).fonte || {})['Darzan Produções'] || 0, custos: lm.custos, lucro: u.r2(((c.resumo(m).fonte || {})['Darzan Produções'] || 0) - lm.custos),
       vendido: u.r2(u.sum(fechados, j => c.num(j['VALOR TOTAL']))), taxa: fechados.length + perdidos.length ? Math.round(fechados.length / (fechados.length + perdidos.length) * 100) : null,
       origem, tipos: conta(fechados, j => j['TIPO DE EVENTO']), motivos: conta(perdidos, j => k(j).motivo), listaFechados: fechados,
       esperando: js.filter(j => (c.semResposta(j) || 0) >= c.DIAS_RESPOSTA).sort((a, b) => c.semResposta(b) - c.semResposta(a)) };
@@ -793,6 +794,10 @@ window.A = window.A || {};
   c.ganhosPorMes = j => { const o = {}; c.recebimentos(j).forEach(l => { const m = u.mes(l.data); o[m] = u.r2((o[m] || 0) + l.valor); }); return o; };
   /* balanço da Darzan num ano: por mês, o que faturou (trabalhos e recorrentes) e quais trabalhos aconteceram */
   c.anosDarzan = () => [...new Set(c.lancs().filter(l => l.cat === 'Darzan Produções').map(l => l.data.slice(0, 4)).concat(c.trabalhos().map(j => String(j['DATA DO EVENTO'] || '').slice(0, 4)).filter(a => a && a <= u.hoje().slice(0, 4))))].sort();
+  /* lucro dos trabalhos: o que entrou na Darzan − freelas e gastos dos trabalhos (os ligados a um trabalho e os de Equipe e freelancers) no mês */
+  c.custoTrabalho = l => l.valor < 0 && (/Trabalho J\S* · Custo/.test(l.obs) || (l.cat === 'Trabalho' && l.sub === 'Equipe e freelancers'));
+  c.lucroMes = m => { const fat = u.r2(u.sum(c.lancs().filter(l => l.cat === 'Darzan Produções' && l.grupo === 'Renda' && l.status !== 'Previsto' && u.mes(l.data) === m)));
+    const custos = u.r2(-u.sum(c.lancs().filter(l => c.custoTrabalho(l) && u.mes(l.data) === m), l => l.valor)); return { fat, custos, lucro: u.r2(fat - custos) }; };
   c.balancoDarzan = ano => {
     const fim = ano === u.hoje().slice(0, 4) ? u.mes(u.hoje()) : ano + '-12', rec = {};
     c.trabalhos().filter(c.recorrente).forEach(j => Object.entries(c.ganhosPorMes(j)).forEach(([m, v]) => { rec[m] = u.r2((rec[m] || 0) + v); }));
@@ -800,7 +805,8 @@ window.A = window.A || {};
     for (let m = ano + '-01'; m <= fim; m = u.addMes(m, 1)) {
       const fat = u.r2(u.sum(c.lancs().filter(l => l.cat === 'Darzan Produções' && l.grupo === 'Renda' && l.status !== 'Previsto' && u.mes(l.data) === m)));
       const jobs = c.trabalhos().filter(j => !c.recorrente(j) && !c.naoFechado(j) && String(j['DATA DO EVENTO'] || '').slice(0, 7) === m).sort((a, b) => String(a['DATA DO EVENTO']) < String(b['DATA DO EVENTO']) ? -1 : 1);
-      out.push({ m, fat, rec: rec[m] || 0, trab: u.r2(fat - (rec[m] || 0)), jobs });
+      const custos = c.lucroMes(m).custos;
+      out.push({ m, fat, rec: rec[m] || 0, trab: u.r2(fat - (rec[m] || 0)), jobs, custos, lucro: u.r2(fat - custos) });
     }
     return out;
   };

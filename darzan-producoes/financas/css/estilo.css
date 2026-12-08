@@ -1330,3 +1330,7 @@ body{min-height:100dvh}
 .ag-roda{width:36px;height:36px;border-radius:50%;border:3px solid rgba(117,170,219,.25);border-top-color:#75aadb;animation:agroda .8s linear infinite}
 @keyframes agroda{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ag-roda{animation:agroda 2s linear infinite!important}}
+/* v87: lucro dos trabalhos (faturou − freelas e gastos) */
+.kpi.luc{grid-column:1/-1}
+.luc-t{color:var(--in,#5fe0a1);font-weight:700}
+.inc .luc-t{display:block;font-size:.72rem;margin-top:2px}

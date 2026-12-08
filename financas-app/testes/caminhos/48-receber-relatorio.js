@@ -39,7 +39,25 @@ module.exports = { etapa: 'A receber e relatório', testes: [
     certo(/Relatório/.test(await p.textContent('#view .seg')), 'sem a aba Relatório');
     const r = await p.evaluate(m => { const r = A.c.relatorio(m); return [r.pedidos, r.fechados, r.perdidos, r.vendido, r.taxa, r.origem.map(([n, x]) => n + ':' + x.n + '/' + x.fechou).join(), r.motivos.map(([n]) => n).join(), r.esperando.map(j => j['CLIENTE']).join()]; }, m0);
     certo(JSON.stringify(r) === JSON.stringify([2, 1, 1, 3000, 50, 'Instagram:1/1,Indicação:1/0', 'Preço', 'Caio Espera']), 'números: ' + JSON.stringify(r));
-    certo(/De onde vieram os clientes/.test(t) && /Preço/.test(t) && /Caio Espera/.test(t) && /\+R\$\s2\.000 vs/.test(t), 'tela: ' + t.slice(0, 500));
+    certo(/De onde vieram os clientes/.test(t) && /Preço/.test(t) && /Caio Espera/.test(t) && /R\$\s3\.000 vendido/.test(t), 'tela: ' + t.slice(0, 500));
     await conferirLayout(p, 'relatório de vendas');
+  }],
+  ['lucro: fechou por R$ 900 e pagou R$ 350 de freela = faturou 900, lucro 550 (Trabalhos, Minhas rendas, Balanço e Relatório)', async (st, abrir) => {
+    st.tabelas.trabalhos = [JOB('JL', 'Cliente Lucro', 'Entregue', { valor_total: 900, data_do_evento: m0 + '-10' })];
+    const F = { id: 'XF', user_id: 'u-joao', data: m0 + '-11', banco: 'Qualquer banco', descricao: 'Lucas - Cliente Lucro', grupo: 'Necessidades', tipo: 'conta', valor: -350, categoria: 'Trabalho', subcategoria: 'Equipe e freelancers', status: 'Pago', parcela: '', obs: 'Trabalho JL · Custo Freelancer' };
+    st.tabelas.extrato = [LAN('XL', m0 + '-10', 'Cliente Lucro - pagamento', 900, 'Pago', 'JL'), F];
+    const p = await abrir({ larg: 1280, alt: 900 });
+    await p.waitForTimeout(800); await calmo(p);
+    const l = await p.evaluate(m => A.c.lucroMes(m), m0);
+    certo(l.fat === 900 && l.custos === 350 && l.lucro === 550, 'conta do lucro: ' + JSON.stringify(l));
+    await p.evaluate(m => { A.ui.mes = m; A.ui.view = 'inicio'; A.render(false); }, m0); await calmo(p);
+    certo(/lucro R\$\s550/.test(await p.textContent('#view .incomes')), 'Minhas rendas sem o lucro: ' + await p.textContent('#view .incomes'));
+    await p.evaluate(() => { A.ui.view = 'trabalhos'; A.ui.jseg = 'quadro'; A.render(false); }); await calmo(p);
+    certo(/lucro R\$\s550/.test(await p.textContent('#view .kpis')), 'Trabalhos sem o lucro');
+    await p.evaluate(() => { A.ui.jseg = 'balanco'; A.render(false); }); await calmo(p);
+    certo(/Lucro em \d{4}\s*R\$\s550/.test(await p.textContent('#view .kpi.luc')) && /lucro R\$\s550/.test(await p.textContent('#view')), 'Balanço sem o lucro');
+    await conferirLayout(p, 'balanço com lucro');
+    await p.evaluate(() => { A.ui.jseg = 'relatorio'; A.render(false); }); await calmo(p);
+    certo(/Lucro\s*R\$\s550/.test(await p.textContent('#view .kpis')), 'Relatório sem o lucro: ' + await p.textContent('#view .kpis'));
   }],
 ] };
