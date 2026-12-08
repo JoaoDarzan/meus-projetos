@@ -1334,3 +1334,11 @@ body{min-height:100dvh}
 .kpi.luc{grid-column:1/-1}
 .luc-t{color:var(--in,#5fe0a1);font-weight:700}
 .inc .luc-t{display:block;font-size:.72rem;margin-top:2px}
+/* v88: valor do dia visível no calendário; total bruto e líquido do dia e do mês */
+.cal .vd{font-size:.72rem;font-weight:700;color:#8fe3b8;opacity:1}
+@media (min-width:1000px){.cal .vd{font-size:.8rem}}
+.vdia{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;padding:12px 14px;margin:10px 0 12px;border:1px solid var(--stroke);border-radius:14px;background:var(--glass)}
+.vdia>span{color:var(--muted);font-size:.86rem}
+.vdia>b{font-size:1.1rem}
+.vdia small{flex-basis:100%;font-size:.8rem;color:var(--muted)}
+.v .liq{display:block;font-size:.72rem;color:#8fe3b8;font-weight:600}
