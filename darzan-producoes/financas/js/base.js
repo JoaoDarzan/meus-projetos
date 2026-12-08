@@ -222,7 +222,7 @@ window.A = window.A || {};
         ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: id, 'DATA': u.dataNoMes(mf, dia), 'BANCO': f['BANCO'], 'DESCRIÇÃO': f['DESCRIÇÃO'], 'GRUPO': f['GRUPO'] || 'Necessidades', 'TIPO': tipo, 'VALOR': -Math.abs(u.num(f['VALOR'])), 'CATEGORIA': f['CATEGORIA'], 'SUB-CATEGORIA': f['SUB-CATEGORIA'], 'STATUS': 'Previsto', /* no cartão também: fica prevista até o banco mostrar a cobrança */ 'PARCELA': '', 'OBS': /d[eé]bito/i.test(f['TIPO']) ? 'Fixa · débito automático' : 'Fixa' } });
       });
     });
-    ops.push(...parcelasDosTrabalhos(m0), ...mensalidades(m0));
+    ops.push(...parcelasDosTrabalhos(m0), ...mensalidades(m0), ...custosJaPagos());
     /* lembrete do mês: conferir as caixinhas no app do banco (o Open Finance só manda o total de cada banco; conferir à mão deixa a divisão
        entre as caixinhas igual à do banco). Uma tarefa por mês, no dia 1º, com ID fixo para não repetir em dois aparelhos */
     const cxsBanco = A.c.caixinhas().filter(x => /rende/i.test(x['OBS'] || '') && !/emprest/i.test((x['OBS'] || '') + ' ' + (x['CONTA'] || '')));
@@ -238,6 +238,22 @@ window.A = window.A || {};
   const SUBJ = { 'Casamento': 'Casamento', 'Social media': 'Social media', 'Palestra': 'Palestra' };
   /* cliente recorrente com pacote mensal (valor e dia no CRM: pacote.valor, pacote.dia): a mensalidade vira "a receber" no mês atual e no próximo,
      de qualquer banco (o robô liga quando o Pix cai). Se o mês já foi pago (entrada com o nome dele), não cria; e a prevista que sobrou some */
+  /* freela/gasto do trabalho que já foi pago antes de ser anotado (o Pix veio do banco primeiro): o "a pagar" some e o Pix de verdade
+     fica ligado ao trabalho. Junta quando o valor é igual, o Pix ainda não é de nenhum trabalho, não tem categoria (ou é Trabalho)
+     e saiu até 30 dias antes ou 20 dias depois da data prevista; o mais perto ganha */
+  function custosJaPagos() {
+    const ops = [], ls = A.c.lancs(), usados = new Set(), dias = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
+    ls.filter(l => l.status === 'Previsto' && l.valor < 0 && /Trabalho J[\w-]* · Custo /.test(l.obs)).forEach(pv => {
+      const d0 = pv.data.slice(0, 10), cand = ls.filter(l => l.status !== 'Previsto' && l.valor < 0 && !usados.has(l.id) && l.tipo === 'conta' && Math.abs(l.valor - pv.valor) < 0.011
+        && !/Trabalho J/.test(l.obs) && (!l.cat || l.cat === 'Trabalho') && dias(d0, l.data.slice(0, 10)) >= -30 && dias(d0, l.data.slice(0, 10)) <= 20)
+        .sort((a, b) => Math.abs(dias(d0, a.data.slice(0, 10))) - Math.abs(dias(d0, b.data.slice(0, 10))));
+      const p = cand[0]; if (!p) return; usados.add(p.id);
+      const marca = (pv.obs.match(/Trabalho J[\w-]* · Custo [^·]+/) || [])[0].trim(), obs = [String(p.obs || '').replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, '').trim(), marca].filter(Boolean).join(' · ');
+      ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: p.id, 'OBS': obs, 'CATEGORIA': 'Trabalho', 'SUB-CATEGORIA': pv.sub || 'Equipe e freelancers', 'GRUPO': 'Necessidades', 'DESCRIÇÃO': p.desc && !/^PIX|^Pix|^Transfer/i.test(p.desc) ? p.desc : pv.desc } },
+        { op: 'apagar', aba: 'EXTRATO', id: pv.id });
+    });
+    return ops;
+  }
   function mensalidades(m0) {
     const ops = [];
     A.c.trabalhos().filter(A.c.recorrente).forEach(j => {

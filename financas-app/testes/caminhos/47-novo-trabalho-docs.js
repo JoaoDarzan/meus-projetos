@@ -124,7 +124,7 @@ module.exports = { etapa: 'Novo trabalho com documentos', testes: [
     await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'editL'; b.dataset.id = 'LOF-FR1'; b.id = 'abreTeste'; document.getElementById('view').appendChild(b); });
     await clica(p, '#abreTeste'); await calmo(p);
     certo(await p.$eval('#fJ', s => s.value) === 'JFR' && await p.$eval('#fJT', s => s.value) === 'Freelancer', 'não sugeriu o trabalho do gasto previsto');
-    certo(/Achei um gasto previsto/.test(await p.textContent('#s2')), 'sem o aviso do gasto previsto');
+    certo(!st.linhas('extrato').some(x => x.id === 'LPREV') && /Trabalho JFR · Custo Freelancer/.test(st.linhas('extrato').find(x => x.id === 'LOF-FR1').obs), 'o app não juntou sozinho o Pix com o freela a pagar');
     await conferirLayout(p, 'gasto ligado ao trabalho');
     await clica(p, '#s2 .save'); await calmo(p);
     const L = st.linhas('extrato').find(x => x.id === 'LOF-FR1');
@@ -134,5 +134,22 @@ module.exports = { etapa: 'Novo trabalho com documentos', testes: [
     await p.evaluate(() => { const b = document.getElementById('abreTeste'); if (b) b.remove(); const n = document.createElement('button'); n.dataset.a = 'editL'; n.dataset.id = 'LOF-FR1'; n.id = 'abreTeste2'; document.getElementById('view').appendChild(n); });
     await clica(p, '#abreTeste2'); await calmo(p);
     certo(await p.$eval('#fJ', s => s.value) === 'JFR' && !/Trabalho JFR/.test(await p.$eval('#fO', i => i.value)), 'ao abrir de novo, o trabalho vem marcado e a anotação limpa');
+  }],
+  ['freela já pago antes de anotar (o Pix veio do banco primeiro): ao pôr o freela no trabalho, o app usa o Pix e não cria "a pagar" duplicado', async (st, abrir) => {
+    st.tabelas.trabalhos.push({ id: 'JDUP', user_id: 'u-joao', cliente: 'Cliente Dup', tipo_de_evento: 'Casamento', data_do_evento: '2026-10-24', etapa: 'Entregue', valor_total: 900 });
+    st.tabelas.extrato.push({ id: 'LOF-DUP1', user_id: 'u-joao', data: '2026-10-24', banco: 'PicPay', descricao: 'PIX enviado', grupo: '', tipo: 'conta', valor: -350, categoria: '', subcategoria: '', status: 'Pago', parcela: '', obs: 'Open Finance · OF bbbbbbbb-1111-2222-3333-444444444444 · conferir' },
+      { id: 'LOF-OUTRO', user_id: 'u-joao', data: '2026-10-25', banco: 'PicPay', descricao: 'Mercado', grupo: 'Necessidades', tipo: 'conta', valor: -350, categoria: 'Alimentação', subcategoria: 'Mercado', status: 'Pago', parcela: '', obs: '' });
+    const p = await abrir({ aparelho: 'iphone-15' });
+    await p.waitForTimeout(800); await calmo(p);
+    await p.evaluate(() => { A.ui.view = 'trabalhos'; A.ui.jseg = 'quadro'; A.render(false); });
+    await clica(p, '#view [data-a=editJ][data-id="JDUP"]'); await calmo(p);
+    await clica(p, '#s2 [data-a=addCusto]'); await p.fill('#cusL .cus:last-child .cN', 'Lucas'); await p.fill('#cusL .cus:last-child .cV', '350');
+    await clica(p, '#s2 .save'); await calmo(p);
+    const ex = st.linhas('extrato');
+    certo(!ex.some(x => x.status === 'Previsto' && /Trabalho JDUP/.test(x.obs || '')), 'ficou um "a pagar" duplicado: ' + JSON.stringify(ex.filter(x => /JDUP/.test(x.obs || ''))));
+    const L = ex.find(x => x.id === 'LOF-DUP1');
+    certo(/Trabalho JDUP · Custo Freelancer/.test(L.obs) && L.categoria === 'Trabalho' && !/conferir/.test(L.obs) && /OF bbbbbbbb/.test(L.obs), 'o Pix não ficou ligado ao trabalho: ' + JSON.stringify(L));
+    certo(ex.find(x => x.id === 'LOF-OUTRO').categoria === 'Alimentação' && !/JDUP/.test(ex.find(x => x.id === 'LOF-OUTRO').obs || ''), 'mexeu num gasto de mercado do mesmo valor');
+    certo(await p.evaluate(() => A.c.sobraTrabalho(A.db.achar('TRABALHOS', 'JDUP'))) === 550, 'a conta do trabalho não ficou 550');
   }],
 ] };
