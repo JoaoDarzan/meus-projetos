@@ -284,8 +284,8 @@ create table if not exists public.anexos (
   valor numeric,
   arquivo text,
   tamanho numeric,
+  miniatura text,
   conteudo text,
-  miniatura text check (miniatura is null or (miniatura like 'data:image/jpeg;base64,%' and length(miniatura) < 120000)), /* JPEG pequeno para a lista (04/12) */
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
@@ -297,6 +297,7 @@ alter table public.anexos add column if not exists data date;
 alter table public.anexos add column if not exists valor numeric;
 alter table public.anexos add column if not exists arquivo text;
 alter table public.anexos add column if not exists tamanho numeric;
+alter table public.anexos add column if not exists miniatura text;
 alter table public.anexos add column if not exists conteudo text;
 create index if not exists anexos_user_id on public.anexos (user_id);
 alter table public.anexos enable row level security;
@@ -547,6 +548,10 @@ create trigger marcar_atualizado before update on public.aparelhos for each row 
 -- arquivos: só "data:tipo;base64,..." (nada de link ou script escondido) e no máximo uns 9 MB de arquivo
 alter table public.anexos drop constraint if exists anexos_conteudo_seguro;
 alter table public.anexos add constraint anexos_conteudo_seguro check (conteudo is null or (char_length(conteudo) <= 12000000 and conteudo ~ '^data:[a-z]+/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$'));
+-- miniatura do anexo: só um JPEG pequeno (para a lista de documentos; 04/12)
+alter table public.anexos drop constraint if exists anexos_miniatura_check;
+alter table public.anexos drop constraint if exists anexos_miniatura_segura;
+alter table public.anexos add constraint anexos_miniatura_segura check (miniatura is null or miniatura = '' or (miniatura like 'data:image/jpeg;base64,%' and length(miniatura) < 120000));
 alter table public.equipamentos drop constraint if exists equipamentos_foto_segura;
 alter table public.equipamentos add constraint equipamentos_foto_segura check (foto is null or foto = '' or (char_length(foto) <= 2000000 and foto ~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'));
 
