@@ -152,4 +152,36 @@ module.exports = { etapa: 'Novo trabalho com documentos', testes: [
     certo(ex.find(x => x.id === 'LOF-OUTRO').categoria === 'Alimentação' && !/JDUP/.test(ex.find(x => x.id === 'LOF-OUTRO').obs || ''), 'mexeu num gasto de mercado do mesmo valor');
     certo(await p.evaluate(() => A.c.sobraTrabalho(A.db.achar('TRABALHOS', 'JDUP'))) === 550, 'a conta do trabalho não ficou 550');
   }],
+  ['recebimento não duplica: comprovante com o Pix já no banco, Pix que chega depois e vincular no Revisar', async (st, abrir) => {
+    const OF = n => `Open Finance · OF ${n}aaaaaaa-1111-2222-3333-444444444444 · conferir`;
+    const ENT = (id, data, banco, valor, extra) => Object.assign({ id, user_id: 'u-joao', data, banco, descricao: 'PIX recebido', grupo: '', tipo: 'conta', valor, categoria: '', subcategoria: '', status: 'Pago', parcela: '', obs: '' }, extra || {});
+    st.tabelas.trabalhos.push({ id: 'JRA', user_id: 'u-joao', cliente: 'Cliente Banco Antes', tipo_de_evento: 'Casamento', data_do_evento: '2026-10-20', etapa: 'Entregue', valor_total: 900 },
+      { id: 'JRB', user_id: 'u-joao', cliente: 'Cliente Banco Depois', tipo_de_evento: 'Casamento', data_do_evento: '2026-10-21', etapa: 'Entregue', valor_total: 700 },
+      { id: 'JRC', user_id: 'u-joao', cliente: 'Cliente Revisar', tipo_de_evento: 'Casamento', data_do_evento: '2026-10-22', etapa: 'Entregue', valor_total: 600 });
+    st.tabelas.extrato.push(ENT('LOF-RA', '2026-10-24', 'Nubank', 900, { obs: OF('a') }),
+      ENT('LMANB', '2026-10-20', 'PicPay', 700, { descricao: 'Cliente Banco Depois - pagamento', grupo: 'Renda', categoria: 'Darzan Produções', subcategoria: 'Casamento', obs: 'Trabalho JRB · Recebido pelo app' }),
+      ENT('LOF-RB', '2026-10-22', 'Nubank', 700, { obs: OF('b') }),
+      ENT('LOF-RC', '2026-10-23', 'Inter', 600, { obs: OF('c') }),
+      { id: 'LJP-JRC', user_id: 'u-joao', data: '2026-10-25', banco: 'PicPay', descricao: 'Cliente Revisar - parcela', grupo: 'Renda', tipo: 'conta', valor: 600, categoria: 'Darzan Produções', subcategoria: 'Casamento', status: 'Previsto', parcela: '', obs: 'Trabalho JRC' });
+    st.tabelas.anexos.push({ id: 'XMANB', user_id: 'u-joao', trabalho: 'JRB', lancamento: 'LMANB', nome: 'Comprovante', tipo: 'Comprovante', data: '2026-10-20', arquivo: 'image/png', tamanho: 10, valor: 700 });
+    const p = await abrir({ aparelho: 'iphone-15' });
+    await p.waitForTimeout(800); await calmo(p);
+    const ex = () => st.linhas('extrato'), L = id => ex().find(x => x.id === id);
+    /* 2) anotado antes, Pix chegou depois por outro banco: fica só o do banco, ligado, com o comprovante */
+    certo(!L('LMANB') && /Trabalho JRB/.test(L('LOF-RB').obs) && L('LOF-RB').categoria === 'Darzan Produções' && /OF baaaaaaa/.test(L('LOF-RB').obs) && st.linhas('anexos').find(x => x.id === 'XMANB').lancamento === 'LOF-RB', 'recebimento duplicado (anotado + banco): ' + JSON.stringify([L('LMANB'), L('LOF-RB')]));
+    certo(await p.evaluate(() => A.c.recebido(A.db.achar('TRABALHOS', 'JRB'))) === 700, 'recebido do trabalho B não é 700');
+    /* 1) comprovante anexado no trabalho com o Pix já no banco: liga o do banco, não cria outro */
+    await p.evaluate(() => { A.ui.view = 'trabalhos'; A.ui.jseg = 'quadro'; A.render(false); });
+    await clica(p, '#view [data-a=editJ][data-id="JRA"]'); await calmo(p);
+    await p.fill('#rV', '900'); await p.fill('#rDt', '2026-10-23'); await p.selectOption('#rB', 'PicPay'); await clica(p, '#s2 [data-a=receber]'); await calmo(p);
+    certo(ex().filter(x => x.valor === 900 && x.status !== 'Cancelado' && /Trabalho JRA/.test(x.obs || '')).length === 1 && /Trabalho JRA/.test(L('LOF-RA').obs) && !/conferir/.test(L('LOF-RA').obs), 'registrar recebimento duplicou o Pix do banco: ' + JSON.stringify(ex().filter(x => /JRA/.test(x.obs || '') || x.id === 'LOF-RA')));
+    /* 3) Revisar: vincular o Pix ao trabalho (já sugere pelo "a receber" igual) e o "a receber" sai */
+    await p.evaluate(() => { document.getElementById('scrim2').hidden = true; const b = document.createElement('button'); b.dataset.a = 'editL'; b.dataset.id = 'LOF-RC'; b.id = 'abreRC'; document.getElementById('view').appendChild(b); });
+    await clica(p, '#abreRC'); await calmo(p);
+    certo(await p.$eval('#fJR', s => s.value) === 'JRC' && /parcela de R\$\s600,00 a receber/.test(await p.textContent('#s2')), 'não sugeriu o trabalho da parcela igual');
+    await conferirLayout(p, 'vincular recebimento no revisar');
+    await clica(p, '#s2 .save'); await calmo(p);
+    certo(/Trabalho JRC/.test(L('LOF-RC').obs) && !/conferir/.test(L('LOF-RC').obs) && L('LOF-RC').categoria === 'Darzan Produções' && L('LJP-JRC').status === 'Cancelado', 'vincular no Revisar: ' + JSON.stringify([L('LOF-RC'), L('LJP-JRC')]));
+    certo(await p.evaluate(() => [A.c.recebido(A.db.achar('TRABALHOS', 'JRC')), A.c.aReceber().itens.some(x => x.j.ID === 'JRC')]).then(r => r[0] === 600 && !r[1]), 'trabalho C: recebido 600 e nada a receber');
+  }],
 ] };

@@ -222,7 +222,7 @@ window.A = window.A || {};
         ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: id, 'DATA': u.dataNoMes(mf, dia), 'BANCO': f['BANCO'], 'DESCRIÇÃO': f['DESCRIÇÃO'], 'GRUPO': f['GRUPO'] || 'Necessidades', 'TIPO': tipo, 'VALOR': -Math.abs(u.num(f['VALOR'])), 'CATEGORIA': f['CATEGORIA'], 'SUB-CATEGORIA': f['SUB-CATEGORIA'], 'STATUS': 'Previsto', /* no cartão também: fica prevista até o banco mostrar a cobrança */ 'PARCELA': '', 'OBS': /d[eé]bito/i.test(f['TIPO']) ? 'Fixa · débito automático' : 'Fixa' } });
       });
     });
-    ops.push(...parcelasDosTrabalhos(m0), ...mensalidades(m0), ...custosJaPagos());
+    ops.push(...parcelasDosTrabalhos(m0), ...mensalidades(m0), ...custosJaPagos(), ...recebidosDoBanco());
     /* lembrete do mês: conferir as caixinhas no app do banco (o Open Finance só manda o total de cada banco; conferir à mão deixa a divisão
        entre as caixinhas igual à do banco). Uma tarefa por mês, no dia 1º, com ID fixo para não repetir em dois aparelhos */
     const cxsBanco = A.c.caixinhas().filter(x => /rende/i.test(x['OBS'] || '') && !/emprest/i.test((x['OBS'] || '') + ' ' + (x['CONTA'] || '')));
@@ -241,6 +241,18 @@ window.A = window.A || {};
   /* freela/gasto do trabalho que já foi pago antes de ser anotado (o Pix veio do banco primeiro): o "a pagar" some e o Pix de verdade
      fica ligado ao trabalho. Junta quando o valor é igual, o Pix ainda não é de nenhum trabalho, não tem categoria (ou é Trabalho)
      e saiu até 30 dias antes ou 20 dias depois da data prevista; o mais perto ganha */
+  /* recebimento anotado no app (comprovante, "Registrar recebimento") e o mesmo Pix que chegou depois pelo banco com outro banco/data:
+     fica só o do banco, ligado ao trabalho (com a categoria e o nome do anotado); o comprovante passa para ele */
+  function recebidosDoBanco() {
+    const ops = [], usados = new Set();
+    A.c.lancs().filter(l => l.valor > 0 && l.status !== 'Previsto' && /Recebido pelo app/.test(l.obs) && /Trabalho J/.test(l.obs) && !/\bOF [0-9a-f-]{20,}/i.test(l.obs)).forEach(m => {
+      const b = A.c.entradaSolta(m.valor, m.data, m.banco, usados); if (!b) return; usados.add(b.id);
+      const of = (b.obs.match(/Open Finance · OF [0-9a-f-]{20,}|OF [0-9a-f-]{20,}/i) || [])[0];
+      ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: b.id, 'DESCRIÇÃO': m.desc, 'GRUPO': 'Renda', 'CATEGORIA': m.cat || 'Darzan Produções', 'SUB-CATEGORIA': m.sub, 'OBS': [m.obs, of].filter(Boolean).join(' · ') } }, { op: 'apagar', aba: 'EXTRATO', id: m.id });
+      db.linhas('ANEXOS').filter(x => x['LANÇAMENTO'] === m.id).forEach(x => ops.push({ op: 'salvar', aba: 'ANEXOS', registro: { ID: x.ID, 'LANÇAMENTO': b.id } }));
+    });
+    return ops;
+  }
   function custosJaPagos() {
     const ops = [], ls = A.c.lancs(), usados = new Set(), dias = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
     ls.filter(l => l.status === 'Previsto' && l.valor < 0 && /Trabalho J[\w-]* · Custo /.test(l.obs)).forEach(pv => {
@@ -657,6 +669,12 @@ window.A = window.A || {};
   c.TIPOS_CUSTO = [['Freelancer', 'Equipe e freelancers'], ['Aluguel de equipamento', 'Equipamentos'], ['Transporte e viagem', 'Viagem de trabalho']];
   c.custos = j => c.lancs().filter(l => l.valor < 0 && l.status !== 'Cancelado' && c.doTrabalho(j, l));
   c.sobraTrabalho = j => { const t = c.num(j['VALOR TOTAL']); return t ? u.r2(t + u.sum(c.custos(j), l => l.valor)) : null; };
+  /* Pix que já veio do banco (marca OF) e ainda não é de nenhum trabalho, com o mesmo valor e até 7 dias de diferença: é o mesmo dinheiro
+     do comprovante/recebimento anotado à mão (não pode virar 2 entradas). Prefere o mesmo banco e a data mais perto */
+  const diasEntre = (a, b) => Math.round((Date.parse(String(b).slice(0, 10) + 'T12:00:00Z') - Date.parse(String(a).slice(0, 10) + 'T12:00:00Z')) / 864e5);
+  c.entradaSolta = (v, data, banco, fora) => c.lancs().filter(l => l.valor > 0 && l.status !== 'Previsto' && l.tipo === 'conta' && Math.abs(l.valor - v) < 0.011 && !(fora && fora.has(l.id))
+    && /\bOF [0-9a-f-]{20,}/i.test(l.obs) && !/Trabalho J/.test(l.obs) && (!l.cat || l.cat === 'Darzan Produções') && Math.abs(diasEntre(data, l.data)) <= 7)
+    .sort((x, y) => (x.banco !== banco) - (y.banco !== banco) || Math.abs(diasEntre(data, x.data)) - Math.abs(diasEntre(data, y.data)))[0] || null;
   c.trabalhos = () => db.linhas('TRABALHOS').filter(j => j['CLIENTE']);
   /* o que entrou do trabalho: lançamentos ligados a ele ("Trabalho J012" na anotação) ou com o nome do cliente na descrição.
      Parcela ainda prevista não conta como recebida */

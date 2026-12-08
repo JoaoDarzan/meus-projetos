@@ -1046,7 +1046,7 @@
   const campo = (rot, html) => `<div class="campo"><label class="fl">${rot}</label>${html}</div>`;
 
   /* anotação sem as marcas técnicas (compra parcelada, caixinha, robô dos bancos, "conferir"): elas são guardadas à parte ao salvar */
-  const obsLivre = o => String(o || '').replace(/Trabalho J[\w-]* · Custo [^·]+/g, '').replace(/Compra P[\w-]+\s*·?\s*/, '').replace(/^Para [^·]+/, '').replace(/\bPote M[\w-]+/g, '').replace(/\bOpen Finance\b/g, '').replace(/\bOF [0-9a-f-]{20,}/ig, '').replace(/\bconferir\b/ig, '').split('·').map(x => x.trim()).filter(Boolean).join(' · ');
+  const obsLivre = o => String(o || '').replace(/Trabalho J[\w-]* · Custo [^·]+/g, '').replace(/Trabalho J[\w-]*(?: · venc\. [\d-]+)?(?: · Recebido pelo app)?/g, '').replace(/Compra P[\w-]+\s*·?\s*/, '').replace(/^Para [^·]+/, '').replace(/\bPote M[\w-]+/g, '').replace(/\bOpen Finance\b/g, '').replace(/\bOF [0-9a-f-]{20,}/ig, '').replace(/\bconferir\b/ig, '').split('·').map(x => x.trim()).filter(Boolean).join(' · ');
   /* ---------- lançamento ---------- */
   /* gasto de um trabalho (freela, aluguel de equipamento, transporte): escolher o trabalho liga o gasto a ele (entra no lucro e no "Você fica com")
      e já sugere o trabalho que tinha esse gasto previsto com o mesmo valor */
@@ -1057,9 +1057,23 @@
     const h = u.hoje(), js = c.trabalhos().filter(j => j['ETAPA'] !== 'Perdido' && !c.naoFechado(j)).sort((a, b) => String(b['DATA DO EVENTO'] || '9') < String(a['DATA DO EVENTO'] || '9') ? -1 : 1).slice(0, 60);
     return campo('É gasto de um trabalho? (freela, aluguel, transporte)', `<div class="grid2"><select class="txt" id="fJ" aria-label="De qual trabalho"><option value="">Não</option>${js.map(j => `<option value="${u.esc(j.ID)}" ${j.ID === j0 ? 'selected' : ''}>${u.esc(j['CLIENTE'])}${j['DATA DO EVENTO'] ? ' · ' + u.dm(String(j['DATA DO EVENTO'])) : ''}</option>`).join('')}</select><select class="txt" id="fJT" aria-label="Tipo de gasto">${opts(c.TIPOS_CUSTO.map(t => t[0]), t0)}</select></div>${plano && !atual[1] ? `<small class="c-muted" style="display:block;margin:6px 2px 0">Achei um gasto previsto de ${u.brl(v)} nesse trabalho: ao salvar, este Pix fica no lugar dele.</small>` : ''}`);
   }
+  /* recebimento de um trabalho: escolher o trabalho liga a entrada a ele (conta no "recebido", tira o "a receber" igual e sai do Revisar).
+     Já vem sugerido: o trabalho ligado, ou o que tem parcela a receber com o mesmo valor, ou o cliente com o nome na descrição */
+  function campoTrabalhoEntrada(l) {
+    const v = l ? Math.abs(l.valor) : 0, js = c.trabalhos().filter(j => j['ETAPA'] !== 'Perdido' && !c.naoFechado(j)).sort((a, b) => String(b['DATA DO EVENTO'] || '9') < String(a['DATA DO EVENTO'] || '9') ? -1 : 1).slice(0, 60);
+    const ligado = l && (l.obs.match(/Trabalho (J[\w-]*)/) || [])[1];
+    const porParcela = !ligado && l ? js.find(j => c.parcelasPrevistas(j).some(p => Math.abs(p.valor - v) < 0.011)) : null;
+    const porNome = !ligado && !porParcela && l ? js.find(j => { const n = c.nomeCliente(j); return n && (' ' + u.sem(l.desc) + ' ').includes(' ' + n + ' '); }) : null;
+    const j0 = ligado || (porParcela || porNome || {}).ID || '';
+    return campo('É pagamento de um trabalho?', `<select class="txt" id="fJR" aria-label="De qual trabalho"><option value="">Não</option>${js.map(j => `<option value="${u.esc(j.ID)}" ${j.ID === j0 ? 'selected' : ''}>${u.esc(j['CLIENTE'])}${j['DATA DO EVENTO'] ? ' · ' + u.dm(String(j['DATA DO EVENTO'])) : ''}</option>`).join('')}</select>${!ligado && j0 ? `<small class="c-muted" style="display:block;margin:6px 2px 0">${porParcela ? `Tem uma parcela de ${u.brl(v)} a receber nesse trabalho: ao salvar, este Pix fica no lugar dela.` : 'O nome do cliente está na descrição.'}</small>` : ''}`);
+  }
+  /* o que entrou abate as parcelas previstas do trabalho, da mais antiga para a mais nova (paga inteira = sai; pedaço = diminui) */
+  const abaterPrevistas = (j, v, menos) => { const ops = []; let sobra = u.r2(v);
+    c.parcelasPrevistas(j).filter(p => p.id !== menos).sort((a, b) => a.data < b.data ? -1 : 1).forEach(p => { if (sobra < 0.01) return; if (sobra >= p.valor - 0.005) { ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: p.id, 'STATUS': 'Cancelado' } }); sobra = u.r2(sobra - p.valor); } else { ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: p.id, 'VALOR': u.r2(p.valor - sobra) } }); sobra = 0; } });
+    return ops; };
   function formLanc(tipo, l) {
     const ed = !!l, hoje = u.hoje();
-    tipo = l ? (l.grupo === 'Renda' || (l.grupo === 'Reembolso' && l.valor > 0) ? 'entrada' : l.grupo === 'Guardado' ? 'guardar' : l.grupo === 'Transferência' ? 'transf' : 'saida') : tipo;
+    tipo = l ? (l.grupo === 'Renda' || (l.grupo === 'Reembolso' && l.valor > 0) || (!l.grupo && l.valor > 0) ? 'entrada' : l.grupo === 'Guardado' ? 'guardar' : l.grupo === 'Transferência' ? 'transf' : 'saida') : tipo;
     const catsSaida = c.listaCats().filter(k => !['Renda', 'Guardado', 'Transferência', 'Reembolso'].includes(c.grupoDe(k)));
     const catsEntrada = c.listaCats().filter(k => c.grupoDe(k) === 'Renda' || c.grupoDe(k) === 'Reembolso');
     const cats = tipo === 'entrada' ? catsEntrada : catsSaida;
@@ -1079,7 +1093,7 @@
       ${tipo === 'guardar' ? campo('Para onde foi', `<select class="txt" id="fX">${opts(c.caixinhas().map(x => [x['CONTA'], `${x['CONTA']} (${x['BANCO']})`]).concat([['', 'Outro lugar']]), l ? ((l.obs.match(/(?:^|· )Para ([^·]+?)\s*(?:·|$)/) || [])[1] || '') : '')}</select>`) + (c.metas().length ? campo('Para qual pote (meta)', `<select class="txt" id="fPt">${opts([['', 'Nenhum, só guardar']].concat(c.metas().map(g => [g.ID, g['META']])), l ? ((l.obs.match(/(?:^|· )Pote (M[\w-]+)/) || [])[1] || '') : '')}</select>`) : '') : ''}
       ${tipo === 'saida' || tipo === 'entrada' ? `<div class="grid2">${campo(tipo === 'entrada' ? 'De onde veio' : 'Categoria', `<select class="txt" id="fC">${cat0 ? '' : '<option value="" selected>Escolha a categoria</option>'}${opts(cats, cat0)}</select>`)}${campo('Sub-categoria', `<select class="txt" id="fS">${opts(c.subsDe(cat0), sub0)}</select>`)}</div>` : ''}
       ${tipo === 'saida' ? campo('Grupo', `<div class="rchips"><input type="radio" name="fG" id="fG1" value="Necessidades" ${(l ? l.grupo : c.grupoDe(cat0, l ? l.sub : c.subsDe(cat0)[0])) === 'Necessidades' ? 'checked' : ''}><label for="fG1">Necessidade</label><input type="radio" name="fG" id="fG2" value="Desejos" ${!['Necessidades', 'Reembolso'].includes(l ? l.grupo : c.grupoDe(cat0, l ? l.sub : c.subsDe(cat0)[0])) ? 'checked' : ''}><label for="fG2">Desejo</label><input type="radio" name="fG" id="fG3" value="Reembolso" ${l && l.grupo === 'Reembolso' ? 'checked' : ''}><label for="fG3">Reembolsado</label></div>`) + '<p class="dica-g">Reembolsado: alguém te devolve (ex.: gasto da JPL SOM). Fica no extrato, mas não conta como gasto.</p>' : ''}
-      ${tipo === 'saida' ? campoTrabalhoGasto(l) : ''}
+      ${tipo === 'saida' ? campoTrabalhoGasto(l) : tipo === 'entrada' ? campoTrabalhoEntrada(l) : ''}
       ${tipo === 'saida' && !compra && !(l && /^LDEV-/.test(l.id)) ? campo('Alguém te devolveu uma parte?', `<input class="txt num" id="fDv" inputmode="decimal" placeholder="Quanto devolveu (opcional)" aria-label="Quanto devolveram">`) + '<p class="dica-g">Ex.: pagou R$ 130 no restaurante e a outra pessoa te mandou R$ 54. Só R$ 76 contam como seu gasto; o resto fica como reembolsado.</p>' : ''}
       <div class="checkline"><input type="checkbox" id="fPrev" ${l && l.status === 'Previsto' ? 'checked' : ''}><label for="fPrev">${tipo === 'entrada' ? 'Ainda não recebi (previsto)' : 'Ainda não paguei (previsto)'}</label></div>
       ${campo('Anotação', `<input class="txt" id="fO" value="${u.esc(l ? obsLivre(l.obs) : '')}" placeholder="opcional">`)}
@@ -1139,7 +1153,7 @@
   function salvarLanc(tipo, l) {
     const v = u.num(val('fV'));
     if (!(v > 0)) { toast('Digite um valor, por exemplo 25,90'); return false; }
-    if ((tipo === 'saida' || tipo === 'entrada') && !(l && l.grupo === 'Transferência') && !val('fC') && !(tipo === 'saida' && val('fJ'))) { toast('Escolha a categoria ou o trabalho do gasto'); return false; }
+    if ((tipo === 'saida' || tipo === 'entrada') && !(l && l.grupo === 'Transferência') && !val('fC') && !(tipo === 'saida' && val('fJ')) && !(tipo === 'entrada' && val('fJR'))) { toast('Escolha a categoria ou o trabalho'); return false; }
     const desc = val('fD').trim() || ({ saida: 'Gasto', entrada: 'Recebimento', guardar: 'Guardado' }[tipo]);
     const data = val('fDt') || u.hoje(), prev = $('fPrev').checked, obs = val('fO').trim();
     const transf = tipo === 'transf' && l; /* pagamento de fatura e outras transferências: só muda valor, data, banco e anotação */
@@ -1149,6 +1163,13 @@
     /* as marcas do app ficam (Compra P…, "Open Finance · OF …" do robô dos bancos: sem ela o robô traria o lançamento de novo); "conferir" sai quando você confere */
     const of = l && (l.obs.match(/\bOF [0-9a-f-]{20,}/i) || [])[0], ainda = l && /conferir/i.test(l.obs) && !($('fOk') && $('fOk').checked);
     let obsFinal = transf ? (ainda ? l.obs : l.obs.replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, '')) : [tipo === 'guardar' && val('fX') ? `Para ${val('fX')}` : '', tipo === 'guardar' && $('fPt') && val('fPt') ? `Pote ${val('fPt')}` : '', l && (l.obs.match(/Compra P[\w-]+/) || [])[0], of ? 'Open Finance · ' + of : '', obs, ainda ? 'conferir' : ''].filter(Boolean).join(' · ');
+    /* recebimento de um trabalho: marca "Trabalho J…", categoria Darzan Produções, sai do Revisar e abate o "a receber" (sem contar 2 vezes) */
+    const jR = tipo === 'entrada' && $('fJR') ? val('fJR') : null;
+    if (jR) { const jj = db.achar('TRABALHOS', jR), ja = l && (l.obs.match(/Trabalho (J[\w-]*)/) || [])[1];
+      obsFinal = [obsFinal.replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, '').trim(), `Trabalho ${jR}`].filter(Boolean).join(' · ');
+      if (c.grupoDe(cat) !== 'Reembolso') { cat = 'Darzan Produções'; sub = sub && c.subsDe('Darzan Produções').includes(sub) ? sub : (SUBJ[jj && jj['TIPO DE EVENTO']] || 'Evento'); grupo = 'Renda'; }
+      if (jj && ja !== jR && !prev) { const ab = abaterPrevistas(jj, v, l && l.id); if (ab.length) db.lote(ab); } }
+    else if (jR === '' && tipo === 'entrada') obsFinal = obsFinal.replace(/\s*·?\s*Trabalho J[\w-]*(?: · venc\. [\d-]+)?(?: · Recebido pelo app)?/g, '').replace(/^\s*·\s*/, '');
     /* gasto de um trabalho: marca "Trabalho J… · Custo <tipo>", categoria Trabalho, sai do Revisar e toma o lugar do gasto previsto igual */
     const jC = tipo === 'saida' && $('fJ') ? val('fJ') : null;
     if (jC !== null) {
@@ -1707,7 +1728,12 @@
     const prev = c.parcelasPrevistas(j).sort((a, b) => a.data < b.data ? -1 : 1), ops = [];
     const pago = { 'DATA': data, 'BANCO': banco, 'DESCRIÇÃO': `${j['CLIENTE']} - ${desc}`, 'GRUPO': 'Renda', 'TIPO': 'conta', 'VALOR': u.r2(v), 'CATEGORIA': 'Darzan Produções', 'SUB-CATEGORIA': sub, 'STATUS': 'Pago', 'PARCELA': '' };
     let lid;
-    if (prev.length && v >= prev[0].valor - 0.005) {
+    /* o Pix já veio do banco: liga ele ao trabalho em vez de criar outra entrada (senão o ganho conta 2 vezes) */
+    const ja = c.entradaSolta(v, data, banco);
+    if (ja) {
+      lid = ja.id; ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: ja.id, 'DESCRIÇÃO': pago['DESCRIÇÃO'], 'GRUPO': 'Renda', 'CATEGORIA': 'Darzan Produções', 'SUB-CATEGORIA': sub, 'OBS': [ja.obs.replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, '').trim(), `Trabalho ${j.ID} · Recebido pelo app`].filter(Boolean).join(' · ') } });
+      ops.push(...abaterPrevistas(j, v));
+    } else if (prev.length && v >= prev[0].valor - 0.005) {
       /* pagou a parcela (ou mais): a parcela prevista mais antiga vira este recebimento; o que passar, abate das próximas */
       lid = prev[0].id; ops.push({ op: 'salvar', aba: 'EXTRATO', registro: Object.assign({ ID: lid, 'OBS': `Trabalho ${j.ID} · venc. ${prev[0].data} · Recebido pelo app` }, pago) });
       let sobra = u.r2(v - prev[0].valor);
