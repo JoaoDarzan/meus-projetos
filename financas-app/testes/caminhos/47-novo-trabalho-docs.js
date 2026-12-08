@@ -184,4 +184,20 @@ module.exports = { etapa: 'Novo trabalho com documentos', testes: [
     certo(/Trabalho JRC/.test(L('LOF-RC').obs) && !/conferir/.test(L('LOF-RC').obs) && L('LOF-RC').categoria === 'Darzan Produções' && L('LJP-JRC').status === 'Cancelado', 'vincular no Revisar: ' + JSON.stringify([L('LOF-RC'), L('LJP-JRC')]));
     certo(await p.evaluate(() => [A.c.recebido(A.db.achar('TRABALHOS', 'JRC')), A.c.aReceber().itens.some(x => x.j.ID === 'JRC')]).then(r => r[0] === 600 && !r[1]), 'trabalho C: recebido 600 e nada a receber');
   }],
+  ['nunca dois do mesmo dinheiro: gasto anotado à mão com o Pix já no banco, e anotado antes do Pix chegar', async (st, abrir) => {
+    const B = (id, data, banco, valor, n) => ({ id, user_id: 'u-joao', data, banco, descricao: 'PIX ENVIADO', grupo: '', tipo: 'conta', valor, categoria: '', subcategoria: '', status: 'Pago', parcela: '', obs: `Open Finance · OF ${n}aaaaaaa-1111-2222-3333-444444444444 · às 10:40 · conferir` });
+    st.tabelas.extrato.push(B('LOF-G1', '2026-10-25', 'Nubank', -80, 'd'), B('LOF-G2', '2026-10-24', 'Inter', -45, 'e'),
+      { id: 'LMANUAL45XYZ', user_id: 'u-joao', data: '2026-10-21', banco: 'PicPay', descricao: 'Almoço equipe', grupo: 'Necessidades', tipo: 'conta', valor: -45, categoria: 'Alimentação', subcategoria: 'Restaurante', status: 'Pago', parcela: '', obs: '' });
+    const p = await abrir({ aparelho: 'iphone-15' });
+    await p.waitForTimeout(800); await calmo(p);
+    const L = id => st.linhas('extrato').find(x => x.id === id);
+    certo(!L('LMANUAL45XYZ') && L('LOF-G2').categoria === 'Alimentação' && L('LOF-G2').descricao === 'Almoço equipe' && !/conferir/.test(L('LOF-G2').obs) && /OF eaaaaaaa/.test(L('LOF-G2').obs), 'anotado antes + Pix depois: ' + JSON.stringify([L('LMANUAL45XYZ'), L('LOF-G2')]));
+    const antes = st.linhas('extrato').length;
+    await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'novoL'; b.dataset.t = 'saida'; b.id = 'gTeste'; document.getElementById('view').appendChild(b); });
+    await clica(p, '#gTeste'); await calmo(p);
+    await p.fill('#fV', '80'); await p.fill('#fD', 'Gasolina'); await p.fill('#fDt', '2026-10-26'); await p.selectOption('#fB', 'Nubank');
+    await p.selectOption('#fC', 'Carro e transporte'); await calmo(p);
+    await clica(p, '#s2 .save'); await calmo(p);
+    certo(st.linhas('extrato').length === antes && L('LOF-G1').descricao === 'Gasolina' && L('LOF-G1').categoria === 'Carro e transporte' && !/conferir/.test(L('LOF-G1').obs), 'gastei com o Pix já no banco duplicou: ' + JSON.stringify(L('LOF-G1')));
+  }],
 ] };

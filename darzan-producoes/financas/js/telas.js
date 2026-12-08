@@ -1204,6 +1204,11 @@
       return;
     }
     if (dv) { const id = db.novoId('EXTRATO'); devolvida(id, val('fB'), 'conta'); db.salvar('EXTRATO', { ID: id, 'DATA': data, 'BANCO': val('fB'), 'DESCRIÇÃO': desc, 'GRUPO': grupo, 'TIPO': 'conta', 'VALOR': -u.r2(v - dv), 'CATEGORIA': cat, 'SUB-CATEGORIA': sub, 'STATUS': status, 'PARCELA': '', 'OBS': obsFinal }); fechar(); render(false); toast(`Seu gasto: ${u.brl(u.r2(v - dv))} · ${u.brl(dv)} reembolsado`); return; }
+    /* esse dinheiro já veio do banco e está sem categoria: completa o lançamento do banco em vez de criar outro (nunca duas vezes) */
+    const ja = !prev && (tipo === 'entrada' || tipo === 'saida') ? c.bancoSolto(tipo === 'entrada' ? v : -v, data, val('fB')) : null;
+    if (ja) { const of = (ja.obs.match(/Open Finance · OF [0-9a-f-]{20,}|OF [0-9a-f-]{20,}/i) || [])[0], hora = (ja.obs.match(/às \d\d:\d\d/) || [])[0];
+      db.salvar('EXTRATO', { ID: ja.id, 'DESCRIÇÃO': desc, 'GRUPO': grupo, 'CATEGORIA': cat, 'SUB-CATEGORIA': sub, 'OBS': [obsFinal.replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, ''), of, hora].filter(Boolean).join(' · ') });
+      fechar(); render(false); toast(`Esse valor já veio do ${ja.banco} em ${u.dm(ja.data)}: completei ele (não duplicou)`); return; }
     db.salvar('EXTRATO', { 'DATA': data, 'BANCO': val('fB'), 'DESCRIÇÃO': desc, 'GRUPO': grupo, 'TIPO': 'conta', 'VALOR': tipo === 'entrada' ? v : -v, 'CATEGORIA': cat, 'SUB-CATEGORIA': sub, 'STATUS': status, 'PARCELA': '', 'OBS': obsFinal });
     fechar(); render(false);
     if (u.mes(data) !== ui.mes) toast(`Lançado em ${u.nomeMes(u.mes(data)).toLowerCase()}`); else toast('Lançamento salvo');
