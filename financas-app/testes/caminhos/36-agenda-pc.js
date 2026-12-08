@@ -31,7 +31,7 @@ module.exports = { etapa: 'Agenda no computador', testes: [
     }
     await ir(p, { view: 'trabalhos', jseg: 'quadro' }); await calmo(p);
     const abas = await p.$$eval('#view .seg [data-s=jseg]', xs => xs.map(x => x.textContent.trim()));
-    certo(abas.join('|') === 'Quadro|Recorrentes|Clientes|Balanço', 'abas de Trabalhos: ' + abas.join('|'));
+    certo(abas.join('|') === 'Quadro|Recorrentes|Clientes|Relatório|Balanço', 'abas de Trabalhos: ' + abas.join('|'));
     await ir(p, { view: 'trabalhos', jseg: 'calendario' }); await calmo(p);
     certo(await p.$('#view .board') && !(await p.$('#view .cal')), 'quem ainda tinha a aba Calendário guardada cai no Quadro');
     await ir(p, { view: 'trabalhos', jseg: 'clientes' }); await calmo(p);
