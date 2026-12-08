@@ -1277,3 +1277,14 @@ body{min-height:100dvh}
 .xp{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border:1px solid var(--stroke);border-radius:12px;background:var(--glass);font-size:.86rem;min-width:0}
 .xp .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xp .x{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:0;background:rgba(255,255,255,.06);color:var(--muted);cursor:pointer}
+/* v84: comprovante que já vira recebimento; freelas e gastos do trabalho */
+.xpw{display:flex;flex-direction:column;gap:6px}
+.xprec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px}
+.xprec .txt{min-height:40px;padding:8px 10px;font-size:.88rem}
+.xpdica{font-size:.76rem;margin:0 2px 4px}
+.cus{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,1fr) 34px;gap:6px;align-items:center;margin-top:6px}
+.cus .x{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:0;background:rgba(255,255,255,.06);color:var(--muted);cursor:pointer}
+.cus.pago{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--stroke);border-radius:12px;background:var(--glass)}
+.cus.pago small{display:block;color:var(--muted);font-size:.76rem}
+.cus-sobra{margin:10px 2px 0;font-size:.9rem}.cus-sobra:empty{display:none}
+@media (max-width:520px){.xprec{grid-template-columns:1fr 1fr}.xprec select{grid-column:1/-1}.cus{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px}.cus .cT{grid-column:1/-1}}

@@ -606,6 +606,25 @@ window.A = window.A || {};
   c.faltaPagar = e => { const p = c.compraDo(e); return p ? u.r2(-u.sum(c.linhasDaCompra(p).filter(l => l.status === 'Previsto' || l.data > u.hoje()))) : 0; };
 
   /* ---------- trabalhos ---------- */
+  /* lê o texto de um comprovante (Pix/TED em PDF): valor, data e o banco que recebeu (só os do João) */
+  const MESES_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  c.lerComprovante = texto => {
+    const t = String(texto || '').replace(/\s+/g, ' '), num = x => +x.replace(/\./g, '').replace(',', '.');
+    const vs = [...t.matchAll(/R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/g)], perto = vs.find(m => /valor/i.test(t.slice(Math.max(0, m.index - 40), m.index)));
+    const m = perto || vs[0], valor = m ? num(m[1]) : 0;
+    let data = '';
+    const d1 = t.match(/\b(\d{2})\/(\d{2})\/(\d{4})\b/), d2 = t.match(/\b(\d{1,2})(?: de)? (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\.?(?: de)? (\d{4})\b/i);
+    if (d1) data = `${d1[3]}-${d1[2]}-${d1[1]}`; else if (d2) data = `${d2[3]}-${String(MESES_PT.indexOf(d2[2].toLowerCase()) + 1).padStart(2, '0')}-${d2[1].padStart(2, '0')}`;
+    if (data && isNaN(new Date(data + 'T12:00:00'))) data = '';
+    const nomes = { 'Nubank': /nu ?bank|nu pagamentos/i, 'PicPay': /picpay/i, 'Mercado Pago': /mercado ?pago/i, 'Inter': /banco inter|\binter\b/i, 'Banco Pan': /banco pan|\bpan\b/i };
+    const dest = t.split(/destin|recebedor|favorecid|quem recebeu|\bpara\b/i).slice(1).join(' ');
+    const achados = Object.keys(nomes).filter(b => nomes[b].test(dest || t));
+    return { valor: valor > 0 ? valor : 0, data, banco: achados.length === 1 ? achados[0] : '' };
+  };
+  /* freelas e gastos do trabalho (lançamentos ligados a ele, valor negativo); a previsão fica "de qualquer banco" e o robô liga quando o Pix sair */
+  c.TIPOS_CUSTO = [['Freelancer', 'Equipe e freelancers'], ['Aluguel de equipamento', 'Equipamentos'], ['Transporte e viagem', 'Viagem de trabalho']];
+  c.custos = j => c.lancs().filter(l => l.valor < 0 && l.status !== 'Cancelado' && c.doTrabalho(j, l));
+  c.sobraTrabalho = j => { const t = c.num(j['VALOR TOTAL']); return t ? u.r2(t + u.sum(c.custos(j), l => l.valor)) : null; };
   c.trabalhos = () => db.linhas('TRABALHOS').filter(j => j['CLIENTE']);
   /* o que entrou do trabalho: lançamentos ligados a ele ("Trabalho J012" na anotação) ou com o nome do cliente na descrição.
      Parcela ainda prevista não conta como recebida */

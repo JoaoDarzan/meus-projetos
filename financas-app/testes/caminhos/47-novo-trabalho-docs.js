@@ -53,4 +53,50 @@ module.exports = { etapa: 'Novo trabalho com documentos', testes: [
     certo(await p.$eval('#jH', i => i.value) === '14:00' && await p.$eval('#jHf', i => i.value) === '19:30', 'a ficha não mostra o horário salvo');
     await conferirLayout(p, 'horário do trabalho');
   }],
+  ['comprovante em PDF: o app lê valor, data e banco; ao criar o trabalho já vira recebimento ligado ao comprovante (uma vez só)', async (st, abrir) => {
+    const p = await abrir({ aparelho: 'iphone-15' });
+    await p.waitForTimeout(800); await calmo(p);
+    const lido = await p.evaluate(() => [A.c.lerComprovante('Comprovante de transferência Pix 05/12/2026 às 14:02 Valor R$ 1.500,00 Origem Fulano Banco X Destino João Nu Pagamentos S.A.'), A.c.lerComprovante('Pix enviado 7 de dezembro de 2026 R$ 80,00 para PicPay'), A.c.lerComprovante('nada aqui')]);
+    certo(JSON.stringify(lido) === JSON.stringify([{ valor: 1500, data: '2026-12-05', banco: 'Nubank' }, { valor: 80, data: '2026-12-07', banco: 'PicPay' }, { valor: 0, data: '', banco: '' }]), 'leitura: ' + JSON.stringify(lido));
+    await p.evaluate(() => { A.ui.view = 'trabalhos'; A.ui.jseg = 'quadro'; A.render(false); });
+    await clica(p, '#view [data-a=novoJ]'); await calmo(p);
+    const pg2 = await p.context().newPage(); await pg2.setContent('<p style="font:20px sans-serif">Comprovante Pix<br>05/12/2026<br>Valor R$ 1.500,00<br>Destino: Joao - Nu Pagamentos</p>'); const pdf = await pg2.pdf({ width: '400px', height: '560px' }); await pg2.close();
+    await p.setInputFiles('#nArq-comprovante', { name: 'pix sinal.pdf', mimeType: 'application/pdf', buffer: pdf });
+    await p.waitForFunction(() => { const i = document.querySelector('#jAnxN [data-f=valor]'); return i && i.value; }, null, { timeout: 15000 });
+    const f = await p.evaluate(() => ['valor', 'data', 'banco'].map(k => document.querySelector(`#jAnxN [data-f=${k}]`).value));
+    certo(JSON.stringify(f) === JSON.stringify(['1.500,00', '2026-12-05', 'Nubank']) || JSON.stringify(f) === JSON.stringify(['1500,00', '2026-12-05', 'Nubank']), 'preencheu: ' + JSON.stringify(f));
+    await conferirLayout(p, 'comprovante lido no novo trabalho');
+    await p.fill('#jC', 'Cliente Pix Lido'); await p.fill('#jV', '4000'); await clica(p, '#s2 [data-a=etapaJ][data-v="Fechado"]');
+    await clica(p, '#s2 .save');
+    await p.waitForFunction(() => A.db.linhas('ANEXOS').length >= 1, null, { timeout: 15000 }); await calmo(p);
+    const J = st.linhas('trabalhos').find(r => r.cliente === 'Cliente Pix Lido');
+    const R = st.linhas('extrato').filter(r => (r.obs || '').includes('Trabalho ' + J.id));
+    certo(R.length === 1 && R[0].valor === 1500 && R[0].status === 'Pago' && R[0].banco === 'Nubank' && R[0].grupo === 'Renda' && R[0].data === '2026-12-05', 'recebimento: ' + JSON.stringify(R));
+    const X = await p.evaluate(() => A.db.linhas('ANEXOS').map(x => [x['TIPO'], x['LANÇAMENTO'], x['VALOR']]));
+    certo(X.length === 1 && X[0][0] === 'Comprovante' && X[0][1] === R[0].id && +X[0][2] === 1500, 'anexo ligado: ' + JSON.stringify(X));
+    certo(await p.evaluate(id => A.c.faltaReceber(A.db.achar('TRABALHOS', id)), J.id) === 2500, 'falta receber 2.500');
+  }],
+  ['freelas e gastos: descontam do valor do trabalho, ficam a pagar (de qualquer banco) e dá para mudar e tirar', async (st, abrir) => {
+    const p = await abrir({ aparelho: 'iphone-15' });
+    await p.waitForTimeout(800); await calmo(p);
+    await p.evaluate(() => { A.ui.view = 'trabalhos'; A.ui.jseg = 'quadro'; A.render(false); });
+    await clica(p, '#view [data-a=novoJ]'); await calmo(p);
+    await p.fill('#jC', 'Cliente Freela'); await p.fill('#jV', '3000'); await p.fill('#jD', '2026-11-20'); await clica(p, '#s2 [data-a=etapaJ][data-v="Fechado"]');
+    await clica(p, '#s2 [data-a=addCusto]'); await p.fill('#cusL .cus:nth-child(1) .cN', 'Lucas'); await p.fill('#cusL .cus:nth-child(1) .cV', '500');
+    await clica(p, '#s2 [data-a=addCusto]'); await p.selectOption('#cusL .cus:nth-child(2) .cT', 'Aluguel de equipamento'); await p.fill('#cusL .cus:nth-child(2) .cN', 'Drone'); await p.fill('#cusL .cus:nth-child(2) .cV', '200');
+    certo(/Você fica com R\$\s2\.300,00/.test(await p.textContent('#cusS')), 'conta da sobra: ' + await p.textContent('#cusS'));
+    await conferirLayout(p, 'freelas no novo trabalho');
+    await clica(p, '#s2 .save'); await calmo(p);
+    const J = st.linhas('trabalhos').find(r => r.cliente === 'Cliente Freela');
+    const G = () => st.linhas('extrato').filter(r => (r.obs || '').includes('Trabalho ' + J.id)).map(r => [r.descricao, r.valor, r.status, r.banco, r.categoria, r.subcategoria || r.sub_categoria, r.data]).sort();
+    certo(JSON.stringify(G()) === JSON.stringify([['Drone - Cliente Freela', -200, 'Previsto', 'Qualquer banco', 'Trabalho', 'Equipamentos', '2026-11-20'], ['Lucas - Cliente Freela', -500, 'Previsto', 'Qualquer banco', 'Trabalho', 'Equipe e freelancers', '2026-11-20']]), 'gastos: ' + JSON.stringify(G()));
+    certo(await p.evaluate(id => A.c.sobraTrabalho(A.db.achar('TRABALHOS', id)), J.id) === 2300, 'sobra do trabalho');
+    await clica(p, `#view [data-a=editJ][data-id="${J.id}"]`); await calmo(p);
+    certo(await p.$$eval('#cusL .cus', x => x.length) === 2, 'a ficha não mostra os 2 gastos');
+    await p.fill('#cusL .cus:nth-child(1) .cV', '600');
+    const drone = await p.$$eval('#cusL .cus', x => x.findIndex(r => r.querySelector('.cN').value === 'Drone'));
+    await clica(p, `#cusL .cus:nth-child(${drone + 1}) [data-a=tiraCusto]`);
+    await clica(p, '#s2 .save'); await calmo(p);
+    certo(G().length === 1 && G()[0][0] === 'Lucas - Cliente Freela' && G()[0][1] === -600, 'mudar e tirar: ' + JSON.stringify(G()));
+  }],
 ] };

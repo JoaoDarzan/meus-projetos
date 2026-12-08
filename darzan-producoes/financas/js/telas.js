@@ -1433,12 +1433,44 @@
         ${semAnexos() ? '' : `<label class="btn2 comp" for="rArq">${u.svg('paperclip')}<span id="rArqN">Anexar comprovante (opcional)</span></label><input type="file" id="rArq" hidden>`}
         <button type="button" class="btn2 pri" data-a="receber" data-id="${u.esc(j.ID)}" data-sub="${u.esc(SUBJ[j['TIPO DE EVENTO']] || 'Evento')}" style="width:100%;margin-top:10px">${u.svg('plus')}Registrar</button></div>`;
   }
+  /* freelas e gastos do trabalho: cada um vira um gasto previsto (de qualquer banco) ligado ao trabalho; o robô liga quando o Pix sair */
+  const nomeCusto = (l, j) => l.desc.replace(new RegExp('\\s*-\\s*' + String(j ? j['CLIENTE'] : '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), '');
+  const tipoCusto = l => ((l.obs.match(/Custo ([^·]+)/) || [])[1] || '').trim() || 'Freelancer';
+  const linhaCusto = (l, j) => l && l.status !== 'Previsto'
+    ? `<div class="cus pago"><span>${u.esc(nomeCusto(l, j))}<small>${u.esc(tipoCusto(l))} · pago${l.banco ? ' pelo ' + u.esc(l.banco) : ''}</small></span><b class="num c-out">${u.brl(-l.valor)}</b></div>`
+    : `<div class="cus" data-id="${u.esc(l ? l.id : '')}"><select class="txt cT" aria-label="Tipo">${opts(c.TIPOS_CUSTO.map(t => t[0]), l ? tipoCusto(l) : 'Freelancer')}</select><input class="txt cN" placeholder="Quem ou o quê (ex.: Lucas, drone)" aria-label="Quem ou o quê" value="${u.esc(l ? nomeCusto(l, j) : '')}"><input class="txt num cV" inputmode="decimal" placeholder="R$ 0,00" aria-label="Valor" value="${l ? String((-l.valor).toFixed(2)).replace('.', ',') : ''}"><button type="button" class="x" data-a="tiraCusto" aria-label="Tirar">${u.svg('x')}</button></div>`;
+  const custosForm = j => { const cs = j ? c.custos(j) : [];
+    return `<h4>${u.svg('user')} Freelas e gastos do trabalho</h4><p class="c-muted" style="font-size:.82rem;margin:0 2px 8px">Freela, aluguel de equipamento, transporte: sai do valor do trabalho. Fica como “a pagar” e o app liga sozinho quando o Pix sair.</p>
+      <div id="cusL">${cs.map(l => linhaCusto(l, j)).join('')}</div><button type="button" class="btn2" data-a="addCusto" style="width:100%;margin-top:8px">${u.svg('plus')}Adicionar freela ou gasto</button><p class="cus-sobra" id="cusS"></p>`; };
+  function contaSobra() { const el = $('cusS'); if (!el) return; const t = u.num(val('jV')), g = u.sum([...document.querySelectorAll('#cusL .cus')], r => r.classList.contains('pago') ? u.num(r.querySelector('b').textContent) : u.num((r.querySelector('.cV') || {}).value || '')); el.innerHTML = t && g ? `Você fica com <b class="num">${u.brl(u.r2(t - g))}</b> <span class="c-muted">(${u.brl(t)} − ${u.brl(g)} de freelas e gastos)</span>` : g ? `Freelas e gastos: <b class="num">${u.brl(g)}</b>` : ''; }
+  /* grava os freelas e gastos do formulário: muda os que estão a pagar, cria os novos e apaga os que tirou */
+  function custosOps(idJ, cliente, dataJ, tirados) {
+    const h = u.hoje(), d = dataJ && dataJ > h ? dataJ : h, ops = [];
+    document.querySelectorAll('#cusL .cus:not(.pago)').forEach(r => { const v = u.num(r.querySelector('.cV').value), tipo = r.querySelector('.cT').value, nome = r.querySelector('.cN').value.trim() || tipo, id = r.dataset.id;
+      if (!(v > 0)) { if (id) ops.push({ op: 'apagar', aba: 'EXTRATO', id }); return; }
+      const sub = (c.TIPOS_CUSTO.find(t => t[0] === tipo) || c.TIPOS_CUSTO[0])[1];
+      ops.push({ op: 'salvar', aba: 'EXTRATO', registro: Object.assign({ ID: id || db.novoId('EXTRATO'), 'DESCRIÇÃO': `${nome} - ${cliente}`, 'VALOR': -u.r2(v), 'SUB-CATEGORIA': sub, 'OBS': `Trabalho ${idJ} · Custo ${tipo}`, 'DATA': d }, id ? {} : { 'BANCO': c.QUALQUER, 'GRUPO': 'Necessidades', 'TIPO': 'conta', 'CATEGORIA': 'Trabalho', 'STATUS': 'Previsto', 'PARCELA': '' }) }); });
+    tirados.forEach(id => ops.push({ op: 'apagar', aba: 'EXTRATO', id }));
+    return ops;
+  }
   /* Novo trabalho: os documentos escolhidos ficam esperando e vão junto quando criar o trabalho */
   let pendNovo = [];
   const anexosNovo = () => `<h4>${u.svg('paperclip')} Documentos${pendNovo.length ? ` · ${pendNovo.length}` : ''}</h4>` + GRUPOS_ANX.map(([k, nome, , tipo, ic, dica]) => { const g = pendNovo.map((x, i) => [x, i]).filter(([x]) => x.k === k);
     return `<div class="xgrupo" data-g="${k}"><div class="xgh"><b>${u.svg(ic)}${nome}${g.length ? ` · ${g.length}` : ''}</b><label class="chip mini" for="nArq-${k}">${u.svg('plus')}Anexar</label><input type="file" id="nArq-${k}" data-k="${k}" data-tipo="${u.esc(tipo)}" accept="image/*,application/pdf" hidden></div>
-      ${g.length ? `<div class="xpend">${g.map(([x, i]) => `<span class="xp">${u.svg(/pdf/i.test(x.arq.type || x.arq.name) ? 'file-text' : 'image')}<span class="t">${u.esc(x.arq.name)}</span><button type="button" class="x" data-a="tiraPend" data-v="${i}" aria-label="Tirar ${u.esc(x.arq.name)}">${u.svg('x')}</button></span>`).join('')}</div>` : `<p class="c-muted xvazio">${dica}</p>`}</div>`; }).join('') + '<p class="c-muted" style="font-size:.82rem;margin:8px 2px 0">Os arquivos vão junto quando você tocar em “Criar trabalho”.</p>';
-  function ligarPend() { document.querySelectorAll('#jAnxN input[type=file]').forEach(a => { a.onchange = ev => { [...ev.target.files].forEach(arq => pendNovo.push({ arq, k: a.dataset.k, tipo: a.dataset.tipo })); ev.target.value = ''; refazPend(); }; }); }
+      ${g.length ? `<div class="xpend">${g.map(([x, i]) => `<div class="xpw"><span class="xp">${u.svg(/pdf/i.test(x.arq.type || x.arq.name) ? 'file-text' : 'image')}<span class="t">${u.esc(x.arq.name)}</span><button type="button" class="x" data-a="tiraPend" data-v="${i}" aria-label="Tirar ${u.esc(x.arq.name)}">${u.svg('x')}</button></span>${k === 'comprovante' ? `<div class="xprec"${x.lendo ? ' aria-busy="true"' : ''}><input class="txt num" data-i="${i}" data-f="valor" inputmode="decimal" placeholder="${x.lendo ? 'lendo…' : 'R$ recebido'}" aria-label="Valor recebido" value="${x.valor ? String(x.valor.toFixed(2)).replace('.', ',') : ''}"><input class="txt" type="date" data-i="${i}" data-f="data" aria-label="Dia que recebeu" value="${u.esc(x.data || '')}"><select class="txt" data-i="${i}" data-f="banco" aria-label="Banco que recebeu">${opts(c.BANCOS, x.banco || 'PicPay')}</select></div><small class="c-muted xpdica">${x.lido ? 'Li o valor e a data do comprovante. ' : ''}Com valor, vira recebimento do trabalho (não precisa registrar de novo).</small>` : ''}</div>`).join('')}</div>` : `<p class="c-muted xvazio">${dica}</p>`}</div>`; }).join('') + '<p class="c-muted" style="font-size:.82rem;margin:8px 2px 0">Os arquivos vão junto quando você tocar em “Criar trabalho”.</p>';
+  function ligarPend() {
+    document.querySelectorAll('#jAnxN input[type=file]').forEach(a => { a.onchange = ev => { [...ev.target.files].forEach(arq => { const x = { arq, k: a.dataset.k, tipo: a.dataset.tipo, valor: 0, data: u.hoje(), banco: '' }; pendNovo.push(x);
+      if (x.k === 'comprovante') { x.lendo = true; dadosDoArquivo(arq).then(d => { x.lendo = false; if (d.valor) { x.valor = d.valor; x.lido = true; } if (d.data) x.data = d.data; if (d.banco) x.banco = d.banco; refazPend(); }); } }); ev.target.value = ''; refazPend(); }; });
+    const el = $('jAnxN'); if (el) el.oninput = el.onchange = ev => { const t = ev.target, x = pendNovo[+t.dataset.i]; if (!x || !t.dataset.f) return; x[t.dataset.f] = t.dataset.f === 'valor' ? u.num(t.value) : t.value; };
+  }
+  /* lê valor, data e banco de um comprovante em PDF (o texto do próprio arquivo, sem mandar para ninguém); foto: fica para digitar */
+  async function dadosDoArquivo(arq) {
+    try { const { dado, tipo } = await lerArquivo(arq); if (!/pdf/.test(tipo)) return {};
+      const doc = await (await carregarPdfjs()).getDocument({ data: bytesDe(dado), isEvalSupported: false }).promise; let txt = '';
+      for (let n = 1; n <= Math.min(doc.numPages, 2); n++) txt += ' ' + (await (await doc.getPage(n)).getTextContent()).items.map(i => i.str).join(' ');
+      return c.lerComprovante(txt);
+    } catch (e) { return {}; }
+  }
   function refazPend() { const el = $('jAnxN'); if (el) { el.innerHTML = anexosNovo(); ligarPend(); } }
   function formJob(j, novo) {
     if (!j) pendNovo = [];
@@ -1456,6 +1488,7 @@
       <div class="grid2">${campo('Data do evento', `<input class="txt" id="jD" type="date" data-dig value="${u.esc(j ? String(j['DATA DO EVENTO'] || '') : (novo && novo['DATA DO EVENTO']) || '')}">`)}${campo('Entrega', `<input class="txt" id="jEn" type="date" data-dig value="${u.esc(j ? String(j['ENTREGA'] || '') : '')}">`)}</div>
       ${c.semCrm() ? '' : `<div class="grid2">${campo('Começa', `<input class="txt" id="jH" type="time" value="${u.esc(c.HORA_OK(c.crm(j).hora) ? c.crm(j).hora : '')}">`)}${campo('Termina', `<input class="txt" id="jHf" type="time" value="${u.esc(c.HORA_OK(c.crm(j).fim) ? c.crm(j).fim : '')}">`)}</div>`}
       <div class="grid2">${campo('Valor total', `<input class="txt num" id="jV" inputmode="decimal" value="${u.esc(j && j['VALOR TOTAL'] !== '' ? String(c.num(j['VALOR TOTAL']).toFixed(2)).replace('.', ',') : '')}" placeholder="R$ 0,00">`)}${campo('Local', `<input class="txt" id="jL" value="${u.esc(j ? j['LOCAL'] || '' : '')}">`)}</div>
+      <div class="jsec" id="jCus">${custosForm(j)}</div>
       <div class="grid2">${campo('Paga por mês', `<input class="txt num" id="jPm" inputmode="decimal" value="${u.esc(j && c.num(j['PARCELA MENSAL']) ? String(c.num(j['PARCELA MENSAL']).toFixed(2)).replace('.', ',') : '')}" placeholder="se paga parcelado">`)}${campo('Todo dia', `<input class="txt num" id="jPd" inputmode="numeric" value="${u.esc(j && j['DIA DA PARCELA'] ? parseInt(j['DIA DA PARCELA'], 10) : '')}" placeholder="ex.: 26">`)}</div>
       ${campo('O que foi fechado', `<input class="txt" id="jF" value="${u.esc(j ? j['O QUE FOI FECHADO'] || '' : '')}" placeholder="Ex.: Teaser + filme completo + 10 reels">`)}
       ${campo('Briefing / orçamento', `<textarea class="txt" id="jBr" rows="5" placeholder="Horário, equipe, o que está incluso, adicionais…">${u.esc(j ? j['BRIEFING'] || '' : '')}</textarea>`)}
@@ -1469,11 +1502,16 @@
         const pm = u.num(val('jPm')), pd = parseInt(val('jPd'), 10), og = $('oOg') ? val('oOg') : null;
         const idJ = j ? j.ID : db.novoId('TRABALHOS'), fila = j ? [] : pendNovo.splice(0);
         db.salvar('TRABALHOS', Object.assign({ ID: idJ }, { 'CLIENTE': nome, 'TIPO DE EVENTO': val('jT'), 'ETAPA': val('jE') || 'Orçamento', 'DATA DO EVENTO': val('jD'), 'ENTREGA': val('jEn'), 'VALOR TOTAL': val('jV') ? u.r2(u.num(val('jV'))) : '', 'LOCAL': val('jL'), ...(() => { if (c.semCrm()) return {}; const k0 = c.crm(j), h = c.HORA_OK(val('jH')) ? val('jH') : '', hf = h && c.HORA_OK(val('jHf')) ? val('jHf') : ''; if (og === null && (k0.hora || '') === h && (k0.fim || '') === hf) return {}; return { 'CRM': JSON.stringify(Object.assign(k0, og !== null ? { origem: og } : {}, { hora: h, fim: hf })) }; })(), 'O QUE FOI FECHADO': val('jF'), 'BRIEFING': val('jBr'), 'PARCELA MENSAL': pm > 0 ? u.r2(pm) : '', 'DIA DA PARCELA': pd >= 1 && pd <= 31 ? pd : '', 'TELEFONE': val('jW'), 'CONTRATO': val('jK'), 'OBS': val('jO') }));
+        const cops = custosOps(idJ, nome, val('jD'), ($('cusL').dataset.tirados || '').split(',').filter(Boolean)); if (cops.length) db.lote(cops);
         db.garantirFixas(); fechar(); render(false); toast(j ? 'Trabalho atualizado' : 'Trabalho criado');
         /* tinha documentos esperando: abre a ficha do trabalho novo e guarda um por um (dá para ver chegando) */
-        if (fila.length) { formJob(db.achar('TRABALHOS', idJ)); (async () => { for (const x of fila) await anexar(idJ, x.arq, { 'TIPO': x.tipo }); })(); }
+        if (fila.length) { const jn = db.achar('TRABALHOS', idJ), sub = SUBJ[jn['TIPO DE EVENTO']] || 'Evento';
+          const recs = fila.map(x => x.k === 'comprovante' && x.valor > 0 ? gravarRecebido(jn, u.r2(x.valor), x.data || u.hoje(), x.banco || 'PicPay', 'pagamento', sub) : null);
+          if (recs.some(Boolean)) toast(`Trabalho criado com ${u.brl(u.sum(fila.filter((x, i) => recs[i]), x => x.valor))} recebido`);
+          formJob(db.achar('TRABALHOS', idJ)); (async () => { for (const [i, x] of fila.entries()) await anexar(idJ, x.arq, Object.assign({ 'TIPO': x.tipo }, recs[i] ? { 'NOME': `Comprovante ${u.dm(x.data || u.hoje())}`, 'VALOR': u.r2(x.valor), 'DATA': x.data || u.hoje(), 'LANÇAMENTO': recs[i] } : {})); })(); }
       }, true);
     if (ed) ligarArquivosJob(j); else ligarPend();
+    contaSobra(); $('s2').oninput = ev => { if (ev.target.id === 'jV' || ev.target.closest('#cusL')) contaSobra(); };
   }
   /* muda a etapa (pelo arrastar do quadro ou pelos botões da ficha), com "Desfazer" */
   const semParcelas = j => c.parcelasPrevistas(j).map(l => ({ op: 'apagar', aba: 'EXTRATO', id: l.id }));
@@ -1501,7 +1539,8 @@
   }
   function ligarArquivosJob(j) {
     GRUPOS_ANX.forEach(([k, , , tipo]) => { const a = $('aArq-' + k); if (a) a.onchange = async ev => { const arq = ev.target.files[0]; ev.target.value = ''; if (!arq) return; const id = await anexar(j.ID, arq, { 'TIPO': tipo }); if (id) verAnexo(id, true); }; });
-    const r = $('rArq'); if (r) r.onchange = ev => { const arq = ev.target.files[0]; $('rArqN').textContent = arq ? arq.name : 'Anexar comprovante (opcional)'; };
+    const r = $('rArq'); if (r) r.onchange = async ev => { const arq = ev.target.files[0]; $('rArqN').textContent = arq ? arq.name : 'Anexar comprovante (opcional)'; if (!arq) return;
+      const d = await dadosDoArquivo(arq); if (d.valor && !u.num(val('rV'))) $('rV').value = String(d.valor.toFixed(2)).replace('.', ','); if (d.data && $('rDt')) $('rDt').value = d.data; if (d.banco && $('rB')) $('rB').value = d.banco; if (d.valor) toast('Li o valor do comprovante: confira e toque em Registrar'); };
   }
   function mexerVideos(id, f) {
     const j = db.achar('TRABALHOS', id), vs = c.entregas(j);
@@ -1541,8 +1580,16 @@
   async function receber(id, sub) {
     const j = db.achar('TRABALHOS', id), v = u.num(val('rV')), arq = $('rArq') && $('rArq').files[0];
     if (!(v > 0)) { toast('Digite o valor recebido'); return; }
-    const data = val('rDt') || u.hoje(), desc = val('rD').trim() || 'pagamento', prev = c.parcelasPrevistas(j).sort((a, b) => a.data < b.data ? -1 : 1), ops = [];
-    const pago = { 'DATA': data, 'BANCO': val('rB'), 'DESCRIÇÃO': `${j['CLIENTE']} - ${desc}`, 'GRUPO': 'Renda', 'TIPO': 'conta', 'VALOR': u.r2(v), 'CATEGORIA': 'Darzan Produções', 'SUB-CATEGORIA': sub, 'STATUS': 'Pago', 'PARCELA': '' };
+    const data = val('rDt') || u.hoje(), desc = val('rD').trim() || 'pagamento';
+    const lid = gravarRecebido(j, v, data, val('rB'), desc, sub);
+    confete(innerWidth / 2, 200); toast(`Recebido ${u.brl(v)} de ${j['CLIENTE']}`);
+    if (arq) await anexar(id, arq, { 'TIPO': 'Comprovante', 'NOME': `Comprovante ${desc} ${u.dm(data)}`, 'VALOR': u.r2(v), 'DATA': data, 'LANÇAMENTO': lid });
+    formJob(db.achar('TRABALHOS', id)); render(false);
+  }
+  /* grava o recebimento: a parcela prevista mais antiga vira ele (o que passar abate das próximas); devolve o id do lançamento */
+  function gravarRecebido(j, v, data, banco, desc, sub) {
+    const prev = c.parcelasPrevistas(j).sort((a, b) => a.data < b.data ? -1 : 1), ops = [];
+    const pago = { 'DATA': data, 'BANCO': banco, 'DESCRIÇÃO': `${j['CLIENTE']} - ${desc}`, 'GRUPO': 'Renda', 'TIPO': 'conta', 'VALOR': u.r2(v), 'CATEGORIA': 'Darzan Produções', 'SUB-CATEGORIA': sub, 'STATUS': 'Pago', 'PARCELA': '' };
     let lid;
     if (prev.length && v >= prev[0].valor - 0.005) {
       /* pagou a parcela (ou mais): a parcela prevista mais antiga vira este recebimento; o que passar, abate das próximas */
@@ -1555,9 +1602,7 @@
       if (prev.length) ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: prev[0].id, 'VALOR': u.r2(prev[0].valor - v) } });
     }
     db.lote(ops);
-    confete(innerWidth / 2, 200); toast(`Recebido ${u.brl(v)} de ${j['CLIENTE']}`);
-    if (arq) await anexar(id, arq, { 'TIPO': 'Comprovante', 'NOME': `Comprovante ${desc} ${u.dm(data)}`, 'VALOR': u.r2(v), 'DATA': data, 'LANÇAMENTO': lid });
-    formJob(db.achar('TRABALHOS', id)); render(false);
+    return lid;
   }
   /* ficha do anexo: vê, abre em tela cheia, compartilha/salva e ajusta nome, tipo, valor e de qual recebimento é */
   const dadoDe = async id => arquivos[id] || (arquivos[id] = await N.arquivo(id));
@@ -1865,6 +1910,8 @@
     editE: b => formEquip(db.achar('EQUIPAMENTOS', b.dataset.id)),
     apagarE: b => apagarEquip(b.dataset.id, b),
     novoJ: b => formJob(null, b && b.dataset.v ? { 'DATA DO EVENTO': b.dataset.v, 'ETAPA': 'Fechado' } : undefined),
+    addCusto: () => { $('cusL').insertAdjacentHTML('beforeend', linhaCusto(null)); const r = $('cusL').lastElementChild; r.querySelector('.cN').focus(); contaSobra(); },
+    tiraCusto: b => { const r = b.closest('.cus'), L = $('cusL'); if (r.dataset.id) L.dataset.tirados = [L.dataset.tirados, r.dataset.id].filter(Boolean).join(','); r.remove(); contaSobra(); },
     tiraPend: b => { pendNovo.splice(+b.dataset.v, 1); refazPend(); },
     novoLead: () => formLead(),
     enviouOrc: b => { moverJob(b.dataset.id, 'Orçamento'); fechar(); render(false); },
