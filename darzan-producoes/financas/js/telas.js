@@ -1526,13 +1526,43 @@
     const el = $('jAnxN'); if (el) el.oninput = el.onchange = ev => { const t = ev.target, x = pendNovo[+t.dataset.i]; if (!x || !t.dataset.f) return; x[t.dataset.f] = t.dataset.f === 'valor' ? u.num(t.value) : t.value; };
   }
   /* lê valor, data e banco de um comprovante em PDF (o texto do próprio arquivo, sem mandar para ninguém); foto: fica para digitar */
+  /* lê o comprovante no próprio aparelho (nada sai do celular): PDF pelo texto do arquivo; print/foto pelo leitor de texto (Tesseract, vendor/tesseract).
+     Enquanto lê, aparece o "Lendo o comprovante" na tela; se passar de 60 s, desiste e deixa para digitar */
   async function dadosDoArquivo(arq) {
-    try { const { dado, tipo } = await lerArquivo(arq); if (!/pdf/.test(tipo)) return {};
-      const doc = await (await carregarPdfjs()).getDocument({ data: bytesDe(dado), isEvalSupported: false }).promise; let txt = '';
-      for (let n = 1; n <= Math.min(doc.numPages, 2); n++) txt += ' ' + (await (await doc.getPage(n)).getTextContent()).items.map(i => i.str).join(' ');
-      return c.lerComprovante(txt);
-    } catch (e) { return {}; }
+    aguarde('Lendo o comprovante…', 'Procurando o valor, a data e o banco');
+    try {
+      const ler = (async () => { const { dado, tipo } = await lerArquivo(arq);
+        if (/pdf/.test(tipo)) { const doc = await (await carregarPdfjs()).getDocument({ data: bytesDe(dado), isEvalSupported: false }).promise; let txt = '';
+          for (let n = 1; n <= Math.min(doc.numPages, 2); n++) txt += ' ' + (await (await doc.getPage(n)).getTextContent()).items.map(i => i.str).join(' ');
+          return c.lerComprovante(txt); }
+        if (/^image\//.test(tipo)) return c.lerComprovante(await lerImagem(dado));
+        return {}; })();
+      const d = await Promise.race([ler, new Promise(ok => setTimeout(() => ok({ tempo: true }), 60000))]);
+      aguarde(false);
+      if (d.tempo || !d.valor) toast(d.tempo ? 'Demorou para ler o comprovante: digite o valor' : 'Não achei o valor no comprovante: digite ali embaixo');
+      else toast(`Li ${u.brl(d.valor)}${d.data ? ' de ' + u.dm(d.data) : ''}: confira antes de salvar`);
+      return d.tempo ? {} : d;
+    } catch (e) { aguarde(false); toast('Não consegui ler o comprovante: digite o valor'); return {}; }
   }
+  /* aviso de "aguarde" por cima da tela (não trava: some sozinho quando termina) */
+  function aguarde(titulo, sub) {
+    let el = $('aguarde');
+    if (titulo === false) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'aguarde'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+    el.innerHTML = `<div class="ag-box"><span class="ag-roda" aria-hidden="true"></span><b>${u.esc(titulo)}</b><small id="aguardeSub">${u.esc(sub || '')}</small></div>`; el.hidden = false;
+  }
+  const aguardeSub = t => { const el = $('aguardeSub'); if (el) el.textContent = t; };
+  /* leitor de texto de imagem: baixa uma vez (~5 MB, fica guardado) e reaproveita */
+  const TESS = 'vendor/tesseract/', abs = p => new URL(p, location.href).href;
+  let tess = null;
+  const carregarTess = () => tess || (tess = new Promise((ok, erro) => {
+    const sc = document.createElement('script'); sc.src = TESS + 'tesseract.min.js';
+    sc.onload = () => window.Tesseract.createWorker('por', 1, { workerPath: abs(TESS + 'worker.min.js'), corePath: abs(TESS + 'tesseract-core-lstm.wasm.js'), langPath: abs(TESS.replace(/\/$/, '')), workerBlobURL: false, gzip: false,
+      logger: m => { if (m.status === 'recognizing text') aguardeSub(`Procurando o valor, a data e o banco… ${Math.round((m.progress || 0) * 100)}%`); else if (/load|initiali/i.test(m.status || '')) aguardeSub('Preparando o leitor (só demora na primeira vez)…'); } }).then(ok, e => { tess = null; erro(e); });
+    sc.onerror = () => { tess = null; erro(new Error('leitor de imagem não carregou')); };
+    document.head.appendChild(sc);
+  }));
+  async function lerImagem(dado) { const w = await carregarTess(); const r = await w.recognize(dado); return (r && r.data && r.data.text) || ''; }
   function refazPend() { const el = $('jAnxN'); if (el) { el.innerHTML = anexosNovo(); ligarPend(); } }
   function formJob(j, novo) {
     if (!j) pendNovo = [];
@@ -1602,7 +1632,7 @@
   function ligarArquivosJob(j) {
     GRUPOS_ANX.forEach(([k, , , tipo]) => { const a = $('aArq-' + k); if (a) a.onchange = async ev => { const arq = ev.target.files[0]; ev.target.value = ''; if (!arq) return; const id = await anexar(j.ID, arq, { 'TIPO': tipo }); if (id) verAnexo(id, true); }; });
     const r = $('rArq'); if (r) r.onchange = async ev => { const arq = ev.target.files[0]; $('rArqN').textContent = arq ? arq.name : 'Anexar comprovante (opcional)'; if (!arq) return;
-      const d = await dadosDoArquivo(arq); if (d.valor && !u.num(val('rV'))) $('rV').value = String(d.valor.toFixed(2)).replace('.', ','); if (d.data && $('rDt')) $('rDt').value = d.data; if (d.banco && $('rB')) $('rB').value = d.banco; if (d.valor) toast('Li o valor do comprovante: confira e toque em Registrar'); };
+      const d = await dadosDoArquivo(arq); if (d.valor && !u.num(val('rV'))) $('rV').value = String(d.valor.toFixed(2)).replace('.', ','); if (d.data && $('rDt')) $('rDt').value = d.data; if (d.banco && $('rB')) $('rB').value = d.banco; };
   }
   function mexerVideos(id, f) {
     const j = db.achar('TRABALHOS', id), vs = c.entregas(j);

@@ -99,4 +99,19 @@ module.exports = { etapa: 'Novo trabalho com documentos', testes: [
     await clica(p, '#s2 .save'); await calmo(p);
     certo(G().length === 1 && G()[0][0] === 'Lucas - Cliente Freela' && G()[0][1] === -600, 'mudar e tirar: ' + JSON.stringify(G()));
   }],
+  ['print (imagem) do comprovante: aparece "Lendo o comprovante…" e o app preenche valor, data e banco sozinho', async (st, abrir) => {
+    const p = await abrir({ aparelho: 'iphone-15' });
+    await p.waitForTimeout(800); await calmo(p);
+    const pg2 = await p.context().newPage(); await pg2.setViewportSize({ width: 600, height: 420 });
+    await pg2.setContent('<div style="font:28px Arial;padding:30px;background:#fff;color:#000;line-height:1.6">Comprovante de transferência<br>Valor R$ 250,00<br>Data 05/12/2026<br>Destino Nu Pagamentos</div>');
+    const png = await pg2.screenshot(); await pg2.close();
+    await p.evaluate(() => { A.ui.view = 'trabalhos'; A.ui.jseg = 'quadro'; A.render(false); });
+    await clica(p, '#view [data-a=novoJ]'); await calmo(p);
+    await p.setInputFiles('#nArq-comprovante', { name: 'print pix.png', mimeType: 'image/png', buffer: png });
+    await p.waitForSelector('#aguarde:not([hidden])', { timeout: 5000 });
+    certo(/Lendo o comprovante/.test(await p.textContent('#aguarde')), 'sem o aviso de aguarde');
+    await p.waitForSelector('#aguarde[hidden]', { state: 'attached', timeout: 60000 });
+    const f = await p.evaluate(() => ['valor', 'data', 'banco'].map(k => document.querySelector(`#jAnxN [data-f=${k}]`).value));
+    certo(/^250,00$/.test(f[0]) && f[1] === '2026-12-05' && f[2] === 'Nubank', 'leu do print: ' + JSON.stringify(f));
+  }],
 ] };

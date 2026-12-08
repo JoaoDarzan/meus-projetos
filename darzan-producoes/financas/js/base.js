@@ -625,8 +625,8 @@ window.A = window.A || {};
   /* lê o texto de um comprovante (Pix/TED em PDF): valor, data e o banco que recebeu (só os do João) */
   const MESES_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   c.lerComprovante = texto => {
-    const t = String(texto || '').replace(/\s+/g, ' '), num = x => +x.replace(/\./g, '').replace(',', '.');
-    const vs = [...t.matchAll(/R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/g)], perto = vs.find(m => /valor/i.test(t.slice(Math.max(0, m.index - 40), m.index)));
+    const t = String(texto || '').replace(/\s+/g, ' '), num = x => +x.replace(/[.\s]/g, '').replace(',', '.');
+    const vs = [...t.matchAll(/R\s?[$S5]\s*(\d{1,3}(?:[.\s]\d{3})*,\d{2})/g)], perto = vs.find(m => /valor/i.test(t.slice(Math.max(0, m.index - 40), m.index)));
     const m = perto || vs[0], valor = m ? num(m[1]) : 0;
     let data = '';
     const d1 = t.match(/\b(\d{2})\/(\d{2})\/(\d{4})\b/), d2 = t.match(/\b(\d{1,2})(?: de)? (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\.?(?: de)? (\d{4})\b/i);
