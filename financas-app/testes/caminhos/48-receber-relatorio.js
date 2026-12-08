@@ -60,4 +60,13 @@ module.exports = { etapa: 'A receber e relatório', testes: [
     await p.evaluate(() => { A.ui.jseg = 'relatorio'; A.render(false); }); await calmo(p);
     certo(/Lucro\s*R\$\s550/.test(await p.textContent('#view .kpis')), 'Relatório sem o lucro: ' + await p.textContent('#view .kpis'));
   }],
+  ['Agenda: o dia de um trabalho da Darzan mostra quanto vale e a lista do dia também', async (st, abrir) => {
+    st.tabelas.trabalhos = [JOB('JAG', 'Cliente Agenda', 'Fechado', { valor_total: 900, data_do_evento: m0 + '-15' })];
+    const p = await abrir({ aparelho: 'iphone-15' });
+    await p.waitForTimeout(800); await calmo(p);
+    await p.evaluate(m => { A.ui.mes = m; A.ui.view = 'tarefas'; A.ui.agseg = 'fazer'; A.render(false); }, m0); await calmo(p);
+    certo((await p.textContent(`#view .cd[data-v="${m0}-15"] .vd`)).trim() === '900', 'o dia não mostra o valor');
+    await clica(p, `#view .cd[data-v="${m0}-15"]`); await calmo(p);
+    certo(/R\$\s900,00/.test(await p.textContent('#s2')), 'a lista do dia sem o valor do trabalho');
+  }],
 ] };
