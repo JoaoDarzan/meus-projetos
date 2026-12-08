@@ -453,7 +453,9 @@
     const tot = () => { const pv = (c.lancs().find(x => x.id === val('lpP')) || {}).valor || 0, s = u.r2(u.sum([...document.querySelectorAll('#s2 .lpd')].filter(x => x.querySelector('input[type=checkbox]').checked), x => u.num(x.querySelector('input[data-v]').value)));
       const t = $('lpTot'); if (t) { t.textContent = `Dias marcados: ${u.brl(s)} de ${u.brl(pv)}${Math.abs(s - pv) > 0.009 ? ' (não bate com o pagamento)' : ' ✓'}`; t.classList.toggle('c-warn', Math.abs(s - pv) > 0.009); } };
     const s2 = $('s2'); s2.oninput = tot; s2.onchange = e => { if (e.target.id === 'lpP') ligarPagamento(e.target.value); else tot(); };
-    if (pag && l && !c.diasDoPagamento(pag).length && document.querySelector('#s2 .lpd input[type=checkbox]:checked')) dividirMarcados(); else tot();
+    /* só divide igual sozinho se os dias marcados ainda não têm valor (ex.: sábado 150 e domingo 200 ficam como estão, e o total confere com o Pix) */
+    const marcados = [...document.querySelectorAll('#s2 .lpd')].filter(x => x.querySelector('input[type=checkbox]').checked);
+    if (pag && l && !c.diasDoPagamento(pag).length && marcados.length && marcados.every(x => !u.num(x.querySelector('input[data-v]').value))) dividirMarcados(); else tot();
   }
   function dividirMarcados() {
     const pv = (c.lancs().find(x => x.id === val('lpP')) || {}).valor || 0, marc = [...document.querySelectorAll('#s2 .lpd')].filter(x => x.querySelector('input[type=checkbox]').checked), p = dividir(pv, marc.length);

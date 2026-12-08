@@ -49,4 +49,18 @@ module.exports = { etapa: 'Trabalho de vários dias e pagamento', testes: [
     certo((await pos())[1] === y1, 'a barra mudou de lugar ao rolar');
     await conferirLayout(p, 'revisar barra presa');
   }],
+  ['um Pix para 2 dias de valores diferentes (sábado 150, domingo 200): ligar mantém cada valor e confere a soma com o Pix', async (st, abrir) => {
+    const sab = addDias(HOJE, -3), dom = addDias(HOJE, -2);
+    st.tabelas.extrato.push(pix('LPIX350', dom, 350, { categoria: 'JPL SOM', subcategoria: 'Diária de som', obs: '' }));
+    st.tabelas.dias.push({ id: 'WS1', user_id: 'u-joao', data: sab, empresa: 'JPL SOM', descricao: 'Casamento', valor: 150, pagamento: null, obs: null },
+      { id: 'WS2', user_id: 'u-joao', data: dom, empresa: 'JPL SOM', descricao: 'Corrida', valor: 200, pagamento: null, obs: null });
+    const p = await abrir({ aparelho: 'iphone-15' });
+    await ir(p, 'tarefas', { agseg: 'fazer', mes: dom.slice(0, 7) }); await calmo(p);
+    await clica(p, '#view [data-a=tarefa][data-id="w:JPL SOM"]'); await calmo(p); /* marcar "Receber JPL SOM" abre o ligar pagamento já com o Pix e os dias */
+    certo(await p.$eval('#lpP', s => s.value) === 'LPIX350' && await p.isChecked('#lp-WS1') && await p.isChecked('#lp-WS2'), 'não veio com o Pix e os 2 dias marcados');
+    certo(/R\$\s350,00 de R\$\s350,00 ✓/.test(await p.textContent('#lpTot')), 'a soma não conferiu: ' + await p.textContent('#lpTot'));
+    await clica(p, '#s2 .save'); await calmo(p);
+    const ds = st.linhas('dias').filter(d => ['WS1', 'WS2'].includes(d.id)).map(d => [d.id, d.valor, d.pagamento]).sort();
+    certo(JSON.stringify(ds) === JSON.stringify([['WS1', 150, 'LPIX350'], ['WS2', 200, 'LPIX350']]), 'cada dia com o seu valor: ' + JSON.stringify(ds));
+  }],
 ] };
