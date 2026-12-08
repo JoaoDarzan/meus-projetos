@@ -1046,8 +1046,17 @@
   const campo = (rot, html) => `<div class="campo"><label class="fl">${rot}</label>${html}</div>`;
 
   /* anotação sem as marcas técnicas (compra parcelada, caixinha, robô dos bancos, "conferir"): elas são guardadas à parte ao salvar */
-  const obsLivre = o => String(o || '').replace(/Compra P[\w-]+\s*·?\s*/, '').replace(/^Para [^·]+/, '').replace(/\bPote M[\w-]+/g, '').replace(/\bOpen Finance\b/g, '').replace(/\bOF [0-9a-f-]{20,}/ig, '').replace(/\bconferir\b/ig, '').split('·').map(x => x.trim()).filter(Boolean).join(' · ');
+  const obsLivre = o => String(o || '').replace(/Trabalho J[\w-]* · Custo [^·]+/g, '').replace(/Compra P[\w-]+\s*·?\s*/, '').replace(/^Para [^·]+/, '').replace(/\bPote M[\w-]+/g, '').replace(/\bOpen Finance\b/g, '').replace(/\bOF [0-9a-f-]{20,}/ig, '').replace(/\bconferir\b/ig, '').split('·').map(x => x.trim()).filter(Boolean).join(' · ');
   /* ---------- lançamento ---------- */
+  /* gasto de um trabalho (freela, aluguel de equipamento, transporte): escolher o trabalho liga o gasto a ele (entra no lucro e no "Você fica com")
+     e já sugere o trabalho que tinha esse gasto previsto com o mesmo valor */
+  function campoTrabalhoGasto(l) {
+    const atual = (l && l.obs.match(/Trabalho (J[\w-]*) · Custo ([^·]+)/)) || [], v = l ? Math.abs(l.valor) : 0;
+    const plano = !atual[1] && l ? c.lancs().find(x => x.status === 'Previsto' && x.id !== l.id && /· Custo /.test(x.obs) && Math.abs(-x.valor - v) < 0.011) : null;
+    const j0 = atual[1] || (plano ? (plano.obs.match(/Trabalho (J[\w-]*)/) || [])[1] : ''), t0 = (atual[2] || (plano ? (plano.obs.match(/Custo ([^·]+)/) || [])[1] : '') || '').trim() || ((c.TIPOS_CUSTO.find(t => l && t[1] === l.sub) || c.TIPOS_CUSTO[0])[0]);
+    const h = u.hoje(), js = c.trabalhos().filter(j => j['ETAPA'] !== 'Perdido' && !c.naoFechado(j)).sort((a, b) => String(b['DATA DO EVENTO'] || '9') < String(a['DATA DO EVENTO'] || '9') ? -1 : 1).slice(0, 60);
+    return campo('É gasto de um trabalho? (freela, aluguel, transporte)', `<div class="grid2"><select class="txt" id="fJ" aria-label="De qual trabalho"><option value="">Não</option>${js.map(j => `<option value="${u.esc(j.ID)}" ${j.ID === j0 ? 'selected' : ''}>${u.esc(j['CLIENTE'])}${j['DATA DO EVENTO'] ? ' · ' + u.dm(String(j['DATA DO EVENTO'])) : ''}</option>`).join('')}</select><select class="txt" id="fJT" aria-label="Tipo de gasto">${opts(c.TIPOS_CUSTO.map(t => t[0]), t0)}</select></div>${plano && !atual[1] ? `<small class="c-muted" style="display:block;margin:6px 2px 0">Achei um gasto previsto de ${u.brl(v)} nesse trabalho: ao salvar, este Pix fica no lugar dele.</small>` : ''}`);
+  }
   function formLanc(tipo, l) {
     const ed = !!l, hoje = u.hoje();
     tipo = l ? (l.grupo === 'Renda' || (l.grupo === 'Reembolso' && l.valor > 0) ? 'entrada' : l.grupo === 'Guardado' ? 'guardar' : l.grupo === 'Transferência' ? 'transf' : 'saida') : tipo;
@@ -1070,6 +1079,7 @@
       ${tipo === 'guardar' ? campo('Para onde foi', `<select class="txt" id="fX">${opts(c.caixinhas().map(x => [x['CONTA'], `${x['CONTA']} (${x['BANCO']})`]).concat([['', 'Outro lugar']]), l ? ((l.obs.match(/(?:^|· )Para ([^·]+?)\s*(?:·|$)/) || [])[1] || '') : '')}</select>`) + (c.metas().length ? campo('Para qual pote (meta)', `<select class="txt" id="fPt">${opts([['', 'Nenhum, só guardar']].concat(c.metas().map(g => [g.ID, g['META']])), l ? ((l.obs.match(/(?:^|· )Pote (M[\w-]+)/) || [])[1] || '') : '')}</select>`) : '') : ''}
       ${tipo === 'saida' || tipo === 'entrada' ? `<div class="grid2">${campo(tipo === 'entrada' ? 'De onde veio' : 'Categoria', `<select class="txt" id="fC">${cat0 ? '' : '<option value="" selected>Escolha a categoria</option>'}${opts(cats, cat0)}</select>`)}${campo('Sub-categoria', `<select class="txt" id="fS">${opts(c.subsDe(cat0), sub0)}</select>`)}</div>` : ''}
       ${tipo === 'saida' ? campo('Grupo', `<div class="rchips"><input type="radio" name="fG" id="fG1" value="Necessidades" ${(l ? l.grupo : c.grupoDe(cat0, l ? l.sub : c.subsDe(cat0)[0])) === 'Necessidades' ? 'checked' : ''}><label for="fG1">Necessidade</label><input type="radio" name="fG" id="fG2" value="Desejos" ${!['Necessidades', 'Reembolso'].includes(l ? l.grupo : c.grupoDe(cat0, l ? l.sub : c.subsDe(cat0)[0])) ? 'checked' : ''}><label for="fG2">Desejo</label><input type="radio" name="fG" id="fG3" value="Reembolso" ${l && l.grupo === 'Reembolso' ? 'checked' : ''}><label for="fG3">Reembolsado</label></div>`) + '<p class="dica-g">Reembolsado: alguém te devolve (ex.: gasto da JPL SOM). Fica no extrato, mas não conta como gasto.</p>' : ''}
+      ${tipo === 'saida' ? campoTrabalhoGasto(l) : ''}
       ${tipo === 'saida' && !compra && !(l && /^LDEV-/.test(l.id)) ? campo('Alguém te devolveu uma parte?', `<input class="txt num" id="fDv" inputmode="decimal" placeholder="Quanto devolveu (opcional)" aria-label="Quanto devolveram">`) + '<p class="dica-g">Ex.: pagou R$ 130 no restaurante e a outra pessoa te mandou R$ 54. Só R$ 76 contam como seu gasto; o resto fica como reembolsado.</p>' : ''}
       <div class="checkline"><input type="checkbox" id="fPrev" ${l && l.status === 'Previsto' ? 'checked' : ''}><label for="fPrev">${tipo === 'entrada' ? 'Ainda não recebi (previsto)' : 'Ainda não paguei (previsto)'}</label></div>
       ${campo('Anotação', `<input class="txt" id="fO" value="${u.esc(l ? obsLivre(l.obs) : '')}" placeholder="opcional">`)}
@@ -1129,16 +1139,25 @@
   function salvarLanc(tipo, l) {
     const v = u.num(val('fV'));
     if (!(v > 0)) { toast('Digite um valor, por exemplo 25,90'); return false; }
-    if ((tipo === 'saida' || tipo === 'entrada') && !(l && l.grupo === 'Transferência') && !val('fC')) { toast('Escolha a categoria'); return false; }
+    if ((tipo === 'saida' || tipo === 'entrada') && !(l && l.grupo === 'Transferência') && !val('fC') && !(tipo === 'saida' && val('fJ'))) { toast('Escolha a categoria ou o trabalho do gasto'); return false; }
     const desc = val('fD').trim() || ({ saida: 'Gasto', entrada: 'Recebimento', guardar: 'Guardado' }[tipo]);
     const data = val('fDt') || u.hoje(), prev = $('fPrev').checked, obs = val('fO').trim();
     const transf = tipo === 'transf' && l; /* pagamento de fatura e outras transferências: só muda valor, data, banco e anotação */
-    const grupo = transf ? l.grupo : tipo === 'entrada' ? (c.grupoDe(val('fC')) === 'Reembolso' ? 'Reembolso' : 'Renda') : tipo === 'guardar' ? 'Guardado' : (document.querySelector('input[name=fG]:checked') || {}).value || 'Desejos';
-    const cat = transf ? l.cat : tipo === 'guardar' ? 'Guardado' : val('fC'), sub = transf ? l.sub : tipo === 'guardar' ? (val('fX') ? 'Caixinha' : 'Reserva') : val('fS');
+    let grupo = transf ? l.grupo : tipo === 'entrada' ? (c.grupoDe(val('fC')) === 'Reembolso' ? 'Reembolso' : 'Renda') : tipo === 'guardar' ? 'Guardado' : (document.querySelector('input[name=fG]:checked') || {}).value || 'Desejos';
+    let cat = transf ? l.cat : tipo === 'guardar' ? 'Guardado' : val('fC'), sub = transf ? l.sub : tipo === 'guardar' ? (val('fX') ? 'Caixinha' : 'Reserva') : val('fS');
     const status = prev ? 'Previsto' : 'Pago';
     /* as marcas do app ficam (Compra P…, "Open Finance · OF …" do robô dos bancos: sem ela o robô traria o lançamento de novo); "conferir" sai quando você confere */
     const of = l && (l.obs.match(/\bOF [0-9a-f-]{20,}/i) || [])[0], ainda = l && /conferir/i.test(l.obs) && !($('fOk') && $('fOk').checked);
-    const obsFinal = transf ? (ainda ? l.obs : l.obs.replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, '')) : [tipo === 'guardar' && val('fX') ? `Para ${val('fX')}` : '', tipo === 'guardar' && $('fPt') && val('fPt') ? `Pote ${val('fPt')}` : '', l && (l.obs.match(/Compra P[\w-]+/) || [])[0], of ? 'Open Finance · ' + of : '', obs, ainda ? 'conferir' : ''].filter(Boolean).join(' · ');
+    let obsFinal = transf ? (ainda ? l.obs : l.obs.replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, '')) : [tipo === 'guardar' && val('fX') ? `Para ${val('fX')}` : '', tipo === 'guardar' && $('fPt') && val('fPt') ? `Pote ${val('fPt')}` : '', l && (l.obs.match(/Compra P[\w-]+/) || [])[0], of ? 'Open Finance · ' + of : '', obs, ainda ? 'conferir' : ''].filter(Boolean).join(' · ');
+    /* gasto de um trabalho: marca "Trabalho J… · Custo <tipo>", categoria Trabalho, sai do Revisar e toma o lugar do gasto previsto igual */
+    const jC = tipo === 'saida' && $('fJ') ? val('fJ') : null;
+    if (jC !== null) {
+      obsFinal = obsFinal.replace(/\s*·?\s*Trabalho J[\w-]* · Custo [^·]+/g, '').replace(/^\s*·\s*/, '');
+      if (jC) { const tp = val('fJT'); cat = 'Trabalho'; sub = (c.TIPOS_CUSTO.find(t => t[0] === tp) || c.TIPOS_CUSTO[0])[1]; grupo = 'Necessidades';
+        obsFinal = [obsFinal.replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, ''), `Trabalho ${jC} · Custo ${tp}`].filter(Boolean).join(' · ');
+        const plano = c.lancs().find(x => x.status === 'Previsto' && (!l || x.id !== l.id) && x.obs.includes(`Trabalho ${jC} · Custo`) && Math.abs(-x.valor - v) < 0.011);
+        if (plano) db.lote([{ op: 'apagar', aba: 'EXTRATO', id: plano.id }]); }
+    }
     /* alguém devolveu uma parte: o lançamento fica só com a sua parte e a parte devolvida vira uma linha "reembolsada" (o total do banco não muda) */
     const dv = tipo === 'saida' && $('fDv') ? u.r2(u.num(val('fDv')) || 0) : 0;
     if (dv && !(dv < v)) { toast('A parte devolvida tem que ser menor que o valor da compra'); return false; }

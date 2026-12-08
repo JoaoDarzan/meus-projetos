@@ -114,4 +114,25 @@ module.exports = { etapa: 'Novo trabalho com documentos', testes: [
     const f = await p.evaluate(() => ['valor', 'data', 'banco'].map(k => document.querySelector(`#jAnxN [data-f=${k}]`).value));
     certo(/^250,00$/.test(f[0]) && f[1] === '2026-12-05' && f[2] === 'Nubank', 'leu do print: ' + JSON.stringify(f));
   }],
+  ['Revisar: Pix de R$ 350 para o freela vira gasto do trabalho (sugere o trabalho do gasto previsto, que sai; entra no lucro e sai do Revisar)', async (st, abrir) => {
+    st.tabelas.trabalhos.push({ id: 'JFR', user_id: 'u-joao', cliente: 'Cliente do Freela', tipo_de_evento: 'Casamento', data_do_evento: '2026-10-20', etapa: 'Entregue', valor_total: 900 });
+    st.tabelas.extrato.push(
+      { id: 'LPREV', user_id: 'u-joao', data: '2026-10-20', banco: 'Qualquer banco', descricao: 'Lucas - Cliente do Freela', grupo: 'Necessidades', tipo: 'conta', valor: -350, categoria: 'Trabalho', subcategoria: 'Equipe e freelancers', status: 'Previsto', parcela: '', obs: 'Trabalho JFR · Custo Freelancer' },
+      { id: 'LOF-FR1', user_id: 'u-joao', data: '2026-10-22', banco: 'PicPay', descricao: 'PIX enviado Lucas', grupo: '', tipo: 'conta', valor: -350, categoria: '', subcategoria: '', status: 'Pago', parcela: '', obs: 'Open Finance · OF aaaaaaaa-1111-2222-3333-444444444444 · conferir' });
+    const p = await abrir({ aparelho: 'iphone-15' });
+    await p.waitForTimeout(800); await calmo(p);
+    await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'editL'; b.dataset.id = 'LOF-FR1'; b.id = 'abreTeste'; document.getElementById('view').appendChild(b); });
+    await clica(p, '#abreTeste'); await calmo(p);
+    certo(await p.$eval('#fJ', s => s.value) === 'JFR' && await p.$eval('#fJT', s => s.value) === 'Freelancer', 'não sugeriu o trabalho do gasto previsto');
+    certo(/Achei um gasto previsto/.test(await p.textContent('#s2')), 'sem o aviso do gasto previsto');
+    await conferirLayout(p, 'gasto ligado ao trabalho');
+    await clica(p, '#s2 .save'); await calmo(p);
+    const L = st.linhas('extrato').find(x => x.id === 'LOF-FR1');
+    certo(L.categoria === 'Trabalho' && L.subcategoria === 'Equipe e freelancers' && L.grupo === 'Necessidades' && /Trabalho JFR · Custo Freelancer/.test(L.obs) && !/conferir/.test(L.obs) && /OF aaaaaaaa/.test(L.obs), 'gasto: ' + JSON.stringify(L));
+    certo(!st.linhas('extrato').some(x => x.id === 'LPREV'), 'o gasto previsto não saiu (contaria 2 vezes)');
+    certo(await p.evaluate(() => A.c.sobraTrabalho(A.db.achar('TRABALHOS', 'JFR'))) === 550, 'o trabalho não ficou com 550');
+    await p.evaluate(() => { const b = document.getElementById('abreTeste'); if (b) b.remove(); const n = document.createElement('button'); n.dataset.a = 'editL'; n.dataset.id = 'LOF-FR1'; n.id = 'abreTeste2'; document.getElementById('view').appendChild(n); });
+    await clica(p, '#abreTeste2'); await calmo(p);
+    certo(await p.$eval('#fJ', s => s.value) === 'JFR' && !/Trabalho JFR/.test(await p.$eval('#fO', i => i.value)), 'ao abrir de novo, o trabalho vem marcado e a anotação limpa');
+  }],
 ] };
