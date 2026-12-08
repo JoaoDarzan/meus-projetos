@@ -61,17 +61,17 @@ module.exports = { etapa: 'A receber e relatório', testes: [
     certo(/Lucro\s*R\$\s550/.test(await p.textContent('#view .kpis')), 'Relatório sem o lucro: ' + await p.textContent('#view .kpis'));
   }],
   ['Agenda: o dia de um trabalho da Darzan mostra quanto vale e a lista do dia também', async (st, abrir) => {
-    st.tabelas.trabalhos = [JOB('JAG', 'Cliente Agenda', 'Fechado', { valor_total: 900, data_do_evento: m0 + '-15' })];
+    st.tabelas.trabalhos = [JOB('JAG', 'Cliente Agenda', 'Fechado', { valor_total: 900, data_do_evento: m0 + '-15' }), JOB('JAG2', 'Outro Mesmo Dia', 'Fechado', { valor_total: 150, data_do_evento: m0 + '-15' })];
     st.tabelas.extrato.push({ id: 'XFA', user_id: 'u-joao', data: m0 + '-15', banco: 'Qualquer banco', descricao: 'Lucas - Cliente Agenda', grupo: 'Necessidades', tipo: 'conta', valor: -350, categoria: 'Trabalho', subcategoria: 'Equipe e freelancers', status: 'Previsto', parcela: '', obs: 'Trabalho JAG · Custo Freelancer' });
     const p = await abrir({ aparelho: 'iphone-15' });
     await p.waitForTimeout(800); await calmo(p);
     await p.evaluate(m => { A.ui.mes = m; A.ui.view = 'tarefas'; A.ui.agseg = 'fazer'; A.render(false); }, m0); await calmo(p);
-    certo((await p.textContent(`#view .cd[data-v="${m0}-15"] .vd`)).trim() === '900', 'o dia não mostra o valor');
+    certo((await p.textContent(`#view .cd[data-v="${m0}-15"] .vd`)).trim() === '1.050', 'o dia não mostra o valor certinho (900 + 150 = 1.050): ' + await p.textContent(`#view .cd[data-v="${m0}-15"] .vd`));
     await clica(p, `#view .cd[data-v="${m0}-15"]`); await calmo(p);
     const t = await p.textContent('#s2');
-    certo(/Neste dia\s*R\$\s900,00/.test(t) && /líquido R\$\s550,00/.test(t), 'dia sem a soma bruta e líquida: ' + t.slice(0, 300));
+    certo(/Neste dia\s*R\$\s1\.050,00/.test(t) && /líquido R\$\s700,00/.test(t) && /líquido R\$\s550,00/.test(t), 'dia sem a soma bruta e líquida: ' + t.slice(0, 300));
     await clica(p, '#s2 [data-a=fechar]'); await calmo(p);
-    certo(/Trabalhos em [a-zç]+\s*R\$\s900,00/.test(await p.textContent('#view .ag-cal')) && /líquido R\$\s550,00/.test(await p.textContent('#view .ag-cal')), 'mês sem o total');
+    certo(/Trabalhos em [a-zç]+\s*R\$\s1\.050,00/.test(await p.textContent('#view .ag-cal')) && /líquido R\$\s700,00/.test(await p.textContent('#view .ag-cal')), 'mês sem o total');
     certo(await p.$eval(`#view .cd[data-v="${m0}-15"] .vd`, e => parseFloat(getComputedStyle(e).fontSize)) >= 11, 'número do dia pequeno demais');
     await conferirLayout(p, 'agenda com valor do dia');
   }],
