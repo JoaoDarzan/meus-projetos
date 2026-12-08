@@ -1288,3 +1288,37 @@ body{min-height:100dvh}
 .cus.pago small{display:block;color:var(--muted);font-size:.76rem}
 .cus-sobra{margin:10px 2px 0;font-size:.9rem}.cus-sobra:empty{display:none}
 @media (max-width:520px){.xprec{grid-template-columns:1fr 1fr}.xprec select{grid-column:1/-1}.cus{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px}.cus .cT{grid-column:1/-1}}
+/* v85: A receber (janela) e relatório de vendas */
+.kpi.btnk{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.kpi.btnk:hover{border-color:rgba(117,170,219,.45)}
+.kpi.btnk span,.kpi.btnk b,.kpi.btnk small{display:block}
+.rjob{border:1px solid var(--stroke);border-radius:16px;background:var(--glass);padding:12px 14px;margin-top:10px}
+.rjob.atr{border-color:rgba(255,143,143,.45)}
+.rjh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
+.rjh small{display:block;color:var(--muted);font-size:.78rem}
+.rjob .money{margin-top:8px}
+.rjp{margin:8px 0 0;font-size:.84rem}.rjp:empty{display:none}
+.rjob .whatsl{margin-top:8px}
+.rmes,.rrel{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}.rmes:last-child,.rrel:last-child{border-bottom:0}
+.rrel small{display:block;font-size:.76rem}
+.lnk{background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;min-width:0}
+@media (min-width:1000px){.rel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}}
+/* v85: pacote mensal do recorrente (quadro dos vídeos do mês) */
+.pacr{margin-top:10px}.pacr p{margin:4px 2px;font-size:.88rem}
+.selo{font-size:.76rem;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.07);white-space:nowrap}
+.pacform{border:1px solid var(--stroke);border-radius:16px;padding:10px 14px;background:var(--glass);margin-bottom:12px}
+.pacform summary{cursor:pointer;font-weight:700;font-size:.9rem}
+.pacmes{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0 12px}
+.pack .kpi small{display:block}
+.capbt{display:flex!important;gap:6px;margin-top:4px}
+.capbt .x,.vbt .x{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:0;background:rgba(255,255,255,.08);color:var(--fg);cursor:pointer;font-weight:700}
+.vquadro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+@media (min-width:700px){.vquadro{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.vcol{border:1px solid var(--stroke);border-radius:14px;padding:8px;background:rgba(255,255,255,.02);min-width:0}
+.vcol h5{margin:2px 4px 8px;font-size:.8rem;display:flex;justify-content:space-between}.vcol h5 em{font-style:normal;color:var(--muted)}
+.vcard{border:1px solid var(--stroke);border-radius:12px;padding:8px;background:var(--glass);margin-bottom:6px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.vcard.extra{border-color:rgba(255,200,107,.45)}
+.vcard .t{font-size:.84rem;font-weight:600;overflow-wrap:anywhere}.vcard small{font-size:.72rem}
+.vbt{display:flex;gap:4px;justify-content:flex-end}
+.vadd{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:6px;margin-top:12px}
+@media (max-width:480px){.vadd{grid-template-columns:minmax(0,1fr) 96px}.vadd .btn2{grid-column:1/-1}}

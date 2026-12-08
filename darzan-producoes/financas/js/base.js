@@ -222,7 +222,7 @@ window.A = window.A || {};
         ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: id, 'DATA': u.dataNoMes(mf, dia), 'BANCO': f['BANCO'], 'DESCRIÇÃO': f['DESCRIÇÃO'], 'GRUPO': f['GRUPO'] || 'Necessidades', 'TIPO': tipo, 'VALOR': -Math.abs(u.num(f['VALOR'])), 'CATEGORIA': f['CATEGORIA'], 'SUB-CATEGORIA': f['SUB-CATEGORIA'], 'STATUS': 'Previsto', /* no cartão também: fica prevista até o banco mostrar a cobrança */ 'PARCELA': '', 'OBS': /d[eé]bito/i.test(f['TIPO']) ? 'Fixa · débito automático' : 'Fixa' } });
       });
     });
-    ops.push(...parcelasDosTrabalhos(m0));
+    ops.push(...parcelasDosTrabalhos(m0), ...mensalidades(m0));
     /* lembrete do mês: conferir as caixinhas no app do banco (o Open Finance só manda o total de cada banco; conferir à mão deixa a divisão
        entre as caixinhas igual à do banco). Uma tarefa por mês, no dia 1º, com ID fixo para não repetir em dois aparelhos */
     const cxsBanco = A.c.caixinhas().filter(x => /rende/i.test(x['OBS'] || '') && !/emprest/i.test((x['OBS'] || '') + ' ' + (x['CONTA'] || '')));
@@ -236,6 +236,22 @@ window.A = window.A || {};
   /* cliente que paga um tanto por mês (ex.: R$ 200 todo dia 26): a parcela vira um "a receber" no mês atual e no próximo,
      com aviso no celular, até completar o valor do trabalho. Se a parcela do mês já entrou, não cria de novo */
   const SUBJ = { 'Casamento': 'Casamento', 'Social media': 'Social media', 'Palestra': 'Palestra' };
+  /* cliente recorrente com pacote mensal (valor e dia no CRM: pacote.valor, pacote.dia): a mensalidade vira "a receber" no mês atual e no próximo,
+     de qualquer banco (o robô liga quando o Pix cai). Se o mês já foi pago (entrada com o nome dele), não cria; e a prevista que sobrou some */
+  function mensalidades(m0) {
+    const ops = [];
+    A.c.trabalhos().filter(A.c.recorrente).forEach(j => {
+      const pk = A.c.pacote(j); if (!(pk.valor > 0) || !pk.dia) return;
+      const recs = A.c.recebimentos(j);
+      [m0, u.addMes(m0, 1)].forEach(m => {
+        const id = `LMS-${j.ID}-${m}`, x = db.achar('EXTRATO', id), pago = u.sum(recs.filter(l => u.mes(l.data) === m && l.id !== id), l => l.valor) >= pk.valor - 0.005;
+        if (x) { if (pago && x['STATUS'] === 'Previsto') ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: id, 'STATUS': 'Cancelado' } }); return; }
+        if (pago) return;
+        ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: id, 'DATA': u.dataNoMes(m, pk.dia), 'BANCO': A.c.QUALQUER, 'DESCRIÇÃO': `${j['CLIENTE']} - mensalidade`, 'GRUPO': 'Renda', 'TIPO': 'conta', 'VALOR': u.r2(pk.valor), 'CATEGORIA': 'Darzan Produções', 'SUB-CATEGORIA': SUBJ[j['TIPO DE EVENTO']] || 'Social media', 'STATUS': 'Previsto', 'PARCELA': '', 'OBS': `Trabalho ${j.ID} · Mensalidade ${m}` } });
+      });
+    });
+    return ops;
+  }
   function parcelasDosTrabalhos(m0) {
     const ops = [];
     A.c.trabalhos().forEach(j => {
@@ -672,6 +688,36 @@ window.A = window.A || {};
   /* números do mês: quantos clientes chamaram, quantos orçamentos foram, quantos fecharam e quantos não */
   c.funil = m => { const js = c.trabalhos(), em = k => js.filter(j => String(c.crm(j)[k] || '').slice(0, 7) === m).length;
     return { novos: em('criado'), enviados: js.filter(j => String(c.crm(j).enviado || c.crm(j).criado || '').slice(0, 7) === m).length, fechados: em('fechado'), perdidos: em('perdido'), esperando: js.filter(j => (c.semResposta(j) || 0) >= c.DIAS_RESPOSTA).length }; };
+  /* A receber de todos os trabalhos fechados: parcelas combinadas (com data) + o resto sem data; atrasado = parcela que já venceu.
+     Cada parcela é cortada no que o cliente ainda deve (nunca soma mais do que falta) */
+  c.aReceber = () => {
+    const h = u.hoje(), m0 = u.mes(h), itens = [];
+    c.trabalhos().filter(j => j['ETAPA'] !== 'Perdido' && !c.naoFechado(j)).forEach(j => {
+      const prev = c.parcelasPrevistas(j).sort((a, b) => a.data < b.data ? -1 : 1), rec = c.recorrente(j);
+      let resta = rec ? u.r2(u.sum(prev, l => l.valor)) : Math.max(c.faltaReceber(j) || 0, 0); const falta = resta;
+      if (falta < 0.01) return;
+      const parcelas = []; prev.forEach(l => { const v = Math.min(l.valor, resta); if (v >= 0.01) { parcelas.push({ data: l.data.slice(0, 10), valor: u.r2(v), id: l.id }); resta = u.r2(resta - v); } });
+      const atrasado = u.r2(u.sum(parcelas.filter(x => x.data < h), x => x.valor));
+      itens.push({ j, falta, parcelas, semData: u.r2(resta), atrasado, prox: parcelas.find(x => x.data >= h) || null, primeira: parcelas[0] || null });
+    });
+    const dP = x => String((x.primeira || {}).data || '9');
+    itens.sort((a, b) => (b.atrasado > 0) - (a.atrasado > 0) || (dP(a) < dP(b) ? -1 : dP(a) > dP(b) ? 1 : b.falta - a.falta));
+    const ps = itens.flatMap(x => x.parcelas);
+    const porMes = {}; ps.forEach(x => { const k = x.data < h ? 'atrasado' : u.mes(x.data); porMes[k] = u.r2((porMes[k] || 0) + x.valor); });
+    const semData = u.r2(u.sum(itens, x => x.semData));
+    return { itens, total: u.r2(u.sum(itens, x => x.falta)), atrasado: porMes.atrasado || 0, esteMes: porMes[m0] || 0, depois: u.r2(u.sum(Object.keys(porMes).filter(k => k !== 'atrasado' && k > m0), k => porMes[k])), semData, porMes };
+  };
+  /* relatório de vendas do mês: pedidos, fechados, perdidos, faturamento, de onde vieram, o que vendeu e por que não fechou */
+  c.relatorio = m => {
+    const js = c.trabalhos(), k = j => c.crm(j), noMes = (j, campo) => String(k(j)[campo] || '').slice(0, 7) === m;
+    const pedidos = js.filter(j => String(k(j).enviado || k(j).criado || '').slice(0, 7) === m), fechados = js.filter(j => noMes(j, 'fechado')), perdidos = js.filter(j => noMes(j, 'perdido'));
+    const conta = (lista, chave) => { const o = {}; lista.forEach(j => { const n = chave(j) || 'Não anotado'; o[n] = o[n] || { n: 0, valor: 0, fechou: 0 }; o[n].n++; o[n].valor = u.r2(o[n].valor + c.num(j['VALOR TOTAL'])); }); return Object.entries(o).sort((a, b) => b[1].n - a[1].n || b[1].valor - a[1].valor); };
+    const origem = conta(pedidos.concat(fechados.filter(j => !pedidos.includes(j))), j => k(j).origem); origem.forEach(([n, x]) => { x.fechou = fechados.filter(j => (k(j).origem || 'Não anotado') === n).length; });
+    return { m, pedidos: pedidos.length, fechados: fechados.length, perdidos: perdidos.length, faturou: (c.resumo(m).fonte || {})['Darzan Produções'] || 0,
+      vendido: u.r2(u.sum(fechados, j => c.num(j['VALOR TOTAL']))), taxa: fechados.length + perdidos.length ? Math.round(fechados.length / (fechados.length + perdidos.length) * 100) : null,
+      origem, tipos: conta(fechados, j => j['TIPO DE EVENTO']), motivos: conta(perdidos, j => k(j).motivo), listaFechados: fechados,
+      esperando: js.filter(j => (c.semResposta(j) || 0) >= c.DIAS_RESPOSTA).sort((a, b) => c.semResposta(b) - c.semResposta(a)) };
+  };
   c.primeiroNome = j => { const n = String(j['CLIENTE'] || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(); return / e /i.test(n) ? n : n.split(' ')[0]; };
   c.linkConversa = (j, texto) => { const f = c.foneWhats(j['TELEFONE']); return f ? `https://wa.me/${f}?text=${encodeURIComponent(texto)}` : null; };
   c.msgRetorno = j => j['ETAPA'] === 'Novo contato' && !c.crm(j).enviado
@@ -731,6 +777,19 @@ window.A = window.A || {};
     const linha = m => { const ps = pags.filter(l => u.mes(l.data) === m), mk = ps.map(c.prodDe).filter(Boolean);
       return { m, pags: ps, video: u.sum(mk, x => x.video), captacao: u.sum(mk, x => x.captacao), recebido: u.r2(u.sum(ps, l => l.valor)), semMarca: ps.filter(l => !c.prodDe(l)).length }; };
     return { precos: pr, pags, linha, meses: [...new Set(pags.map(l => u.mes(l.data)))].sort() }; };
+  /* pacote mensal do recorrente (no CRM): valor por mês, dia do pagamento, vídeos e captações por mês, o que foi combinado */
+  c.pacote = j => { const p = c.crm(j).pacote || {}; return { valor: c.num(p.valor), dia: parseInt(p.dia, 10) || 0, videos: parseInt(p.videos, 10) || 0, captacoes: parseInt(p.captacoes, 10) || 0, escopo: String(p.escopo || '') }; };
+  /* vídeos do mês no quadro (A fazer, Gravado, Editando, Entregue); vídeo além do combinado é extra, com valor */
+  c.ETAPAS_VID = ['A fazer', 'Gravado', 'Editando', 'Entregue'];
+  c.videosMes = (j, m) => { const q = (c.crm(j).quadro || {})[m]; return Array.isArray(q) ? q : []; };
+  c.captMes = (j, m) => parseInt((c.crm(j).capt || {})[m], 10) || 0;
+  /* situação do mês: mensalidade paga / a receber / atrasada, vídeos entregues x combinados, extras a cobrar */
+  c.mesPacote = (j, m) => { const pk = c.pacote(j), vs = c.videosMes(j, m), h = u.hoje(), rec = u.r2(u.sum(c.recebimentos(j).filter(l => u.mes(l.data) === m), l => l.valor));
+    const venc = pk.dia ? u.dataNoMes(m, pk.dia) : null, pago = pk.valor > 0 && rec >= pk.valor - 0.005;
+    const sit = !(pk.valor > 0) ? 'sem' : pago ? 'pago' : venc && venc < h ? 'atrasado' : 'receber';
+    const extras = vs.filter(v => v.extra);
+    return { pk, vs, venc, rec, sit, entregues: vs.filter(v => v.etapa === 3).length, previstos: Math.max(pk.videos, vs.filter(v => !v.extra).length), capt: c.captMes(j, m),
+      extras, aCobrar: u.r2(u.sum(extras.filter(v => !v.cobrado), v => c.num(v.valor))) }; };
   c.ganhosPorMes = j => { const o = {}; c.recebimentos(j).forEach(l => { const m = u.mes(l.data); o[m] = u.r2((o[m] || 0) + l.valor); }); return o; };
   /* balanço da Darzan num ano: por mês, o que faturou (trabalhos e recorrentes) e quais trabalhos aconteceram */
   c.anosDarzan = () => [...new Set(c.lancs().filter(l => l.cat === 'Darzan Produções').map(l => l.data.slice(0, 4)).concat(c.trabalhos().map(j => String(j['DATA DO EVENTO'] || '').slice(0, 4)).filter(a => a && a <= u.hoje().slice(0, 4))))].sort();
