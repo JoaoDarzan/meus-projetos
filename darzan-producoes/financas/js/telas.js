@@ -15,9 +15,11 @@
   const bar = (titulo, voltar, comMes = true) => `<header class="bar"><button class="back menub" type="button" data-a="menu" aria-label="Abrir o menu">${u.svg('menu')}</button>${ui.view !== 'inicio' ? `<span class="navb"><button class="back" type="button" data-a="voltar" aria-label="Voltar">${u.svg('chevron-left')}</button><button class="back casa" type="button" data-a="go" data-v="inicio" aria-label="Ir para o início">${u.svg('house')}</button></span>` : ''}<h1>${titulo}</h1>${comMes ? pill() : ''}</header>`;
   const seg = (nome, atual, ops) => `<div class="seg" role="group">${ops.map(([k, n]) => `<button type="button" data-a="seg" data-s="${u.esc(nome)}" data-v="${u.esc(k)}" aria-pressed="${atual === k}">${n}</button>`).join('')}</div>`;
   const vazio = (icone, txt, botao) => `<div class="vazio">${u.ti(icone, 'lg')}<span>${txt}</span>${botao || ''}</div>`;
+  /* dia + horário da compra (o horário vem do banco e não se mexe à mão) */
+  const quandoL = l => u.dm(l.data) + (c.hora(l) ? ' às ' + c.hora(l) : '');
   function linhaL(l) {
     const renda = l.grupo === 'Renda' || (l.grupo === 'Reembolso' && l.valor > 0), ic = c.icone(l.cat, l.sub);
-    const meta = [l.sub || l.cat, l.banco + (l.tipo === 'cartão' ? ' (cartão)' : ''), u.dm(l.data)].filter(Boolean).map(x => `<span>${u.esc(x)}</span>`).join('<span>·</span>');
+    const meta = [l.sub || l.cat, l.banco + (l.tipo === 'cartão' ? ' (cartão)' : ''), quandoL(l)].filter(Boolean).map(x => `<span>${u.esc(x)}</span>`).join('<span>·</span>');
     return `<button type="button" class="it btn" data-a="editL" data-id="${u.esc(l.id)}">${u.ti(ic)}<div style="min-width:0"><div class="t">${u.esc(u.cap(l.desc))}</div><div class="m">${meta}${l.parcela ? `<span>· ${u.esc(l.parcela)}</span>` : ''}${l.status === 'Previsto' ? '<span class="prev">previsto</span>' : ''}${l.grupo === 'Reembolso' ? '<span class="prev">reembolso</span>' : ''}</div></div><div class="v num ${renda ? 'c-in' : ''}">${l.valor > 0 ? '+ ' : l.valor < 0 ? '− ' : ''}${u.brl(Math.abs(l.valor))}</div></button>`;
   }
   /* "Para onde foi": pizza com as 6 categorias que mais gastaram (o resto junto, que abre mostrando as de dentro), a porcentagem
@@ -805,20 +807,20 @@
   const listaRevisar = () => { const q = u.sem(ui.rvq); return c.paraRevisar(ui.rvfil).filter(l => !q || u.sem(l.desc + ' ' + l.cat + ' ' + l.sub + ' ' + l.banco).indexOf(q) >= 0).sort((a, b) => a.data < b.data ? 1 : a.data > b.data ? -1 : 0); };
   /* Para conferir: uma compra parcelada (ou um Pix) aparece uma vez só, com tudo o que se sabe dela e o botão "Está certo" */
   const grupoConf = l => c.grupoCompra(l);
-  const detalheObs = o => String(o || '').split(' · ').map(p => p.trim()).filter(p => p && !/^(Open Finance|OF [0-9a-f-]{8,}|conferir|planilha antiga|Compra [A-Z0-9-]+$)/i.test(p)).map(p => p.replace(/\s*\(lançado pelo Claude\)/, '')).join(' · ');
+  const detalheObs = o => String(o || '').split(' · ').map(p => p.trim()).filter(p => p && !/^(Open Finance|OF [0-9a-f-]{8,}|conferir|planilha antiga|Compra [A-Z0-9-]+$|às \d\d:\d\d$|Trabalho J[\w-]*$|Custo |Recebido pelo app$|venc\. )/i.test(p)).map(p => p.replace(/\s*\(lançado pelo Claude\)/, '')).join(' · ');
   function gruposConferir(L) {
     const gs = new Map(); L.forEach(l => { const k = grupoConf(l); if (!gs.has(k)) gs.set(k, []); gs.get(k).push(l); });
     return [...gs.values()].map(ls => {
       ls.sort((a, b) => a.data < b.data ? -1 : 1);
       const l = ls[0], ids = ls.map(x => x.id).join(','), on = ls.every(x => ui.rvsel.has(x.id)), tot = u.r2(u.sum(ls, x => Math.abs(x.valor)));
       const perg = (String(l.obs || '').match(/conferir:\s*([^·]+)/i) || [])[1], det = detalheObs(l.obs);
+      const job = (String(l.obs || '').match(/Trabalho (J[\w-]*)/) || [])[1], jb = job && c.trabalhos().find(j => j.ID === job);
       return `<div class="rv rvg ${on ? 'on' : ''}"><button type="button" class="rv-ck" data-a="rvMarcaG" data-ids="${u.esc(ids)}" aria-pressed="${on}" aria-label="Marcar ${u.esc(l.desc)}">${u.svg('check')}</button>
-        <div class="rv-txt"><span class="t">${u.esc(u.cap(l.desc))}</span>
-          <span class="m">${ls.length > 1 ? `${ls.length} parcelas de ${u.brl(Math.abs(l.valor))} · ${u.dm(l.data)} a ${u.dm(ls[ls.length - 1].data)}` : u.dm(l.data)} · ${u.esc(l.banco || 'sem banco')}${l.tipo === 'cartão' ? ' (cartão)' : ' (conta)'}</span>
-          <span class="m">Categoria: ${u.esc([l.cat, l.sub].filter(Boolean).join(' · ') || 'sem categoria')}</span>
+        <div class="rv-txt"><span class="rvg-top"><span class="t">${u.esc(u.cap(l.desc))}</span><span class="v num ${l.grupo === 'Renda' ? 'c-in' : ''}">${u.brl(tot)}</span></span>
+          <span class="m">${ls.length > 1 ? `${ls.length} parcelas de ${u.brl(Math.abs(l.valor))} · ${u.dm(l.data)} a ${u.dm(ls[ls.length - 1].data)}` : quandoL(l)} · ${u.esc(l.banco || 'sem banco')}${l.tipo === 'cartão' ? ' (cartão)' : ' (conta)'}</span>
+          <span class="m">Categoria: ${u.esc([l.cat, l.sub].filter(Boolean).join(' · ') || 'sem categoria')}</span>${jb ? `<span class="m">Trabalho: ${u.esc(jb['CLIENTE'])}${jb['DATA DO EVENTO'] ? ' · ' + u.dm(String(jb['DATA DO EVENTO'])) : ''}</span>` : ''}
           ${det ? `<span class="m det">${u.esc(det)}</span>` : ''}${perg ? `<span class="sug">${u.svg('circle-help')}${u.esc(u.cap(perg.trim()))}</span>` : ''}
-          <span class="rvg-a"><button type="button" class="chip mini" data-a="rvOk" data-ids="${u.esc(ids)}">${u.svg('check')}Está certo</button><button type="button" class="chip mini" data-a="editL" data-id="${u.esc(l.id)}">${u.svg('pencil')}Mudar</button></span></div>
-        <span class="v num ${l.grupo === 'Renda' ? 'c-in' : ''}">${u.brl(tot)}</span></div>`;
+          <span class="rvg-a"><button type="button" class="chip mini" data-a="rvOk" data-ids="${u.esc(ids)}">${u.svg('check')}Está certo</button><button type="button" class="chip mini" data-a="editL" data-id="${u.esc(l.id)}">${u.svg('pencil')}Mudar</button></span></div></div>`;
     }).join('');
   }
   FIN.revisar = () => {
@@ -838,7 +840,7 @@
         const l = ls[0], m = u.mes(l.data), ids = ls.map(x => x.id), on = ids.every(id => ui.rvsel.has(id)), n = ls.length;
         if (m !== mes) { mes = m; const doMes = linhas.filter(x => u.mes(x[0].data) === m), tudo = doMes.every(x => x.every(y => ui.rvsel.has(y.id))); html += `<div class="rv-mes"><span>${u.nomeMes(m)} ${m.slice(0, 4)} · ${doMes.length}</span><button type="button" class="more" data-a="rvMes" data-v="${u.esc(m)}">${tudo ? 'Desmarcar o mês' : 'Marcar o mês'}</button></div>`; }
         const sug = K === 'categoria' ? c.sugerir(l.desc, mem) : null, desc = n > 1 ? String(l.desc).replace(/\s*\d+\s*\/\s*\d+\s*$/, '') : l.desc;
-        const quando = n > 1 ? `${n} parcelas de ${u.brl(Math.abs(l.valor))} · ${u.dm(l.data)} a ${u.dm(ls[n - 1].data)}` : u.dm(l.data);
+        const quando = n > 1 ? `${n} parcelas de ${u.brl(Math.abs(l.valor))} · ${u.dm(l.data)} a ${u.dm(ls[n - 1].data)}` : quandoL(l);
         html += `<div class="rv ${on ? 'on' : ''}"><button type="button" class="rv-ck" data-a="rvMarcaG" data-ids="${u.esc(ids.join(','))}" aria-pressed="${on}" aria-label="Marcar ${u.esc(desc)}">${u.svg('check')}</button>
         <button type="button" class="rv-txt" data-a="rvMarcaG" data-ids="${u.esc(ids.join(','))}"><span class="t">${u.esc(u.cap(desc))}</span><span class="m">${quando} · ${u.esc(l.banco || 'sem banco')}${l.tipo === 'cartão' ? ' (cartão)' : ''} · ${u.esc(l.sub || l.cat || 'sem categoria')}</span>${sug ? `<span class="sug">${u.svg('sparkles')}Sugestão: ${u.esc(sug.cat)} · ${u.esc(sug.sub)}</span>` : ''}</button>
         <span class="v num ${l.grupo === 'Renda' ? 'c-in' : ''}">${u.brl(u.sum(ls, x => Math.abs(x.valor)))}</span>
@@ -1046,7 +1048,7 @@
   const campo = (rot, html) => `<div class="campo"><label class="fl">${rot}</label>${html}</div>`;
 
   /* anotação sem as marcas técnicas (compra parcelada, caixinha, robô dos bancos, "conferir"): elas são guardadas à parte ao salvar */
-  const obsLivre = o => String(o || '').replace(/Trabalho J[\w-]* · Custo [^·]+/g, '').replace(/Trabalho J[\w-]*(?: · venc\. [\d-]+)?(?: · Recebido pelo app)?/g, '').replace(/Compra P[\w-]+\s*·?\s*/, '').replace(/^Para [^·]+/, '').replace(/\bPote M[\w-]+/g, '').replace(/\bOpen Finance\b/g, '').replace(/\bOF [0-9a-f-]{20,}/ig, '').replace(/\bconferir\b/ig, '').split('·').map(x => x.trim()).filter(Boolean).join(' · ');
+  const obsLivre = o => String(o || '').replace(/Trabalho J[\w-]* · Custo [^·]+/g, '').replace(/Trabalho J[\w-]*(?: · venc\. [\d-]+)?(?: · Recebido pelo app)?/g, '').replace(/Compra P[\w-]+\s*·?\s*/, '').replace(/^Para [^·]+/, '').replace(/\bPote M[\w-]+/g, '').replace(/\bOpen Finance\b/g, '').replace(/\bOF [0-9a-f-]{20,}/ig, '').replace(/\bconferir\b/ig, '').split('·').map(x => x.trim()).filter(x => x && !/^às \d\d:\d\d$/.test(x)).join(' · ');
   /* ---------- lançamento ---------- */
   /* gasto de um trabalho (freela, aluguel de equipamento, transporte): escolher o trabalho liga o gasto a ele (entra no lucro e no "Você fica com")
      e já sugere o trabalho que tinha esse gasto previsto com o mesmo valor */
@@ -1089,9 +1091,10 @@
       <label class="amount" for="fV"><span>R$</span><input id="fV" class="num" inputmode="decimal" placeholder="0,00" value="${u.esc(l ? String(Math.abs(l.valor).toFixed(2)).replace('.', ',') : '')}" aria-label="Valor" required></label>
       ${campo('O que foi', `<input class="txt" id="fD" value="${u.esc(l ? l.desc : '')}" placeholder="${tipo === 'entrada' ? 'Ex.: Ana - casamento, JPL SOM 2 dias' : 'Ex.: gasolina, mercado'}">`)}
       <div class="grid2">${campo('Data', `<input class="txt" id="fDt" type="date" value="${u.esc(l ? l.data : hoje)}">`)}${tipo === 'saida' && !ed ? campo('Como pagou', `<select class="txt" id="fF">${opts([['conta', 'Pix / débito'], ['cartão', 'Cartão de crédito']], forma0)}</select>`) : campo('Banco', `<select class="txt" id="fB">${opts(l && l.tipo === 'cartão' ? cartoes : bancosConta, l ? l.banco : 'Nubank')}</select>`)}</div>
+      ${l && c.hora(l) ? `<p class="hora-banco" id="fHora">${u.svg('clock')}<span><span>${tipo === 'entrada' ? 'Entrou' : 'Compra feita'} em ${u.esc(u.dm(l.data))} às <b>${u.esc(c.hora(l))}</b></span><small>horário que o banco mandou</small></span></p>` : ''}
       ${tipo === 'saida' && !ed ? `<div class="grid2" id="linhaBanco">${campo('Banco', `<select class="txt" id="fB">${opts(bancosConta, 'Nubank')}</select>`)}<div id="boxParc" hidden>${campo('Parcelas', `<select class="txt" id="fP">${opts(Array.from({ length: 24 }, (_, i) => [i + 1, i ? i + 1 + 'x' : 'À vista']), 1)}</select>`)}</div></div><p class="aviso" id="avisoCartao" hidden></p>` : ''}
       ${tipo === 'guardar' ? campo('Para onde foi', `<select class="txt" id="fX">${opts(c.caixinhas().map(x => [x['CONTA'], `${x['CONTA']} (${x['BANCO']})`]).concat([['', 'Outro lugar']]), l ? ((l.obs.match(/(?:^|· )Para ([^·]+?)\s*(?:·|$)/) || [])[1] || '') : '')}</select>`) + (c.metas().length ? campo('Para qual pote (meta)', `<select class="txt" id="fPt">${opts([['', 'Nenhum, só guardar']].concat(c.metas().map(g => [g.ID, g['META']])), l ? ((l.obs.match(/(?:^|· )Pote (M[\w-]+)/) || [])[1] || '') : '')}</select>`) : '') : ''}
-      ${tipo === 'saida' || tipo === 'entrada' ? `<div class="grid2">${campo(tipo === 'entrada' ? 'De onde veio' : 'Categoria', `<select class="txt" id="fC">${cat0 ? '' : '<option value="" selected>Escolha a categoria</option>'}${opts(cats, cat0)}</select>`)}${campo('Sub-categoria', `<select class="txt" id="fS">${opts(c.subsDe(cat0), sub0)}</select>`)}</div>` : ''}
+      ${tipo === 'saida' || tipo === 'entrada' ? `<div class="grid2 g-cat">${campo(tipo === 'entrada' ? 'De onde veio' : 'Categoria', `<select class="txt" id="fC">${cat0 ? '' : '<option value="" selected>Escolha a categoria</option>'}${opts(cats, cat0)}</select>`)}${campo('Sub-categoria', `<select class="txt" id="fS">${opts(c.subsDe(cat0), sub0)}</select>`)}</div>` : ''}
       ${tipo === 'saida' ? campo('Grupo', `<div class="rchips"><input type="radio" name="fG" id="fG1" value="Necessidades" ${(l ? l.grupo : c.grupoDe(cat0, l ? l.sub : c.subsDe(cat0)[0])) === 'Necessidades' ? 'checked' : ''}><label for="fG1">Necessidade</label><input type="radio" name="fG" id="fG2" value="Desejos" ${!['Necessidades', 'Reembolso'].includes(l ? l.grupo : c.grupoDe(cat0, l ? l.sub : c.subsDe(cat0)[0])) ? 'checked' : ''}><label for="fG2">Desejo</label><input type="radio" name="fG" id="fG3" value="Reembolso" ${l && l.grupo === 'Reembolso' ? 'checked' : ''}><label for="fG3">Reembolsado</label></div>`) + '<p class="dica-g">Reembolsado: alguém te devolve (ex.: gasto da JPL SOM). Fica no extrato, mas não conta como gasto.</p>' : ''}
       ${tipo === 'saida' ? campoTrabalhoGasto(l) : tipo === 'entrada' ? campoTrabalhoEntrada(l) : ''}
       ${tipo === 'saida' && !compra && !(l && /^LDEV-/.test(l.id)) ? campo('Alguém te devolveu uma parte?', `<input class="txt num" id="fDv" inputmode="decimal" placeholder="Quanto devolveu (opcional)" aria-label="Quanto devolveram">`) + '<p class="dica-g">Ex.: pagou R$ 130 no restaurante e a outra pessoa te mandou R$ 54. Só R$ 76 contam como seu gasto; o resto fica como reembolsado.</p>' : ''}
@@ -1162,7 +1165,7 @@
     const status = prev ? 'Previsto' : 'Pago';
     /* as marcas do app ficam (Compra P…, "Open Finance · OF …" do robô dos bancos: sem ela o robô traria o lançamento de novo); "conferir" sai quando você confere */
     const of = l && (l.obs.match(/\bOF [0-9a-f-]{20,}/i) || [])[0], ainda = l && /conferir/i.test(l.obs) && !($('fOk') && $('fOk').checked);
-    let obsFinal = transf ? (ainda ? l.obs : l.obs.replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, '')) : [tipo === 'guardar' && val('fX') ? `Para ${val('fX')}` : '', tipo === 'guardar' && $('fPt') && val('fPt') ? `Pote ${val('fPt')}` : '', l && (l.obs.match(/Compra P[\w-]+/) || [])[0], of ? 'Open Finance · ' + of : '', obs, ainda ? 'conferir' : ''].filter(Boolean).join(' · ');
+    let obsFinal = transf ? (ainda ? l.obs : l.obs.replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, '')) : [tipo === 'guardar' && val('fX') ? `Para ${val('fX')}` : '', tipo === 'guardar' && $('fPt') && val('fPt') ? `Pote ${val('fPt')}` : '', l && (l.obs.match(/Compra P[\w-]+/) || [])[0], of ? 'Open Finance · ' + of : '', l && c.hora(l) ? 'às ' + c.hora(l) : '', obs, ainda ? 'conferir' : ''].filter(Boolean).join(' · ');
     /* recebimento de um trabalho: marca "Trabalho J…", categoria Darzan Produções, sai do Revisar e abate o "a receber" (sem contar 2 vezes) */
     const jR = tipo === 'entrada' && $('fJR') ? val('fJR') : null;
     if (jR) { const jj = db.achar('TRABALHOS', jR), ja = l && (l.obs.match(/Trabalho (J[\w-]*)/) || [])[1];
