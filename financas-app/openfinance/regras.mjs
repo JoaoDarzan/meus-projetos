@@ -281,6 +281,19 @@ export function saldoBate(saldoBanco, contaApp, extrato, novas = []) {
 }
 
 /* ---------- caixinhas ---------- */
+/* conta que rende (Nubank, Banco Pan): o banco não manda o rendimento como lançamento, então o saldo dele fica uns centavos acima do app.
+   Diferença pequena e a favor do banco (até R$ 2 ou 0,5% do saldo) vira o lançamento "Rendimento da conta" (pedido do João, 10/12:
+   Nubank 7 centavos e Pan 33 centavos "a mais" no Balanço). Diferença maior continua aparecendo para conferir. */
+export function rendimentoConta(saldoBanco, contaApp, extrato, dia) {
+  if (!contaApp || contaApp.saldo_conferido == null || contaApp.saldo_conferido === '' || !contaApp.data_da_conferencia || saldoBanco == null) return null;
+  const base = String(contaApp.data_da_conferencia).slice(0, 10);
+  const mov = extrato.filter(l => !/^LOFP-/.test(l.id) && sem(l.banco) === sem(contaApp.banco) && !/cart/i.test(l.tipo) && l.status !== 'Cancelado' && l.status !== 'Previsto' && String(l.data).slice(0, 10) > base);
+  const dif = r2(+saldoBanco - r2(+contaApp.saldo_conferido + mov.reduce((t, l) => t + (+l.valor || 0), 0)));
+  if (!(dif >= 0.01 && dif <= Math.max(2, Math.abs(+saldoBanco) * 0.005))) return null;
+  return { id: `LOFR-${sem(contaApp.banco).replace(/[^a-z0-9]+/g, '-')}-${dia}`, data: dia, banco: contaApp.banco, tipo: 'conta', descricao: 'Rendimento da conta', grupo: 'Renda',
+    categoria: 'Renda extra', subcategoria: 'Rendimentos', valor: dif, status: 'Pago', parcela: '', obs: 'Open Finance · rendimento da conta (o banco não manda como lançamento: é a diferença pequena do saldo)' };
+}
+
 /* a conferência fica no dia ANTERIOR, com o saldo do banco menos o que já entrou/saiu naquele dia: o que o banco lançar mais tarde
    no mesmo dia continua contando no saldo do app. (Em 04/12 o Inter foi conferido antes de o salário cair e o salário,
    lançado com a data de 04/12, ficou fora do saldo do app: R$ 5.614 de diferença.) */

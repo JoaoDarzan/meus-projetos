@@ -769,7 +769,7 @@
     return `<section class="sec" id="bBalanco"><div class="sec-h"><h2>${u.svg('landmark')}Balanço do mês</h2></div>
       <div class="panel bal">${nav}
         ${lin(`Começou com <small>(${u.dm(b.d0)})</small>`, b.ini, '')}
-        ${lin('Entrou', b.entrou, '+ ', 'c-in')}${b.divida ? lin('Dinheiro de dívida <small>(não é renda)</small>', b.divida, '+ ') : ''}${lin('Gastos pagos da conta', b.gastou, '− ', 'c-out')}${lin('Faturas de cartão pagas', b.faturas, '− ', 'c-out')}${lin('Rendeu nas caixinhas', b.rendeu, b.rendeu < 0 ? '− ' : '+ ', b.rendeu < 0 ? 'c-out' : 'c-in')}
+        ${lin('Entrou', b.entrou, '+ ', 'c-in')}${b.divida ? lin('Dinheiro de dívida <small>(não é renda)</small>', b.divida, '+ ') : ''}${lin('Gastos pagos da conta', b.gastou, '− ', 'c-out')}${lin('Faturas de cartão pagas', b.faturas, '− ', 'c-out')}${lin('Rendeu nas caixinhas <small>(o que cresceram − o que você pôs nelas)</small>', b.rendeu, b.rendeu < 0 ? '− ' : '+ ', b.rendeu < 0 ? 'c-out' : 'c-in')}
         ${lin('Deveria ter', b.deveria, '', 'bal-t')}${lin(`Tem ${b.d1 === u.hoje() ? 'hoje' : 'no fim'} <small>(${u.dm(b.d1)})</small>`, b.fim, '', 'bal-t')}
         ${bancos}
         <div class="bal-r ${ok ? 'ok' : 'warn'}">${u.svg(ok ? 'circle-check' : 'info')}<span>${ok ? `<b>Bate.</b> Nenhum dinheiro sumiu: o total ${b.dif >= 0 ? 'subiu' : 'caiu'} ${u.brl(Math.abs(b.dif))} e tudo está explicado.`

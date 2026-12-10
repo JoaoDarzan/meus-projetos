@@ -493,3 +493,13 @@ test('conferência do dia não deixa de fora o que o banco lança mais tarde no 
   const depois = ext.concat([{ id: 'sal', banco: 'Inter', tipo: 'conta', status: 'Pago', data: '2026-12-04', valor: 5614 }]);
   assert.equal(saldoBate(6619.6, Object.assign({}, conta, n), depois), true, 'o salário lançado depois, com a data de 04/12, entra no saldo');
 });
+
+test('conta que rende: diferença pequena a favor do banco vira "Rendimento da conta"; diferença grande continua para conferir', async () => {
+  const { rendimentoConta, saldoBate } = await import('../openfinance/regras.mjs');
+  const conta = { banco: 'Banco Pan', saldo_conferido: 1125.27, data_da_conferencia: '2026-10-30' };
+  const r = rendimentoConta(1125.6, conta, [], '2026-12-09');
+  assert.deepEqual([r.id, r.valor, r.categoria, r.subcategoria, r.grupo], ['LOFR-banco-pan-2026-12-09', 0.33, 'Renda extra', 'Rendimentos', 'Renda']);
+  assert.equal(saldoBate(1125.6, conta, [r]), true, 'com o rendimento lançado, a conta bate');
+  assert.equal(rendimentoConta(1300, conta, [], '2026-12-09'), null, 'R$ 174 a mais não é rendimento: fica para conferir');
+  assert.equal(rendimentoConta(1125.0, conta, [], '2026-12-09'), null, 'banco com menos não é rendimento');
+});

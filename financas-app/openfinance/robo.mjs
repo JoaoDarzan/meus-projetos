@@ -4,7 +4,7 @@
    ⚠️ O registro do GitHub é público: aqui só se escrevem CONTAGENS, nunca valores, nomes ou descrições.
    Segredos (GitHub): PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET, PLUGGY_ITEMS ("Nubank=id,PicPay=id,..." ou só os ids separados por vírgula), DF_CLAUDE_CHAVE. */
 import { criarPluggy } from './pluggy.mjs';
-import { avisosDoBanco, sem, QUALQUER, lerItens, conferirItens, nomeBanco, identificarBanco, paraApp, casar, estornos, memoria, linhaNova, devolucao, saldoBate, conferenciaDoDia, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from './regras.mjs';
+import { avisosDoBanco, sem, QUALQUER, lerItens, conferirItens, nomeBanco, identificarBanco, paraApp, casar, estornos, memoria, linhaNova, devolucao, saldoBate, conferenciaDoDia, rendimentoConta, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from './regras.mjs';
 
 const SUPABASE = process.env.DF_SUPABASE_URL || 'https://sczpyzcozcaibyzekmau.supabase.co';
 const PUBLICA = process.env.DF_SUPABASE_CHAVE || 'sb_publishable_PLND7koek37GWekjKK50bQ_SodtXm14';
@@ -153,13 +153,16 @@ async function principal() {
 /* valor arredondado: o banco divide os centavos (33,78 + 33,77 + 33,77) e as parcelas têm que cair na mesma compra */
 const grupoParcelas = p => { const k = `${sem(p.banco)}|${sem(String(p.desc || '').replace(/\s*\d+\/\d+\s*$/, ''))}|${Math.round(Math.abs(+p.valor))}|${String(p.parcela || '').split('/')[1] || ''}`; let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'POF' + h.toString(36).toUpperCase(); };
 async function conferenciaDiaria(saldos, caixas, contasApp, extrato) {
-  const ops = [], dataDe = em => diaNoBrasil(em, hoje), ajustado = new Map();
+  const ops = [], dataDe = em => diaNoBrasil(em, hoje), ajustado = new Map(), rendimentos = [];
   console.log('\nConferência do dia:');
   saldos.forEach(({ banco, saldo, em }) => {
     const cx = contasApp.find(c => c.banco === banco && String(c.conta).toLowerCase() === 'conta'), d = dataDe(em);
+    if (cx && saldo != null && !saldoBate(saldo, cx, extrato) && d >= String(cx.data_da_conferencia || '').slice(0, 10)) {
+      const rend = rendimentoConta(saldo, cx, extrato, d); if (rend && !extrato.some(l => l.id === rend.id)) { extrato.push(rend); rendimentos.push(rend); } }
     if (!cx || saldo == null || !saldoBate(saldo, cx, extrato) || d < String(cx.data_da_conferencia || '').slice(0, 10)) return;
     const n = Object.assign({ id: cx.id }, conferenciaDoDia(saldo, cx, extrato, d)); ops.push(n); ajustado.set(cx.id, n);
   });
+  if (rendimentos.length) { await gravar(rendimentos.map(linha => ({ tabela: 'extrato', op: 'salvar', linha }))); console.log(`  · rendimento da conta lançado em ${rendimentos.length} conta(s)`); }
   console.log(`  · contas que bateram com o banco: ${ops.length} conferida(s) hoje`);
   caixas.forEach(({ banco, saldo, liquido, em }) => {
     const deste = contasApp.filter(c => c.banco === banco && caixinhaDoBanco(c));
