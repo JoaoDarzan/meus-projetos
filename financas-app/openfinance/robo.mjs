@@ -4,7 +4,7 @@
    ⚠️ O registro do GitHub é público: aqui só se escrevem CONTAGENS, nunca valores, nomes ou descrições.
    Segredos (GitHub): PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET, PLUGGY_ITEMS ("Nubank=id,PicPay=id,..." ou só os ids separados por vírgula), DF_CLAUDE_CHAVE. */
 import { criarPluggy } from './pluggy.mjs';
-import { avisosDoBanco, sem, QUALQUER, lerItens, conferirItens, nomeBanco, identificarBanco, paraApp, casar, estornos, memoria, linhaNova, devolucao, saldoBate, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from './regras.mjs';
+import { avisosDoBanco, sem, QUALQUER, lerItens, conferirItens, nomeBanco, identificarBanco, paraApp, casar, estornos, memoria, linhaNova, devolucao, saldoBate, conferenciaDoDia, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from './regras.mjs';
 
 const SUPABASE = process.env.DF_SUPABASE_URL || 'https://sczpyzcozcaibyzekmau.supabase.co';
 const PUBLICA = process.env.DF_SUPABASE_CHAVE || 'sb_publishable_PLND7koek37GWekjKK50bQ_SodtXm14';
@@ -158,7 +158,7 @@ async function conferenciaDiaria(saldos, caixas, contasApp, extrato) {
   saldos.forEach(({ banco, saldo, em }) => {
     const cx = contasApp.find(c => c.banco === banco && String(c.conta).toLowerCase() === 'conta'), d = dataDe(em);
     if (!cx || saldo == null || !saldoBate(saldo, cx, extrato) || d < String(cx.data_da_conferencia || '').slice(0, 10)) return;
-    const n = { id: cx.id, saldo_conferido: Math.round(+saldo * 100) / 100, data_da_conferencia: d }; ops.push(n); ajustado.set(cx.id, n);
+    const n = Object.assign({ id: cx.id }, conferenciaDoDia(saldo, cx, extrato, d)); ops.push(n); ajustado.set(cx.id, n);
   });
   console.log(`  · contas que bateram com o banco: ${ops.length} conferida(s) hoje`);
   caixas.forEach(({ banco, saldo, liquido, em }) => {

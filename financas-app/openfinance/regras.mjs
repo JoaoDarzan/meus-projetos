@@ -281,6 +281,15 @@ export function saldoBate(saldoBanco, contaApp, extrato, novas = []) {
 }
 
 /* ---------- caixinhas ---------- */
+/* a conferência fica no dia ANTERIOR, com o saldo do banco menos o que já entrou/saiu naquele dia: o que o banco lançar mais tarde
+   no mesmo dia continua contando no saldo do app. (Em 04/12 o Inter foi conferido antes de o salário cair e o salário,
+   lançado com a data de 04/12, ficou fora do saldo do app: R$ 5.614 de diferença.) */
+export function conferenciaDoDia(saldoBanco, contaApp, extrato, dia) {
+  const doDia = extrato.filter(l => !/^LOFP-/.test(l.id) && sem(l.banco) === sem(contaApp.banco) && !/cart/i.test(l.tipo) && l.status !== 'Cancelado' && l.status !== 'Previsto' && String(l.data).slice(0, 10) === dia);
+  const x = new Date(dia + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - 1);
+  return { saldo_conferido: r2(+saldoBanco - doDia.reduce((t, l) => t + (+l.valor || 0), 0)), data_da_conferencia: x.toISOString().slice(0, 10) };
+}
+
 /* saldo de uma caixinha do jeito que o app calcula: o último saldo conferido + o que foi guardado nela ("Para <caixinha>") depois */
 export function saldoCaixinha(cx, extrato, hoje) {
   if (!cx || cx.saldo_conferido == null || cx.saldo_conferido === '' || !cx.data_da_conferencia) return null;

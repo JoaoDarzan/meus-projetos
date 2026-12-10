@@ -294,7 +294,7 @@ test('dia do banco no horário de Brasília: atualização à noite não vira o 
     st.tabelas.contas.push({ id: 'CB', user_id: 'u-joao', banco: 'BancoTeste', conta: 'Conta', saldo_conferido: 262.4, data_da_conferencia: '2026-10-01' });
     const i = await rodar(Object.assign({}, env, { MODO: 'importar' }));
     assert.equal(i.codigo, 0, i.saida);
-    assert.equal(st.linhas('contas').find(x => x.id === 'CB').data_da_conferencia, '2026-10-27', 'o banco atualizou às 22h30 de 27/10 (01:30Z de 28/10): conferida em 27/10');
+    assert.equal(st.linhas('contas').find(x => x.id === 'CB').data_da_conferencia, '2026-10-26', 'o banco atualizou às 22h30 de 27/10 (01:30Z de 28/10): conferida com o fim de 26/10 + o que já tinha de 27/10');
   } finally { await fim(); }
 });
 
@@ -357,7 +357,7 @@ test('conferência do dia: a conta que bateu fica conferida, as caixinhas ficam 
     const i = await rodar(Object.assign({}, env, { MODO: 'importar' }));
     assert.equal(i.codigo, 0, i.saida);
     const c = id => st.linhas('contas').find(x => x.id === id);
-    assert.deepEqual([c('CB').saldo_conferido, c('CB').data_da_conferencia], [500, '2026-10-27'], 'a conta bateu com o banco: conferida no dia do banco');
+    assert.deepEqual([c('CB').saldo_conferido, c('CB').data_da_conferencia], [500, '2026-10-26'], 'a conta bateu com o banco: conferida no fim do dia anterior (o que o banco lançar mais tarde no dia ainda conta)');
     assert.equal(Math.round((c('CA').saldo_conferido + c('CC').saldo_conferido) * 100) / 100, 1614.5, 'caixinhas = total BRUTO do banco (amount; quem não manda amount usa balance; a retirada total não conta)');
     const lofi = st.linhas('extrato').find(l => l.id === 'LOFI-bancoteste');
     assert.ok(lofi && lofi.valor === 1614.5 && /líquido 1610\.50 · IR 4\.00 · IOF 0\.00/.test(lofi.obs) && lofi.status === 'Cancelado', 'guarda o bruto, o líquido e o imposto, escondido: ' + JSON.stringify(lofi));
@@ -481,4 +481,15 @@ test('devolução: Pix com o valor da parte "que te devolveram" (até 10 dias de
   assert.equal(devolucao(Object.assign({}, pix, { valor: 50 }), ext), null, 'valor diferente');
   assert.equal(devolucao(Object.assign({}, pix, { data: '2026-12-20' }), ext), null, 'muito depois');
   assert.equal(devolucao(pix, ext.concat([{ id: 'LOF-z', obs: 'Devolução de LDEV-X1', valor: 54.45 }])), null, 'já ligada antes');
+});
+
+test('conferência do dia não deixa de fora o que o banco lança mais tarde no mesmo dia (salário do Inter em 04/12)', async () => {
+  const { conferenciaDoDia, saldoBate } = await import('../openfinance/regras.mjs');
+  const conta = { banco: 'Inter', saldo_conferido: 1005.6, data_da_conferencia: '2026-12-01' };
+  const ext = [{ id: 'a', banco: 'Inter', tipo: 'conta', status: 'Pago', data: '2026-12-04', valor: 2500 }, { id: 'b', banco: 'Inter', tipo: 'conta', status: 'Pago', data: '2026-12-04', valor: -2500 }];
+  assert.equal(saldoBate(1005.6, conta, ext), true);
+  const n = conferenciaDoDia(1005.6, conta, ext, '2026-12-04');
+  assert.deepEqual(n, { saldo_conferido: 1005.6, data_da_conferencia: '2026-12-03' });
+  const depois = ext.concat([{ id: 'sal', banco: 'Inter', tipo: 'conta', status: 'Pago', data: '2026-12-04', valor: 5614 }]);
+  assert.equal(saldoBate(6619.6, Object.assign({}, conta, n), depois), true, 'o salário lançado depois, com a data de 04/12, entra no saldo');
 });

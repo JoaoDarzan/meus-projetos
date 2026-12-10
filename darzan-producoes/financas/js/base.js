@@ -548,20 +548,25 @@ window.A = window.A || {};
      Rendeu = o que as caixinhas cresceram menos o que saiu das contas para elas. O que sobra sem explicação = dinheiro a conferir. */
   c.balancoMes = m => {
     const todas = c.contas(), contas = todas.filter(x => String(x['CONTA']).toLowerCase() === 'conta'), cxs = c.caixinhas();
-    const hj = u.hoje(), fimM = u.addDias(u.addMes(m, 1) + '-01', -1), ate = fimM < hj ? fimM : hj, antes = u.addDias(m + '-01', -1);
+    /* a foto do dia D é tirada de madrugada (quando o banco atualiza): é o saldo do COMEÇO do dia D. Então o mês vai da foto do dia 1º
+       (ou a última antes) até a foto do dia 1º do mês seguinte (ou a de hoje), e conta os lançamentos de d0 até a véspera de d1.
+       Antes contava como fim do dia e o último dia do mês caía no mês errado (30/11: R$ 75,71 de "sem explicação" em novembro e em dezembro) */
+    const hj = u.hoje(), prox = u.addMes(m, 1) + '-01', ate = prox < hj ? prox : hj;
     const ds = [...new Set(todas.flatMap(cx => c.fotos(cx).map(z => z.data)))].sort();
-    const d0 = ds.filter(d => d <= antes).pop() || ds.find(d => d >= m + '-01' && d <= ate), d1 = ds.filter(d => d <= ate).pop();
-    if (!d0 || !d1 || d1 < d0) return null;
+    const d0 = ds.filter(d => d <= m + '-01').pop() || ds.find(d => d >= m + '-01' && d <= ate), d1 = ds.filter(d => d <= ate).pop();
+    if (!d0 || !d1 || d1 <= d0) return null;
     const tot = (xs, d) => u.r2(u.sum(xs, cx => c.saldoEm(cx, d) || 0));
-    const L = c.lancs().filter(l => l.tipo === 'conta' && c.paga(l) && l.data > d0 && l.data <= d1);
-    const fat = l => l.sub === 'Pagamento de fatura', neutro = l => (l.grupo === 'Transferência' || l.grupo === 'Guardado') && !fat(l) && l.sub !== 'Dívida'; /* dinheiro de dívida vem de fora: não é renda, mas entra na conta */
-    const entrou = u.r2(u.sum(L.filter(l => l.valor > 0 && !neutro(l) && !fat(l)), l => l.valor));
+    const primeira = d0 === ds[0]; /* a primeira foto de todas (09/11) foi tirada à noite, depois do que entrou e saiu naquele dia */
+    const L = c.lancs().filter(l => l.tipo === 'conta' && c.paga(l) && (primeira ? l.data > d0 : l.data >= d0) && l.data < d1);
+    const fat = l => l.sub === 'Pagamento de fatura', neutro = l => (l.grupo === 'Transferência' || l.grupo === 'Guardado') && !fat(l) && !(l.sub === 'Dívida' && l.valor > 0); /* dinheiro de dívida vem de fora: não é renda, mas entra na conta (o que sai dele para a caixinha é como guardar) */
+    const div = l => l.sub === 'Dívida' && l.valor > 0, divida = u.r2(u.sum(L.filter(div), l => l.valor)); /* aparece numa linha própria: não é renda */
+    const entrou = u.r2(u.sum(L.filter(l => l.valor > 0 && !neutro(l) && !fat(l) && !div(l)), l => l.valor));
     const gastou = u.r2(-u.sum(L.filter(l => l.valor < 0 && !neutro(l) && !fat(l)), l => l.valor));
     const faturas = u.r2(-u.sum(L.filter(fat), l => l.valor));
     const guardou = u.r2(-u.sum(L.filter(neutro), l => l.valor));
     const rendeu = u.r2(tot(cxs, d1) - tot(cxs, d0) - guardou);
-    const ini = tot(todas, d0), fim = tot(todas, d1), deveria = u.r2(ini + entrou - gastou - faturas + rendeu);
-    return { d0, d1, ini, fim, dif: u.r2(fim - ini), entrou, gastou, faturas, rendeu, deveria, sobra: u.r2(fim - deveria) };
+    const ini = tot(todas, d0), fim = tot(todas, d1), deveria = u.r2(ini + entrou + divida - gastou - faturas + rendeu);
+    return { d0, d1, ini, fim, dif: u.r2(fim - ini), entrou, divida, gastou, faturas, rendeu, deveria, sobra: u.r2(fim - deveria) };
   };
   /* o saldo que o próprio banco informou (o robô guarda escondido em "LOFS-<banco>") x o que o app calcula para a conta */
   c.bancosInformam = () => c.L().filter(r => /^LOFS-/.test(r.ID || '')).map(r => {
@@ -596,6 +601,10 @@ window.A = window.A || {};
   c.noPote = g => { const p = c.pctDaCaixinha(g), cx = p != null && g['ONDE ESTÁ'] ? c.caixinhas().find(x => u.sem(x['CONTA']).trim() === u.sem(g['ONDE ESTÁ']).trim()) : null;
     return cx ? u.r2(p * (c.saldo(cx) || 0)) : c.noPoteGuardado(g); };
   c.noPoteGuardado = g => u.r2(c.num(g['JÁ GUARDADO']) - u.sum(c.lancs().filter(l => l.grupo === 'Guardado' && c.paga(l) && new RegExp('(^|· )Pote ' + g.ID + '( ·|$)').test(l.obs)), l => l.valor));
+  /* quanto de cada dinheiro guardado vai para a meta (OBS "Recebe 30%"); meta que é parte fixa da caixinha não entra (já é automática) */
+  c.pctDistribui = g => { const m = String(g['OBS'] || '').match(/Recebe (\d+(?:[.,]\d+)?)\s*%/i); return m ? +m[1].replace(',', '.') : 0; };
+  c.distribuir = (valor, pcts) => { const ps = Object.entries(pcts).filter(([, p]) => p > 0), por = ps.map(([id, p]) => [id, u.r2(valor * p / 100)]);
+    return { por, livre: u.r2(valor - u.sum(por, x => x[1])), soma: u.sum(ps, x => x[1]) }; };
   c.potesDa = cx => c.metas().filter(g => g['ONDE ESTÁ'] && u.sem(g['ONDE ESTÁ']).trim() === u.sem(cx['CONTA']).trim());
 
   /* ---------- tarefas: contas previstas + faturas + aba TAREFAS ---------- */

@@ -48,7 +48,7 @@ module.exports = { etapa: 'Trabalhos: vídeos, anexos e parcelas', testes: [
     await p.evaluate(() => { localStorage.clear(); });
     const p2 = await abrir({ aparelho: 'iphone-15' });
     await abrirJob(p2, 'JT2');
-    await clica(p2, '#s2 [data-a=verX]');
+    await clica(p2, '#jRec .vercomp');
     await p2.waitForSelector('#xVer img');
     certo(st.pedidos.some(x => /anexos\?select=conteudo&id=eq\./.test(x.caminho)), 'o arquivo foi buscado só na hora de abrir');
   }],

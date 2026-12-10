@@ -765,7 +765,7 @@
     return `<section class="sec" id="bBalanco"><div class="sec-h"><h2>${u.svg('landmark')}Balanço do mês</h2></div>
       <div class="panel bal">${nav}
         ${lin(`Começou com <small>(${u.dm(b.d0)})</small>`, b.ini, '')}
-        ${lin('Entrou', b.entrou, '+ ', 'c-in')}${lin('Gastos pagos da conta', b.gastou, '− ', 'c-out')}${lin('Faturas de cartão pagas', b.faturas, '− ', 'c-out')}${lin('Rendeu nas caixinhas', b.rendeu, b.rendeu < 0 ? '− ' : '+ ', b.rendeu < 0 ? 'c-out' : 'c-in')}
+        ${lin('Entrou', b.entrou, '+ ', 'c-in')}${b.divida ? lin('Dinheiro de dívida <small>(não é renda)</small>', b.divida, '+ ') : ''}${lin('Gastos pagos da conta', b.gastou, '− ', 'c-out')}${lin('Faturas de cartão pagas', b.faturas, '− ', 'c-out')}${lin('Rendeu nas caixinhas', b.rendeu, b.rendeu < 0 ? '− ' : '+ ', b.rendeu < 0 ? 'c-out' : 'c-in')}
         ${lin('Deveria ter', b.deveria, '', 'bal-t')}${lin(`Tem ${b.d1 === u.hoje() ? 'hoje' : 'no fim'} <small>(${u.dm(b.d1)})</small>`, b.fim, '', 'bal-t')}
         ${bancos}
         <div class="bal-r ${ok ? 'ok' : 'warn'}">${u.svg(ok ? 'circle-check' : 'info')}<span>${ok ? `<b>Bate.</b> Nenhum dinheiro sumiu: o total ${b.dif >= 0 ? 'subiu' : 'caiu'} ${u.brl(Math.abs(b.dif))} e tudo está explicado.`
@@ -937,7 +937,7 @@
   FIN.metas = () => {
     const gs = db.linhas('METAS').filter(g => g['META']);
     const tem = g => c.noPote(g);
-    return `<section class="sec"><div class="sec-h"><h2>${u.svg('target')}Minhas metas</h2><button class="chip" type="button" data-a="novoM">${u.svg('plus')} Nova meta</button></div>
+    return `<section class="sec"><div class="sec-h"><h2>${u.svg('target')}Minhas metas</h2><span class="m-acoes"><button class="chip" type="button" data-a="distM">${u.svg('coins')} Distribuir</button><button class="chip" type="button" data-a="novoM">${u.svg('plus')} Nova meta</button></span></div>
       <div class="goals">${gs.map(g => { const alvo = c.num(g['VALOR ALVO']) || 1, t = tem(g), p = t / alvo; return `<button type="button" class="goal" data-a="editM" data-id="${u.esc(g.ID)}"><div class="top">${u.ti(['target', '#9cc6ff', '#2a62e0'], 'lg')}<div class="gring">${anel(p, 52, 5, '#8fb0ff')}<b class="num">${u.pct(p)}</b></div></div><div><div class="t">${u.esc(g['META'])}</div><div class="m num">${u.k0(t)} de ${u.k0(alvo)}</div></div><div class="m">${g['ONDE ESTÁ'] ? (c.pctDaCaixinha(g) != null ? u.r2(c.pctDaCaixinha(g) * 100) + '% da ' : 'Em: ') + u.esc(g['ONDE ESTÁ']) : 'Toque para editar'}${g['PRAZO'] ? ' · até ' + u.dm(String(g['PRAZO'])) : ''}</div></button>`; }).join('') || vazio(['target', '#9cc6ff', '#2a62e0'], 'Nenhuma meta ainda.')}</div>
       <p class="aviso">Cada meta é um pote: o dinheiro fica numa caixinha de verdade (“Onde está”) e o app separa quanto é de cada meta, sem criar nada no banco. Para encher, use <b>Guardei</b> e escolha o pote. Em Bancos, cada caixinha mostra os potes que tem dentro e quanto está livre.</p></section>`;
   };
@@ -1558,6 +1558,12 @@
     if (!/\./.test(dominio(url)) || /\s/.test(url)) { toast('Esse link não parece certo'); return; }
     mexerLinks(id, ls => ls.push({ nome, url, data: u.hoje() })); toast('Link guardado');
   }
+  /* embaixo do "falta": quando o cliente pagou (dia do comprovante ou do Pix), quanto, de qual banco, e o comprovante (pedido do João, 10/12) */
+  function pagamentosJob(j) {
+    const rs = c.recebimentos(j).slice().sort((a, b) => a.data < b.data ? 1 : -1); if (!rs.length) return '';
+    return `<details class="jpags"><summary>${u.svg('calendar-days')}<span>${rs.length} pagamento${rs.length > 1 ? 's' : ''} · último em ${u.esc(u.dm(rs[0].data))}</span>${u.svg('chevron-down')}</summary>
+      ${rs.map(l => { const x = anexoDoLanc(l.id); return `<div class="jpag"><span><b>${u.esc(l.data.split('-').reverse().join('/'))}</b><small>${u.esc([l.banco, x ? 'com comprovante' : 'sem comprovante'].filter(Boolean).join(' · '))}</small></span><b class="num c-in">${u.brl(l.valor)}</b>${x ? `<button type="button" class="chip mini" data-a="verX" data-id="${u.esc(x.ID)}">${u.svg('receipt')}Ver</button>` : ''}</div>`; }).join('')}</details>`;
+  }
   function recebimentosJob(j) {
     const recs = c.recebimentos(j), prev = c.parcelasPrevistas(j), tot = c.num(j['VALOR TOTAL']);
     return `<h4>${u.svg('hand-coins')} Recebimentos · ${u.brl(c.recebido(j))}${tot ? ` de ${u.brl(tot)}` : ''}</h4>${recs.map(l => { const x = anexoDoLanc(l.id); return linhaL(l) + (x ? `<button type="button" class="vercomp" data-a="verX" data-id="${u.esc(x.ID)}">${u.svg('receipt')}Ver comprovante</button>` : semAnexos() ? '' : `<label class="vercomp" for="rcA-${u.esc(l.id)}">${u.svg('paperclip')}Anexar comprovante deste pagamento</label><input type="file" id="rcA-${u.esc(l.id)}" data-lanc="${u.esc(l.id)}" accept="image/*,application/pdf" hidden>`); }).join('') || '<p class="c-muted" style="font-size:.86rem">Nada recebido ainda.</p>'}
@@ -1643,7 +1649,7 @@
     const et0 = (j && c.etapaQuadro(j)) || (novo && novo['ETAPA']) || 'Orçamento';
     abrir(`<h3 style="margin:0 0 10px">${ed ? u.esc(j['CLIENTE']) : 'Novo trabalho'}</h3>
       <div class="etapas" role="group" aria-label="Etapa">${ETAPAS.concat([['Recorrente', '#c9a7ff'], ['Perdido', '#ff8f8f']]).map(([n, cor]) => `<button type="button" class="chip" data-a="etapaJ" ${ed ? `data-id="${u.esc(j.ID)}"` : ''} data-v="${u.esc(n)}" aria-pressed="${et0 === n}" style="--c:${cor}"><i></i>${n}</button>`).join('')}</div><input type="hidden" id="jE" value="${u.esc(et0)}">
-      ${ed && tot ? `<div class="jres"><div class="money"><i style="width:${Math.min(rec / tot, 1) * 100}%"></i></div><div class="mrow num"><span>${u.brl(rec)} de ${u.brl(tot)}</span>${falta > 0 ? `<b class="c-warn">falta ${u.brl(falta)}</b>` : '<b class="c-in">pago</b>'}</div>${prox ? `<small>Próxima parcela: ${u.brl(prox.valor)} em ${u.dm(prox.data)}</small>` : ''}</div>` : ''}
+      ${ed && tot ? `<div class="jres"><div class="money"><i style="width:${Math.min(rec / tot, 1) * 100}%"></i></div><div class="mrow num"><span>${u.brl(rec)} de ${u.brl(tot)}</span>${falta > 0 ? `<b class="c-warn">falta ${u.brl(falta)}</b>` : '<b class="c-in">pago</b>'}</div>${prox ? `<small>Próxima parcela: ${u.brl(prox.valor)} em ${u.dm(prox.data)}</small>` : ''}${pagamentosJob(j)}</div>` : ''}
       ${ed ? blocoVenda(j) : ''}
       ${ed ? `<div class="jsec" id="jVid">${videosJob(j)}</div><div class="jsec" id="jVis">${visitasJob(j)}</div><div class="jsec" id="jAnx">${anexosJob(j)}</div><div class="jsec" id="jLnk">${linksJob(j)}</div><div class="jsec" id="jRec">${recebimentosJob(j)}</div><div class="jsec"><h4>${u.svg('pencil')} Dados do trabalho</h4></div>` : ''}
       ${ed ? `<button type="button" class="btn2" data-a="abreCli" data-v="${u.esc(c.chaveCliente(j))}" style="width:100%;margin-bottom:12px">${u.svg('user')}Ver ficha do cliente</button>` : ''}
@@ -1706,7 +1712,9 @@
     /* comprovante de um pagamento que já está registrado: vai direto para ele, não registra de novo */
     document.querySelectorAll('#jRec input[data-lanc]').forEach(inp => { inp.onchange = async ev => { const arq = ev.target.files[0]; ev.target.value = ''; if (!arq) return;
       const l = c.lancs().find(x => x.id === inp.dataset.lanc); if (!l) return;
-      const id = await anexar(j.ID, arq, { 'TIPO': 'Comprovante', 'NOME': `Comprovante ${u.dm(l.data)}`, 'VALOR': u.r2(Math.abs(l.valor)), 'DATA': l.data, 'LANÇAMENTO': l.id });
+      const d = /^image\/(jpeg|png|webp)$|pdf/.test(arq.type) ? await dadosDoArquivo(arq) : {}, doBanco = /\bOF [0-9a-f-]{20,}/i.test(l.obs);
+      const dia = d.data && !doBanco ? d.data : l.data; if (dia !== l.data) db.salvar('EXTRATO', { ID: l.id, 'DATA': dia });
+      const id = await anexar(j.ID, arq, { 'TIPO': 'Comprovante', 'NOME': `Comprovante ${u.dm(dia)}`, 'VALOR': u.r2(Math.abs(l.valor)), 'DATA': dia, 'LANÇAMENTO': l.id });
       if (id) { toast(`Comprovante guardado no pagamento de ${u.brl(Math.abs(l.valor))}`); refazJob(j.ID, ['jAnx', 'jRec']); } }; });
     const r = $('rArq'); if (r) r.onchange = async ev => { const arq = ev.target.files[0]; $('rArqN').textContent = arq ? arq.name : 'Anexar comprovante'; if (!arq) return;
       const vazio = !u.num(val('rV')), d = await dadosDoArquivo(arq); if (d.valor && vazio) $('rV').value = String(d.valor.toFixed(2)).replace('.', ','); if (d.data && $('rDt')) $('rDt').value = d.data; if (d.banco && $('rB')) $('rB').value = d.banco;
@@ -1953,6 +1961,32 @@
     abrir(`<h3 style="margin:0 0 12px">Cartão ${u.esc(nome)}</h3><div class="grid2">${campo('Fecha dia', `<input class="txt num" id="kF" inputmode="numeric" value="${u.esc(k['FECHA DIA'] || '')}">`)}${campo('Vence dia', `<input class="txt num" id="kV" inputmode="numeric" value="${u.esc(k['VENCE DIA'] || '')}" placeholder="ex.: 14">`)}</div><div class="grid2">${campo('Limite', `<input class="txt num" id="kL" inputmode="decimal" value="${u.esc(k['LIMITE'] !== '' ? String(c.num(k['LIMITE'])) : '')}">`)}${campo('Pago pela conta', `<select class="txt" id="kP">${opts(c.BANCOS.filter(b => b !== 'Não informado').map(b => [b + ' · Conta', b]), String(k['PAGA PELA CONTA'] || nome + ' · Conta'))}</select>`)}</div><button class="save" type="submit">Salvar</button>`,
       () => { db.salvar('CARTOES', { ID: k.ID, 'FECHA DIA': parseInt(val('kF'), 10) || '', 'VENCE DIA': parseInt(val('kV'), 10) || '', 'LIMITE': u.num(val('kL')) || '', 'PAGA PELA CONTA': val('kP') }); fechar(); render(false); toast('Cartão atualizado'); });
   }
+  /* Distribuir nas metas (pedido do João, 10/12): digitou quanto separou, o app divide pela porcentagem de cada meta (guardada na meta)
+     e soma no "Já separado" de cada uma. Não cria nada no banco (o dinheiro de verdade continua na caixinha "Onde está") */
+  function formDistribuir() {
+    const ms = c.metas(), livres = ms.filter(g => c.pctDaCaixinha(g) == null), fixas = ms.filter(g => c.pctDaCaixinha(g) != null);
+    abrir(`<h3 style="margin:0 0 6px">Distribuir nas metas</h3><p class="c-muted" style="margin:0 0 14px;font-size:.86rem">Digite quanto você separou. O app divide pela porcentagem de cada meta e soma no “Já separado”. A porcentagem fica guardada para a próxima vez.</p>
+      ${campo('Quanto você separou', `<input class="txt num" id="dV" inputmode="decimal" placeholder="R$ 0,00">`)}
+      <div class="dist">${livres.map(g => `<div class="dist-l"><span><b>${u.esc(g['META'])}</b><small>${u.esc(g['ONDE ESTÁ'] ? 'em ' + g['ONDE ESTÁ'] : 'sem caixinha')}</small></span><label class="dist-p"><input class="txt num" data-dp="${u.esc(g.ID)}" inputmode="decimal" value="${c.pctDistribui(g) || ''}" placeholder="0" aria-label="Porcentagem para ${u.esc(g['META'])}"><i>%</i></label><b class="num dist-v" data-dv="${u.esc(g.ID)}">R$ 0,00</b></div>`).join('')}</div>
+      <p class="dist-livre" id="dLivre"></p>
+      ${fixas.length ? `<p class="aviso" style="margin-top:12px">${fixas.map(g => `<b>${u.esc(g['META'])}</b> já é automática: ${u.r2(c.pctDaCaixinha(g) * 100)}% da ${u.esc(g['ONDE ESTÁ'])}`).join('<br>')}. Para ela, é só pôr o dinheiro na caixinha.</p>` : ''}
+      <button class="save" type="submit">Distribuir</button>`,
+      () => {
+        const v = u.num(val('dV')), pcts = Object.fromEntries([...document.querySelectorAll('[data-dp]')].map(i => [i.dataset.dp, u.num(i.value)])), r = c.distribuir(v, pcts);
+        if (r.soma > 100.001) { toast('As porcentagens passam de 100%'); return false; }
+        const antes = ms.map(g => ({ ID: g.ID, 'JÁ GUARDADO': g['JÁ GUARDADO'], 'OBS': g['OBS'] || '' }));
+        const ops = livres.map(g => { const p = pcts[g.ID] || 0, add = (r.por.find(x => x[0] === g.ID) || [, 0])[1];
+          const ob = String(g['OBS'] || '').replace(/\s*·?\s*Recebe \d+(?:[.,]\d+)?\s*%/i, '').replace(/^\s*·\s*/, '').trim();
+          return { op: 'salvar', aba: 'METAS', registro: { ID: g.ID, 'JÁ GUARDADO': u.r2(c.num(g['JÁ GUARDADO']) + add), 'OBS': [p > 0 ? `Recebe ${String(p).replace('.', ',')}%` : '', ob].filter(Boolean).join(' · ') } }; });
+        db.lote(ops); fechar(); render(false);
+        toast(v > 0 ? `Distribuído: ${r.por.map(([id, x]) => `${(ms.find(g => g.ID === id) || {})['META']} ${u.brl(x)}`).join(', ')}${r.livre > 0.004 ? ` · livre ${u.brl(r.livre)}` : ''}` : 'Porcentagens guardadas',
+          () => { db.lote(antes.map(x => ({ op: 'salvar', aba: 'METAS', registro: x }))); render(false); });
+      });
+    const conta = () => { const v = u.num(val('dV')), pcts = Object.fromEntries([...document.querySelectorAll('[data-dp]')].map(i => [i.dataset.dp, u.num(i.value)])), r = c.distribuir(v, pcts);
+      document.querySelectorAll('[data-dv]').forEach(el => { el.textContent = u.brl((r.por.find(x => x[0] === el.dataset.dv) || [, 0])[1]); });
+      $('dLivre').innerHTML = r.soma > 100.001 ? `<b class="c-out">As porcentagens somam ${String(u.r2(r.soma)).replace('.', ',')}%: passa de 100%</b>` : `Fica livre (sem meta): <b class="num">${u.brl(r.livre)}</b> · ${String(u.r2(100 - r.soma)).replace('.', ',')}%`; };
+    document.querySelectorAll('#dV,[data-dp]').forEach(i => i.addEventListener('input', conta)); conta();
+  }
   function formMeta(g) {
     abrir(`<h3 style="margin:0 0 12px">${g ? 'Editar meta' : 'Nova meta'}</h3>${campo('Meta', `<input class="txt" id="gN" required value="${u.esc(g ? g['META'] : '')}" placeholder="Ex.: Viagem Chile">`)}<div class="grid2">${campo('Valor alvo', `<input class="txt num" id="gA" inputmode="decimal" value="${u.esc(g ? String(c.num(g['VALOR ALVO'])) : '')}">`)}${campo('Já separado (começo)', `<input class="txt num" id="gJ" inputmode="decimal" value="${u.esc(g ? String(c.num(g['JÁ GUARDADO'])) : '')}">`)}</div><div class="grid2">${campo('Onde está (caixinha)', `<select class="txt" id="gO">${opts([['', '—']].concat(c.caixinhas().map(x => [x['CONTA'], x['CONTA']])), g ? g['ONDE ESTÁ'] : '')}</select>`)}${campo('Prazo', `<input class="txt" id="gP" type="date" value="${u.esc(g ? String(g['PRAZO'] || '') : '')}">`)}</div>${campo('Parte fixa da caixinha (%)', `<input class="txt num" id="gPc" inputmode="decimal" placeholder="Ex.: 70 (vazio = usa o que você guardou)" value="${g && c.pctDaCaixinha(g) != null ? u.r2(c.pctDaCaixinha(g) * 100) : ''}">`)}
       ${g ? `<div class="acoes"><button type="button" class="btn2 perigo" data-a="apagarM" data-id="${u.esc(g.ID)}">${u.svg('trash-2')}Excluir</button><button class="save" type="submit">Salvar</button></div>` : '<button class="save" type="submit">Criar meta</button>'}`,
@@ -2147,6 +2181,7 @@
     novaCx: b => formCaixinha(b.dataset.v),
     editK: b => formCartao(b.dataset.v),
     novoM: () => formMeta(null),
+    distM: () => formDistribuir(),
     novoF: () => formFixa(null),
     editF: b => formFixa(db.achar('FIXAS', b.dataset.id)),
     apagarF: b => apagarSimples('FIXAS', b.dataset.id, b, 'Conta fixa excluída'),

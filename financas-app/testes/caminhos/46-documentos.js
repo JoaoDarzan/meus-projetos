@@ -56,5 +56,10 @@ module.exports = { etapa: 'Documentos', testes: [
     certo(x && x.lancamento === 'LREC1' && x.valor === 500 && x.tipo === 'Comprovante', 'comprovante não ficou no pagamento: ' + JSON.stringify(x && Object.assign({}, x, { conteudo: undefined, miniatura: undefined })));
     certo(st.linhas('extrato').length === n0, 'registrou o pagamento de novo');
     certo(!(await p.$('#rcA-LREC1')), 'o botão continua lá depois de anexar');
+    await abrirJob(p, 'JREC');
+    certo(/1 pagamento · último em 15\/set/.test(await p.textContent('.jres .jpags summary')), 'sem o resumo dos pagamentos embaixo do "falta"');
+    await clica(p, '.jres .jpags summary');
+    const lin = (await p.textContent('.jres .jpags .jpag')).replace(/\s+/g, ' ');
+    certo(/15\/09\/2026/.test(lin) && /PicPay/.test(lin) && /com comprovante/.test(lin) && /R\$\s500,00/.test(lin) && await p.isVisible('.jres .jpags [data-a=verX]'), 'pagamento na lista: ' + lin);
   }],
 ] };

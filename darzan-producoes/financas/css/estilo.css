@@ -1391,3 +1391,27 @@ body{min-height:100dvh}
 .lnk-novo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px 12px;margin-top:12px;align-items:end}
 .lnk-novo .btn2{grid-column:1/-1;width:100%}
 @media (max-width:420px){.lnk-novo{grid-template-columns:minmax(0,1fr)}}
+
+/* v98: pagamentos do cliente embaixo do "falta" (abre e fecha) */
+.jpags{border-top:1px solid var(--stroke);padding-top:8px}
+.jpags summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.86rem;font-weight:600;color:var(--blue-hi);min-height:36px}
+.jpags summary::-webkit-details-marker{display:none}
+.jpags summary svg{width:16px;height:16px;flex:none}
+.jpags summary span{flex:1}
+.jpags[open] summary>svg:last-child{transform:rotate(180deg)}
+.jpag{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid rgba(255,255,255,.06)}
+.jpag>span{flex:1;min-width:0;display:grid;gap:2px}
+.jpag>span b{font-size:.9rem}
+.jpag small{color:var(--muted);font-size:.76rem}
+/* Distribuir nas metas */
+.m-acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.dist{display:grid;gap:10px;margin-top:14px}
+.dist-l{display:grid;grid-template-columns:minmax(0,1fr) 92px auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--stroke);border-radius:14px;background:rgba(255,255,255,.04)}
+.dist-l>span{display:grid;gap:2px;min-width:0}
+.dist-l small{color:var(--muted);font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dist-p{position:relative;display:block}
+.dist-p .txt{padding-right:26px;text-align:right;min-height:42px}
+.dist-p i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);font-size:.85rem}
+.dist-v{min-width:84px;text-align:right;font-size:.9rem}
+.dist-livre{margin:12px 2px 0;font-size:.86rem;color:var(--muted)}
+@media (max-width:380px){.dist-l{grid-template-columns:minmax(0,1fr) 84px}.dist-v{grid-column:1/-1;text-align:left}}
