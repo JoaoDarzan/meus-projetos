@@ -120,21 +120,20 @@ module.exports = { etapa: 'Trabalhos: quadro, recorrentes e balanço', testes: [
     const p = await abrir({ aparelho: 'iphone-15' });
     await p.evaluate(() => { A.ui.view = 'trabalhos'; A.render(false); });
     await clica(p, '#view .job[data-id="JA"]');
-    certo(await p.isVisible('#jAnx [data-a=recarregarX]') && !(await p.$('#aArq-comprovante')), 'sem a tabela: avisa e oferece tentar de novo');
+    certo(await p.isVisible('#jAnx [data-a=recarregarX]') && !(await p.$('#rArq')), 'sem a tabela: avisa e oferece tentar de novo');
     st.criarTabela('anexos');
     await clica(p, '#jAnx [data-a=recarregarX]');
-    await p.waitForSelector('#aArq-comprovante', { state: 'attached' });
+    await p.waitForSelector('#rArq', { state: 'attached' });
     certo(!/rodar a atualização|Não consegui carregar/.test(await p.textContent('#jAnx')), 'o aviso sumiu sem precisar fechar o app');
-    await p.setInputFiles('#aArq-comprovante', PNG);
-    await p.waitForSelector('#s2 #xVer img'); await calmo(p);
-    const x = st.linhas('anexos')[0];
-    certo(x && x.tipo === 'Comprovante' && x.arquivo === 'image/jpeg' && x.nome === 'print do pix', 'print PNG vira JPEG leve: ' + JSON.stringify(x && Object.assign({}, x, { conteudo: undefined })));
-    await p.selectOption('#xL', 'LX1'); await clica(p, '#s2 .save'); await calmo(p);
+    /* comprovante de um pagamento que já estava no trabalho (300 em dia 05): guarda nele, não registra outro */
+    await p.fill('#rV', '300'); await p.fill('#rDt', m0 + '-06');
+    await p.setInputFiles('#rArq', PNG); await calmo(p);
+    await clica(p, '#s2 [data-a=receber]'); await p.waitForSelector('#jRec .vercomp'); await calmo(p);
     const y = st.linhas('anexos')[0];
-    certo(y.lancamento === 'LX1' && y.valor === 300 && y.data === m0 + '-05', 'ligado ao recebimento (valor e data dele): ' + JSON.stringify(Object.assign({}, y, { conteudo: undefined })));
-    certo(await p.isVisible('#jRec .vercomp'), 'o recebimento mostra "Ver comprovante"');
-    await p.setInputFiles('#aArq-comprovante', { name: 'foto.heic', mimeType: 'image/heic', buffer: Buffer.from('nao-e-uma-foto-que-o-chrome-abre') });
-    await p.waitForSelector('#s2 #xVer'); await calmo(p);
+    certo(y && y.tipo === 'Comprovante' && y.arquivo === 'image/jpeg' && y.lancamento === 'LX1' && y.valor === 300, 'print PNG vira JPEG e fica no recebimento que já existia: ' + JSON.stringify(y && Object.assign({}, y, { conteudo: undefined })));
+    certo(st.linhas('extrato').filter(l => /Trabalho JA/.test(l.obs) && l.valor === 300).length === 1, 'registrou o mesmo pagamento 2 vezes');
+    await p.fill('#rV', '50'); await p.setInputFiles('#rArq', { name: 'foto.heic', mimeType: 'image/heic', buffer: Buffer.from('nao-e-uma-foto-que-o-chrome-abre') }); await calmo(p);
+    await clica(p, '#s2 [data-a=receber]'); await calmo(p); await p.waitForTimeout(400);
     certo(st.linhas('anexos').some(a => a.arquivo === 'image/heic'), 'foto que o navegador não abre (HEIC) entra como está');
   }],
   ['tela cheia com zoom e botão de compartilhar/salvar', async (st, abrir) => {

@@ -716,6 +716,9 @@ window.A = window.A || {};
   c.entregas = j => String(j['ENTREGAS'] || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^\[([ xX])\]\s*(.*)$/), feito = !!m && m[1] !== ' ';
     const ps = (m ? m[2] : x).split(' | '), prazo = ps.find((q, i) => i && /^\d{4}-\d{2}-\d{2}$/.test(q)) || '', link = ps.find((q, i) => i && /^https?:\/\//i.test(q)) || '';
     return { feito, nome: ps.filter((q, i) => !i || (q !== prazo && q !== link)).join(' | '), prazo, link }; });
+  c.links = j => String((j && j['CONTRATO']) || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => { const p = x.split(' | ').map(y => y.trim());
+    const url = p.find(y => /^https?:\/\//i.test(y)) || ''; return url ? { nome: p[0] === url ? '' : p[0], url, data: p.find(y => /^\d{4}-\d\d-\d\d$/.test(y)) || '' } : { nome: x, url: '', data: '' }; });
+  c.textoLinks = ls => ls.map(l => [l.nome || (l.url ? '' : 'Link'), l.url, l.data].filter(Boolean).join(' | ')).join('\n');
   c.textoEntregas = lista => lista.map(e => `[${e.feito ? 'x' : ' '}] ${[e.nome, e.prazo, e.link].filter(Boolean).join(' | ')}`).join('\n');
   /* visitas técnicas e reuniões de um trabalho (ficam no CRM do trabalho) */
   c.visitas = j => (Array.isArray(c.crm(j).visitas) ? c.crm(j).visitas : []).slice().sort((a, b) => (a.data + (a.hora || '')) < (b.data + (b.hora || '')) ? -1 : 1);

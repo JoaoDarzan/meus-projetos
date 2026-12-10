@@ -3,7 +3,7 @@ const { calmo, clica, certo, conferirLayout } = require('../ajuda');
 const PNG = { name: 'print do pix.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') };
 const abrirJob = async (p, id) => { await p.evaluate(() => { document.getElementById('scrim2').hidden = true; A.ui.view = 'trabalhos'; A.ui.jseg = 'lista'; A.render(false); }); await clica(p, `#view [data-a=editJ][data-id="${id}"]`); await p.waitForSelector('#s2 #jAnx'); };
 module.exports = { etapa: 'Documentos', testes: [
-  ['nota fiscal, comprovante e contrato em grupos, cada um com miniatura', async (st, abrir) => {
+  ['nota fiscal, comprovante e contrato em grupos, cada um com miniatura; comprovante só pelo botão de Recebimentos (já registra)', async (st, abrir) => {
     st.tabelas.trabalhos.push({ id: 'JDOC1', user_id: 'u-joao', cliente: 'Cliente Doc', tipo_de_evento: 'Corporativo', data_do_evento: '2026-11-10', etapa: 'Fechado', valor_total: 1500 });
     const p = await abrir({ aparelho: 'iphone-15' });
     await p.waitForTimeout(800); await calmo(p);
@@ -13,7 +13,9 @@ module.exports = { etapa: 'Documentos', testes: [
     await p.setInputFiles('#aArq-nota', { name: 'nota_123.pdf', mimeType: 'application/pdf', buffer: pdf });
     await p.waitForSelector('#s2 .xver canvas', { timeout: 15000 });
     await abrirJob(p, 'JDOC1');
-    await p.setInputFiles('#aArq-comprovante', PNG); await p.waitForSelector('#s2 .xver img', { timeout: 15000 });
+    certo(!(await p.$('#aArq-comprovante')) && (await p.$$('#s2 input[type=file]#rArq')).length === 1, 'tem de ter um botão só para o comprovante (o de Recebimentos)');
+    await p.fill('#rV', '500'); await p.setInputFiles('#rArq', PNG); await calmo(p); await clica(p, '#s2 [data-a=receber]'); await p.waitForSelector('#jRec .vercomp', { timeout: 15000 }); await calmo(p);
+    certo(st.linhas('extrato').some(l => /Trabalho JDOC1/.test(l.obs) && l.valor === 500 && l.status === 'Pago'), 'comprovante não virou o recebimento');
     await abrirJob(p, 'JDOC1');
     const gs = await p.$$eval('#jAnx .xgrupo', g => Object.fromEntries(g.map(x => [x.dataset.g, [...x.querySelectorAll('.xmini')].map(m => [m.querySelector('.t').textContent, !!m.querySelector('img[src^="data:image/jpeg"]')])])));
     certo(JSON.stringify(gs.nota) === '[["nota 123",true]]', 'nota fiscal: ' + JSON.stringify(gs));
@@ -21,5 +23,26 @@ module.exports = { etapa: 'Documentos', testes: [
     const tipos = await p.evaluate(() => A.db.linhas('ANEXOS').map(x => x['TIPO'] + ':' + (x['MINIATURA'] || '').slice(0, 15)).sort());
     certo(tipos.join() === 'Comprovante:data:image/jpeg,Nota fiscal:data:image/jpeg', 'gravou: ' + tipos);
     await conferirLayout(p, 'documentos em grupos');
+  }],
+  ['v96: links enviados ao cliente (guardar, abrir, tirar), sem o campo "Contrato (link)"; WhatsApp com a logo', async (st, abrir) => {
+    st.tabelas.trabalhos.push({ id: 'JLNK', user_id: 'u-joao', cliente: 'Cliente Link', tipo_de_evento: 'Corporativo', data_do_evento: '2026-11-10', etapa: 'Fechado', valor_total: 900, telefone: '(19) 98888-1212', contrato: 'https://antigo.example.com/contrato' });
+    const p = await abrir({ larg: 360, alt: 740 });
+    await abrirJob(p, 'JLNK');
+    certo(!(await p.$('#jK')), 'o campo "Contrato (link)" ainda está lá');
+    certo(await p.$eval('#jRec a.whats', a => !!a.querySelector('svg.wlogo') && /Lembrar no WhatsApp/.test(a.textContent)), 'botão do WhatsApp sem a logo');
+    certo(/antigo\.example\.com/.test(await p.textContent('#jLnk')), 'o link de contrato antigo sumiu');
+    await p.fill('#lkN', 'Drive das fotos'); await p.fill('#lkU', 'drive.google.com/drive/folders/teste123'); await clica(p, '#jLnk [data-a=addLink]'); await calmo(p);
+    let j = st.linhas('trabalhos').find(x => x.id === 'JLNK');
+    certo(/^https:\/\/antigo\.example\.com\/contrato\nDrive das fotos \| https:\/\/drive\.google\.com\/drive\/folders\/teste123 \| \d{4}-\d\d-\d\d$/.test(j.contrato), 'links guardados: ' + j.contrato);
+    const as = await p.$$eval('#jLnk .lnk a', xs => xs.map(a => [a.getAttribute('href'), a.target, a.textContent]));
+    certo(as.length === 2 && as[1][0] === 'https://drive.google.com/drive/folders/teste123' && as[1][1] === '_blank' && /Drive das fotos/.test(as[1][2]), 'link não abre: ' + JSON.stringify(as));
+    await p.fill('#lkU', 'javascript:alert(1)'); await clica(p, '#jLnk [data-a=addLink]'); await calmo(p);
+    certo(!/javascript/.test(st.linhas('trabalhos').find(x => x.id === 'JLNK').contrato), 'aceitou link perigoso');
+    await clica(p, '#jLnk [data-a=tiraLink][data-v="0"]'); await calmo(p);
+    j = st.linhas('trabalhos').find(x => x.id === 'JLNK');
+    certo(!/antigo/.test(j.contrato) && /teste123/.test(j.contrato), 'tirar o link: ' + j.contrato);
+    await clica(p, '#s2 .save'); await calmo(p);
+    certo(/teste123/.test(st.linhas('trabalhos').find(x => x.id === 'JLNK').contrato), 'salvar o trabalho apagou os links');
+    await abrirJob(p, 'JLNK'); await conferirLayout(p, 'links e recebimentos no celular');
   }],
 ] };

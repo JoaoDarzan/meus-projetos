@@ -67,10 +67,11 @@
   function anel(p, tam, esp, cor) { const r = (tam - esp) / 2, cf = 2 * Math.PI * r; return `<svg viewBox="0 0 ${tam} ${tam}" width="${tam}" height="${tam}"><circle cx="${tam / 2}" cy="${tam / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="${esp}"/><circle class="rg" cx="${tam / 2}" cy="${tam / 2}" r="${r}" fill="none" stroke="${cor}" stroke-width="${esp}" stroke-linecap="round" stroke-dasharray="${cf}" stroke-dashoffset="${cf}" data-off="${cf * (1 - Math.min(Math.max(p, 0), 1))}"/></svg>`; }
   const foto = () => window.FOTO_JOAO ? `<img class="ava" src="${window.FOTO_JOAO}" alt="">` : `<span class="ava" style="display:grid;place-items:center;background:linear-gradient(135deg,#ffe08a,#c98a2a);color:#3a2500;font-weight:800">JD</span>`;
   /* botão "Lembrar no WhatsApp" (abre o WhatsApp com a mensagem pronta; você confere e envia) */
+  const WA_LOGO = '<svg class="wlogo" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35m-5.42 7.4h-.01a9.87 9.87 0 01-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 01-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 012.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0012.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 005.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.48-8.41z"/></svg>';
   const botaoWhats = (j, valor, venc, mini) => {
     const link = j && c.linkWhats(j, valor, venc);
-    if (link) return `<a class="whats${mini ? ' mini' : ''}" href="${u.esc(link)}" target="_blank" rel="noopener noreferrer">${u.svg('message-circle')}${mini ? 'Lembrar' : 'Lembrar no WhatsApp'}</a>`;
-    return j && !mini ? `<button type="button" class="whats sem" data-a="editJ" data-id="${u.esc(j.ID)}" data-foco="jW">${u.svg('message-circle')}Coloque o WhatsApp do cliente para lembrar</button>` : '';
+    if (link) return `<a class="whats${mini ? ' mini' : ''}" href="${u.esc(link)}" target="_blank" rel="noopener noreferrer">${WA_LOGO}${mini ? 'Lembrar' : 'Lembrar no WhatsApp'}</a>`;
+    return j && !mini ? `<button type="button" class="whats sem" data-a="editJ" data-id="${u.esc(j.ID)}" data-foco="jW">${u.svg('plus')}Adicionar o WhatsApp do cliente para lembrar</button>` : '';
   };
   /* tarefa de receber parcela de um trabalho: de qual trabalho é */
   const jobDoLanc = id => { const l = db.achar('EXTRATO', id), m = l && String(l['OBS'] || '').match(/Trabalho (J[\w-]+)/); return m ? db.achar('TRABALHOS', m[1]) : null; };
@@ -1537,15 +1538,33 @@
     const miniX = x => `<button type="button" class="xmini" data-a="verX" data-id="${u.esc(x.ID)}" aria-label="Abrir ${u.esc(x['NOME'] || x['TIPO'])}">${x['MINIATURA'] ? `<img src="${u.esc(u.dadoSeguro(x['MINIATURA']))}" alt="">` : `<i>${u.svg(/pdf/.test(x['ARQUIVO']) ? 'file-text' : 'image')}</i>`}<span class="t">${u.esc(x['NOME'] || x['TIPO'])}</span><span class="m">${u.esc([c.num(x['VALOR']) ? u.brl(c.num(x['VALOR'])) : '', x['DATA'] ? u.dm(String(x['DATA'])) : '', tipoArq(x['ARQUIVO'])].filter(Boolean).join(' · '))}</span></button>`;
     return `<h4>${u.svg('paperclip')} Documentos${xs.length ? ` · ${xs.length}` : ''}</h4>
       ${semAnexos() ? `<div class="aviso">Não consegui carregar os anexos agora (sem internet?). <button type="button" class="chip mini" data-a="recarregarX" data-id="${u.esc(j.ID)}">${u.svg('refresh-cw')}Tentar de novo</button></div>`
-        : GRUPOS_ANX.map(([k, nome, tipos, tipo, ic, dica]) => { const g = xs.filter(x => tipos.includes(x['TIPO'] || 'Outro') || (k === 'contrato' && !GRUPOS_ANX.some(G => G[2].includes(x['TIPO'])))); return `<div class="xgrupo" data-g="${k}"><div class="xgh"><b>${u.svg(ic)}${nome}${g.length ? ` · ${g.length}` : ''}</b><label class="chip mini" for="aArq-${k}">${u.svg('plus')}Anexar</label><input type="file" id="aArq-${k}" data-tipo="${u.esc(tipo)}" accept="image/*,application/pdf" hidden></div>
-          ${g.length ? `<div class="xminis">${g.map(miniX).join('')}</div>` : `<p class="c-muted xvazio">${dica}</p>`}</div>`; }).join('') + `<p class="c-muted" id="aSt" style="font-size:.82rem;margin:8px 2px 0" hidden></p>`}`;
+        : GRUPOS_ANX.map(([k, nome, tipos, tipo, ic, dica]) => { const g = xs.filter(x => tipos.includes(x['TIPO'] || 'Outro') || (k === 'contrato' && !GRUPOS_ANX.some(G => G[2].includes(x['TIPO'])))); return `<div class="xgrupo" data-g="${k}"><div class="xgh"><b>${u.svg(ic)}${nome}${g.length ? ` · ${g.length}` : ''}</b>${k === 'comprovante' ? '' : `<label class="chip mini" for="aArq-${k}">${u.svg('plus')}Anexar</label><input type="file" id="aArq-${k}" data-tipo="${u.esc(tipo)}" accept="image/*,application/pdf" hidden>`}</div>
+          ${g.length ? `<div class="xminis">${g.map(miniX).join('')}</div>` : ''}${k === 'comprovante' ? `<p class="c-muted xvazio">Para anexar, use “Anexar comprovante” em Recebimentos, logo abaixo: o app lê o valor e já registra o que entrou.</p>` : g.length ? '' : `<p class="c-muted xvazio">${dica}</p>`}</div>`; }).join('') + `<p class="c-muted" id="aSt" style="font-size:.82rem;margin:8px 2px 0" hidden></p>`}`;
+  }
+  /* links que você mandou ao cliente (Drive, site do orçamento, entrega…): ficam guardados no trabalho, mesmo se a conversa sumir */
+  const dominio = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+  function linksJob(j) {
+    const ls = c.links(j);
+    return `<h4>${u.svg('link')} Links enviados ao cliente${ls.length ? ` · ${ls.length}` : ''}</h4>
+      ${ls.length ? `<div class="lnks">${ls.map((l, i) => `<div class="lnk">${l.url ? `<a href="${u.esc(l.url)}" target="_blank" rel="noopener noreferrer">${u.svg('external-link')}<span><b>${u.esc(l.nome || dominio(l.url))}</b><small>${u.esc([l.nome ? dominio(l.url) : '', l.data ? 'mandado em ' + u.dm(l.data) : ''].filter(Boolean).join(' · '))}</small></span></a>` : `<span class="lnk-txt">${u.esc(l.nome)}</span>`}<button type="button" class="x" data-a="tiraLink" data-id="${u.esc(j.ID)}" data-v="${i}" aria-label="Tirar o link">${u.svg('x')}</button></div>`).join('')}</div>` : '<p class="c-muted xvazio">Drive, site do orçamento, entrega, contrato… Guarde aqui tudo o que mandou para o cliente.</p>'}
+      <div class="lnk-novo">${campo('Nome', `<input class="txt" id="lkN" placeholder="Ex.: Drive das fotos">`)}${campo('Link', `<input class="txt" id="lkU" type="url" inputmode="url" placeholder="https://…">`)}<button type="button" class="btn2" data-a="addLink" data-id="${u.esc(j.ID)}">${u.svg('plus')}Guardar link</button></div>`;
+  }
+  function mexerLinks(id, f) { const j = db.achar('TRABALHOS', id); if (!j) return; const ls = c.links(j); f(ls); db.salvar('TRABALHOS', { ID: id, 'CONTRATO': c.textoLinks(ls) }); refazJob(id, ['jLnk']); }
+  function addLink(id) {
+    let url = val('lkU').trim(); const nome = val('lkN').trim().replace(/\s*\|\s*/g, ' ');
+    if (!url) { toast('Cole o link'); return; }
+    if (/^[a-z][\w+.-]*:/i.test(url) && !/^https?:\/\//i.test(url)) { toast('Só links que começam com https://'); return; }
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    if (!/\./.test(dominio(url)) || /\s/.test(url)) { toast('Esse link não parece certo'); return; }
+    mexerLinks(id, ls => ls.push({ nome, url, data: u.hoje() })); toast('Link guardado');
   }
   function recebimentosJob(j) {
     const recs = c.recebimentos(j), prev = c.parcelasPrevistas(j), tot = c.num(j['VALOR TOTAL']);
     return `<h4>${u.svg('hand-coins')} Recebimentos · ${u.brl(c.recebido(j))}${tot ? ` de ${u.brl(tot)}` : ''}</h4>${recs.map(l => { const x = anexoDoLanc(l.id); return linhaL(l) + (x ? `<button type="button" class="vercomp" data-a="verX" data-id="${u.esc(x.ID)}">${u.svg('receipt')}Ver comprovante</button>` : ''); }).join('') || '<p class="c-muted" style="font-size:.86rem">Nada recebido ainda.</p>'}
-      ${prev.length ? `<p class="c-muted" style="font-size:.84rem;margin:10px 2px 4px">${u.svg('calendar-clock')} Parcelas a receber (aparecem nas Tarefas, com aviso no celular):</p>${prev.map(l => linhaL(l) + `<div class="whatsl">${botaoWhats(j, l.valor, l.data)}</div>`).join('')}` : (c.faltaReceber(j) > 0 && j['ETAPA'] !== 'Orçamento' ? `<div class="whatsl">${botaoWhats(j, c.faltaReceber(j), null)}</div>` : '')}
-      <div class="panel" style="margin-top:10px;padding:12px"><b style="font-size:.9rem">Registrar recebimento</b><div class="grid2" style="margin-top:8px"><input class="txt num" id="rV" inputmode="decimal" placeholder="R$ 0,00" aria-label="Valor recebido"><select class="txt" id="rB" aria-label="Banco">${opts(c.BANCOS, 'PicPay')}</select></div><div class="grid2" style="margin-top:8px"><input class="txt" id="rD" placeholder="Ex.: sinal, parcela" aria-label="Descrição"><input class="txt" id="rDt" type="date" value="${u.esc(u.hoje())}" aria-label="Data"></div>
-        ${semAnexos() ? '' : `<label class="btn2 comp" for="rArq">${u.svg('paperclip')}<span id="rArqN">Anexar comprovante (opcional)</span></label><input type="file" id="rArq" hidden>`}
+      ${prev.length ? `<p class="c-muted" style="font-size:.84rem;margin:10px 2px 4px">${u.svg('calendar-clock')} Parcelas a receber (aparecem nas Tarefas, com aviso no celular):</p>${prev.map(l => linhaL(l) + `<div class="whatsl">${botaoWhats(j, l.valor, l.data)}</div>`).join('')}` : (c.faltaReceber(j) > 0 && j['ETAPA'] !== 'Orçamento' ? `<div class="whats-linha">${botaoWhats(j, c.faltaReceber(j), null)}</div>` : '')}
+      <div class="panel rec-novo"><b>Registrar recebimento</b>
+        ${semAnexos() ? '' : `<label class="btn2 comp" for="rArq">${u.svg('paperclip')}<span id="rArqN">Anexar comprovante</span></label><input type="file" id="rArq" accept="image/*,application/pdf" hidden><small class="rec-dica">O app lê o valor, a data e o banco e já registra. Sem comprovante? Preencha e toque em Registrar.</small>`}
+        <div class="grid2">${campo('Valor', `<input class="txt num" id="rV" inputmode="decimal" placeholder="R$ 0,00" aria-label="Valor recebido">`)}${campo('Banco', `<select class="txt" id="rB" aria-label="Banco">${opts(c.BANCOS, 'PicPay')}</select>`)}</div><div class="grid2">${campo('O que foi', `<input class="txt" id="rD" placeholder="Ex.: sinal, parcela" aria-label="Descrição">`)}${campo('Dia', `<input class="txt" id="rDt" type="date" value="${u.esc(u.hoje())}" aria-label="Data">`)}</div>
         <button type="button" class="btn2 pri" data-a="receber" data-id="${u.esc(j.ID)}" data-sub="${u.esc(SUBJ[j['TIPO DE EVENTO']] || 'Evento')}" style="width:100%;margin-top:10px">${u.svg('plus')}Registrar</button></div>`;
   }
   /* freelas e gastos do trabalho: cada um vira um gasto previsto (de qualquer banco) ligado ao trabalho; o robô liga quando o Pix sair */
@@ -1588,7 +1607,7 @@
         if (/pdf/.test(tipo)) { const doc = await (await carregarPdfjs()).getDocument({ data: bytesDe(dado), isEvalSupported: false }).promise; let txt = '';
           for (let n = 1; n <= Math.min(doc.numPages, 2); n++) txt += ' ' + (await (await doc.getPage(n)).getTextContent()).items.map(i => i.str).join(' ');
           return c.lerComprovante(txt); }
-        if (/^image\//.test(tipo)) return c.lerComprovante(await lerImagem(dado));
+        if (/^image\/(jpeg|png|webp|gif)$/.test(tipo)) return c.lerComprovante(await lerImagem(dado)); /* foto que o navegador não abre (HEIC): não dá para ler, fica para digitar */
         return {}; })();
       const d = await Promise.race([ler, new Promise(ok => setTimeout(() => ok({ tempo: true }), 60000))]);
       aguarde(false);
@@ -1626,7 +1645,7 @@
       <div class="etapas" role="group" aria-label="Etapa">${ETAPAS.concat([['Recorrente', '#c9a7ff'], ['Perdido', '#ff8f8f']]).map(([n, cor]) => `<button type="button" class="chip" data-a="etapaJ" ${ed ? `data-id="${u.esc(j.ID)}"` : ''} data-v="${u.esc(n)}" aria-pressed="${et0 === n}" style="--c:${cor}"><i></i>${n}</button>`).join('')}</div><input type="hidden" id="jE" value="${u.esc(et0)}">
       ${ed && tot ? `<div class="jres"><div class="money"><i style="width:${Math.min(rec / tot, 1) * 100}%"></i></div><div class="mrow num"><span>${u.brl(rec)} de ${u.brl(tot)}</span>${falta > 0 ? `<b class="c-warn">falta ${u.brl(falta)}</b>` : '<b class="c-in">pago</b>'}</div>${prox ? `<small>Próxima parcela: ${u.brl(prox.valor)} em ${u.dm(prox.data)}</small>` : ''}</div>` : ''}
       ${ed ? blocoVenda(j) : ''}
-      ${ed ? `<div class="jsec" id="jVid">${videosJob(j)}</div><div class="jsec" id="jVis">${visitasJob(j)}</div><div class="jsec" id="jAnx">${anexosJob(j)}</div><div class="jsec" id="jRec">${recebimentosJob(j)}</div><div class="jsec"><h4>${u.svg('pencil')} Dados do trabalho</h4></div>` : ''}
+      ${ed ? `<div class="jsec" id="jVid">${videosJob(j)}</div><div class="jsec" id="jVis">${visitasJob(j)}</div><div class="jsec" id="jAnx">${anexosJob(j)}</div><div class="jsec" id="jLnk">${linksJob(j)}</div><div class="jsec" id="jRec">${recebimentosJob(j)}</div><div class="jsec"><h4>${u.svg('pencil')} Dados do trabalho</h4></div>` : ''}
       ${ed ? `<button type="button" class="btn2" data-a="abreCli" data-v="${u.esc(c.chaveCliente(j))}" style="width:100%;margin-bottom:12px">${u.svg('user')}Ver ficha do cliente</button>` : ''}
       ${campo('Cliente ou casal', `<input class="txt" id="jC" required value="${u.esc(j ? j['CLIENTE'] : (novo && novo['CLIENTE']) || '')}" placeholder="Ex.: Ana e Pedro">`)}
       ${campo('Tipo de evento', `<select class="txt" id="jT">${opts(Object.keys(TIPOEV), j ? j['TIPO DE EVENTO'] : (novo && novo['TIPO DE EVENTO']) || 'Casamento')}</select>`)}
@@ -1637,7 +1656,7 @@
       <div class="grid2">${campo('Paga por mês', `<input class="txt num" id="jPm" inputmode="decimal" value="${u.esc(j && c.num(j['PARCELA MENSAL']) ? String(c.num(j['PARCELA MENSAL']).toFixed(2)).replace('.', ',') : '')}" placeholder="se paga parcelado">`)}${campo('Todo dia', `<input class="txt num" id="jPd" inputmode="numeric" value="${u.esc(j && j['DIA DA PARCELA'] ? parseInt(j['DIA DA PARCELA'], 10) : '')}" placeholder="ex.: 26">`)}</div>
       ${campo('O que foi fechado', `<input class="txt" id="jF" value="${u.esc(j ? j['O QUE FOI FECHADO'] || '' : '')}" placeholder="Ex.: Teaser + filme completo + 10 reels">`)}
       ${campo('Briefing / orçamento', `<textarea class="txt" id="jBr" rows="5" placeholder="Horário, equipe, o que está incluso, adicionais…">${u.esc(j ? j['BRIEFING'] || '' : '')}</textarea>`)}
-      <div class="grid2">${campo('WhatsApp', `<input class="txt" id="jW" inputmode="tel" value="${u.esc(j ? j['TELEFONE'] || '' : (novo && novo['TELEFONE']) || '')}" placeholder="(19) 9…">`)}${campo('Contrato (link)', `<input class="txt" id="jK" value="${u.esc(j ? j['CONTRATO'] || '' : '')}" placeholder="ou anexe o PDF acima">`)}</div>
+      ${campo('WhatsApp do cliente', `<input class="txt" id="jW" inputmode="tel" value="${u.esc(j ? j['TELEFONE'] || '' : (novo && novo['TELEFONE']) || '')}" placeholder="(19) 9…">`)}
       ${campo('Anotações', `<textarea class="txt" id="jO">${u.esc(j ? j['OBS'] || '' : '')}</textarea>`)}
       ${sem.has('briefing') ? '<p class="aviso">Briefing, vídeos e parcela mensal só ficam salvos depois de rodar a atualização no Supabase (atualizacao-trabalhos.sql).</p>' : ''}
       ${ed ? '' : `<div class="jsec" id="jAnxN">${anexosNovo()}</div>`}
@@ -1646,7 +1665,7 @@
         const nome = val('jC').trim(); if (!nome) { toast('Coloque o nome do cliente'); return false; }
         const pm = u.num(val('jPm')), pd = parseInt(val('jPd'), 10), og = $('oOg') ? val('oOg') : null;
         const idJ = j ? j.ID : db.novoId('TRABALHOS'), fila = j ? [] : pendNovo.splice(0);
-        db.salvar('TRABALHOS', Object.assign({ ID: idJ }, { 'CLIENTE': nome, 'TIPO DE EVENTO': val('jT'), 'ETAPA': val('jE') || 'Orçamento', 'DATA DO EVENTO': val('jD'), 'ENTREGA': val('jEn'), 'VALOR TOTAL': val('jV') ? u.r2(u.num(val('jV'))) : '', 'LOCAL': val('jL'), ...(() => { if (c.semCrm()) return {}; const k0 = c.crm(j), h = c.HORA_OK(val('jH')) ? val('jH') : '', hf = h && c.HORA_OK(val('jHf')) ? val('jHf') : ''; if (og === null && (k0.hora || '') === h && (k0.fim || '') === hf) return {}; return { 'CRM': JSON.stringify(Object.assign(k0, og !== null ? { origem: og } : {}, { hora: h, fim: hf })) }; })(), 'O QUE FOI FECHADO': val('jF'), 'BRIEFING': val('jBr'), 'PARCELA MENSAL': pm > 0 ? u.r2(pm) : '', 'DIA DA PARCELA': pd >= 1 && pd <= 31 ? pd : '', 'TELEFONE': val('jW'), 'CONTRATO': val('jK'), 'OBS': val('jO') }));
+        db.salvar('TRABALHOS', Object.assign({ ID: idJ }, { 'CLIENTE': nome, 'TIPO DE EVENTO': val('jT'), 'ETAPA': val('jE') || 'Orçamento', 'DATA DO EVENTO': val('jD'), 'ENTREGA': val('jEn'), 'VALOR TOTAL': val('jV') ? u.r2(u.num(val('jV'))) : '', 'LOCAL': val('jL'), ...(() => { if (c.semCrm()) return {}; const k0 = c.crm(j), h = c.HORA_OK(val('jH')) ? val('jH') : '', hf = h && c.HORA_OK(val('jHf')) ? val('jHf') : ''; if (og === null && (k0.hora || '') === h && (k0.fim || '') === hf) return {}; return { 'CRM': JSON.stringify(Object.assign(k0, og !== null ? { origem: og } : {}, { hora: h, fim: hf })) }; })(), 'O QUE FOI FECHADO': val('jF'), 'BRIEFING': val('jBr'), 'PARCELA MENSAL': pm > 0 ? u.r2(pm) : '', 'DIA DA PARCELA': pd >= 1 && pd <= 31 ? pd : '', 'TELEFONE': val('jW'), 'OBS': val('jO') }));
         const cops = custosOps(idJ, nome, val('jD'), ($('cusL').dataset.tirados || '').split(',').filter(Boolean)); if (cops.length) db.lote(cops);
         db.garantirFixas(); fechar(); render(false); toast(j ? 'Trabalho atualizado' : 'Trabalho criado');
         /* tinha documentos esperando: abre a ficha do trabalho novo e guarda um por um (dá para ver chegando) */
@@ -1678,14 +1697,17 @@
   /* troca só um pedaço da ficha (o que você digitou nos outros campos continua lá) */
   function refazJob(id, secoes) {
     const j = db.achar('TRABALHOS', id); if (!j) return;
-    const f = { jVid: videosJob, jAnx: anexosJob, jRec: recebimentosJob };
+    const f = { jVid: videosJob, jAnx: anexosJob, jLnk: linksJob, jRec: recebimentosJob };
     secoes.forEach(k => { const el = $(k); if (el) el.innerHTML = f[k](j); });
     ligarArquivosJob(j); render(false);
   }
   function ligarArquivosJob(j) {
     GRUPOS_ANX.forEach(([k, , , tipo]) => { const a = $('aArq-' + k); if (a) a.onchange = async ev => { const arq = ev.target.files[0]; ev.target.value = ''; if (!arq) return; const id = await anexar(j.ID, arq, { 'TIPO': tipo }); if (id) verAnexo(id, true); }; });
-    const r = $('rArq'); if (r) r.onchange = async ev => { const arq = ev.target.files[0]; $('rArqN').textContent = arq ? arq.name : 'Anexar comprovante (opcional)'; if (!arq) return;
-      const d = await dadosDoArquivo(arq); if (d.valor && !u.num(val('rV'))) $('rV').value = String(d.valor.toFixed(2)).replace('.', ','); if (d.data && $('rDt')) $('rDt').value = d.data; if (d.banco && $('rB')) $('rB').value = d.banco; };
+    const r = $('rArq'); if (r) r.onchange = async ev => { const arq = ev.target.files[0]; $('rArqN').textContent = arq ? arq.name : 'Anexar comprovante'; if (!arq) return;
+      const vazio = !u.num(val('rV')), d = await dadosDoArquivo(arq); if (d.valor && vazio) $('rV').value = String(d.valor.toFixed(2)).replace('.', ','); if (d.data && $('rDt')) $('rDt').value = d.data; if (d.banco && $('rB')) $('rB').value = d.banco;
+      /* um botão só: comprovante com o valor lido já vira o recebimento (ou se junta ao que já estava registrado) */
+      if (d.valor && vazio) { const bt = document.querySelector('#s2 [data-a=receber]'); if (bt) receber(j.ID, bt.dataset.sub); }
+      else if (vazio) toast('Não consegui ler o valor: digite e toque em Registrar'); };
   }
   function mexerVideos(id, f) {
     const j = db.achar('TRABALHOS', id), vs = c.entregas(j);
@@ -1726,8 +1748,10 @@
     const j = db.achar('TRABALHOS', id), v = u.num(val('rV')), arq = $('rArq') && $('rArq').files[0];
     if (!(v > 0)) { toast('Digite o valor recebido'); return; }
     const data = val('rDt') || u.hoje(), desc = val('rD').trim() || 'pagamento';
-    const lid = gravarRecebido(j, v, data, val('rB'), desc, sub);
-    confete(innerWidth / 2, 200); toast(`Recebido ${u.brl(v)} de ${j['CLIENTE']}`);
+    /* comprovante de um pagamento que já está no trabalho (mesmo valor, até 7 dias, sem comprovante): só guarda nele, não registra de novo */
+    const ja = arq && c.recebimentos(j).find(l => Math.abs(l.valor - v) < 0.011 && Math.abs(new Date(l.data) - new Date(data)) <= 7 * 864e5 && !anexoDoLanc(l.id));
+    const lid = ja ? ja.id : gravarRecebido(j, v, data, val('rB'), desc, sub);
+    if (ja) toast(`Esse pagamento de ${u.brl(v)} já estava registrado: guardei o comprovante nele`); else { confete(innerWidth / 2, 200); toast(`Recebido ${u.brl(v)} de ${j['CLIENTE']}`); }
     if (arq) await anexar(id, arq, { 'TIPO': 'Comprovante', 'NOME': `Comprovante ${desc} ${u.dm(data)}`, 'VALOR': u.r2(v), 'DATA': data, 'LANÇAMENTO': lid });
     formJob(db.achar('TRABALHOS', id)); render(false);
   }
@@ -2083,6 +2107,8 @@
     editJ: b => { formJob(db.achar('TRABALHOS', b.dataset.id)); const f = b.dataset.foco && $(b.dataset.foco); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } },
     apagarJ: b => apagarJob(b.dataset.id, b),
     receber: b => receber(b.dataset.id, b.dataset.sub),
+    addLink: b => addLink(b.dataset.id),
+    tiraLink: b => mexerLinks(b.dataset.id, ls => ls.splice(+b.dataset.v, 1)),
     etapaJ: b => etapaNaFicha(b),
     novidades: () => formNovidades(),
     novRev: () => { fechar(); ui.fseg = 'revisar'; go('fin'); },
