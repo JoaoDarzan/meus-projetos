@@ -131,6 +131,10 @@ export function regraFixa(p) {
      transferência. Nenhum dos dois é renda nova nem gasto. */
   if (!conta && /same (person|owner)|mesma titularidade/i.test(p.categoriaPluggy || '')) return { grupo: 'Transferência', categoria: 'Transferência', subcategoria: 'Entre minhas contas' };
   if (/cofrinho|caixinha|porquinho|dinheiro guardado|guardad[oa] |aplicacao|resgate|\brdb\b|\bcdb\b|poupanca|meu porquinho/.test(d)) return { grupo: 'Guardado', categoria: 'Guardado', subcategoria: 'Reserva' };
+  /* fatura paga com atraso: o cartão mostra a dívida indo e voltando ("Saldo em atraso" − e "Crédito de atraso" +, "Encerramento de dívida" + e
+     "Juros de dívida encerrada" −). São ajustes do banco que se anulam, não gasto nem renda: não vão para o Revisar (pedido do João, 10/12).
+     O custo de verdade do atraso é a multa, o IOF e os juros de atraso (regra de baixo) */
+  if (p.tipo === 'cartão' && /^(saldo em atraso|credito de atraso|encerramento de divida|juros de divida encerrada)\b/.test(d.trim())) return { grupo: 'Transferência', categoria: 'Transferência', subcategoria: 'Entre minhas contas' };
   if (p.valor < 0 && /\b(iof|juros|multa|encargos?|mora|rotativo)\b/.test(d)) return { grupo: 'Necessidades', categoria: 'Dívidas e taxas', subcategoria: 'Juros e multas' };
   if (p.reembolso || (p.valor > 0 && (p.tipo === 'cartão' ? /estorno|ajuste a credito|devolu|reembolso|cancelamento/ : /estorno|devolu/).test(d))) return { grupo: 'Reembolso', categoria: 'Reembolso', subcategoria: 'Compra devolvida' };
   return null;

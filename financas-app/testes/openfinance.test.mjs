@@ -104,6 +104,11 @@ test('regras: itens, fatura e formato do app', () => {
     assert.ok(l.obs.startsWith('Fatura Nubank 2026-12 · '), l.obs); }
   { const l = linhaNova({ pid: 'w', data: '2026-12-08', banco: 'PicPay', tipo: 'conta', valor: -50, desc: 'PIX ENVIADO FULANO PEREIRA SILVA', parcela: '', propria: true }, new Map());
     assert.equal(l.subcategoria, 'Entre minhas contas', 'Pix para a minha conta continua transferência'); }
+  for (const [desc, v] of [['Saldo em atraso', -33.78], ['Crédito de atraso', 33.78], ['Encerramento de dívida', 0.81], ['Juros de dívida encerrada', -0.81]]) {
+    const l = linhaNova({ pid: 'a' + v, data: '2027-01-09', banco: 'Nubank', tipo: 'cartão', valor: v, desc, parcela: '' }, new Map());
+    assert.deepEqual([l.grupo, /conferir/.test(l.obs)], ['Transferência', false], desc + ' é ajuste do banco, sem Revisar: ' + l.obs); }
+  { const l = linhaNova({ pid: 'mt', data: '2027-01-09', banco: 'Nubank', tipo: 'cartão', valor: -0.68, desc: 'Multa de atraso', parcela: '' }, new Map());
+    assert.equal(l.subcategoria, 'Juros e multas', 'multa de atraso continua sendo o custo do atraso'); }
   assert.deepEqual(ln('Pagamento de Convênio - EMDEC DE CAMPINAS - FULANO', -176.08, 'conta', true), ['Necessidades', 'Carro e transporte', 'Multas'], 'multa da EMDEC não é transferência');
   assert.notEqual(ln('Pagamento de Convênio - SANASA FULANO', -80, 'conta', true)[0], 'Transferência', 'convênio com meu nome não é transferência');
   assert.deepEqual(ln('Salário recebido - Portabilidade', 5000), ['Renda', 'Salário CLT', 'Salário']);
