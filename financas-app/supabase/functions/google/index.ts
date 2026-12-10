@@ -5,7 +5,7 @@
 //   volta do Google (?code&state) → guarda a permissão, cria a agenda e manda tudo
 //   ?acao=agora&t=<código>     → confere e atualiza (o agendador do banco chama a cada 5 minutos)
 import { eventos } from './ics.mjs';
-import { paraGoogle, diferenca } from './google.mjs';
+import { paraGoogle, diferenca, contas } from './google.mjs';
 
 const BANCO = Deno.env.get('SUPABASE_URL')!, CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ID = Deno.env.get('GOOGLE_CLIENT_ID') || '', SEGREDO = Deno.env.get('GOOGLE_CLIENT_SECRET') || '';
@@ -30,11 +30,13 @@ async function sincronizar() {
     const r = await fetch(`${API}/calendars`, { method: 'POST', headers: G, body: JSON.stringify({ summary: 'Trabalhos Darzan', timeZone: 'America/Sao_Paulo' }) });
     cal = (await r.json()).id; if (!cal) throw new Error('não criou a agenda'); await guardar('google_agenda', cal);
   }
-  const [trabalhos, dias] = await Promise.all([
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const [trabalhos, dias, avisos] = await Promise.all([
     tudo('trabalhos?select=id,cliente,tipo_de_evento,data_do_evento,local,o_que_foi_fechado,etapa,entregas,crm'),
     tudo('dias?select=id,data,empresa,descricao'),
+    tudo(`avisos?select=id,quando,titulo,corpo,tipo&tipo=in.(fatura,conta)&quando=gte.${hoje}`),
   ]);
-  const quero = eventos({ trabalhos, dias }).map(paraGoogle);
+  const quero = eventos({ trabalhos, dias }).concat(contas(avisos, hoje)).map(paraGoogle);
   // deno-lint-ignore no-explicit-any
   const tem: any[] = []; let pg = '';
   do { const r = await (await fetch(`${API}/calendars/${encodeURIComponent(cal)}/events?maxResults=2500&showDeleted=false${pg ? '&pageToken=' + pg : ''}`, { headers: G })).json(); tem.push(...(r.items || [])); pg = r.nextPageToken || ''; } while (pg);

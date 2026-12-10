@@ -61,3 +61,23 @@ test('horário do trabalho: começa e termina no iPhone e no Google; sem fim = 3
   assert.equal(g('t-H3').end.dateTime, '2026-12-22T12:00:00-03:00');
   assert.deepEqual(g('t-H4').start, { date: '2026-12-23' });
 });
+
+test('google: contas para pagar (faturas e fixas) com alerta 2 dias antes, 1 dia antes e na hora; atrasada vira uma só, hoje', async () => {
+  const { contas, paraGoogle } = await import('../supabase/functions/google/google.mjs');
+  const av = [
+    { tipo: 'fatura', quando: '2027-01-07', titulo: 'Hoje: vence a fatura do Nubank', corpo: 'R$ 34,58 · sai do Nubank' },
+    { tipo: 'fatura', quando: '2027-01-06', titulo: 'Amanhã: vence a fatura do Nubank', corpo: 'R$ 34,58 · sai do Nubank' },
+    { tipo: 'conta', quando: '2026-12-27', titulo: 'Hoje: pagar seguro do carro', corpo: 'R$ 115,00' },
+    { tipo: 'conta', quando: '2026-12-10', titulo: 'Atrasada: pagar seguro do carro', corpo: 'R$ 115,00' },
+    { tipo: 'conta', quando: '2026-12-11', titulo: 'Atrasada: pagar seguro do carro', corpo: 'R$ 115,00' },
+    { tipo: 'conta', quando: '2026-12-15', titulo: 'Hoje: pagar netflix (parte de Lucas)', corpo: 'R$ 22,45' },
+    { tipo: 'fatura', quando: '2026-12-01', titulo: 'Hoje: vence a fatura do Inter', corpo: 'R$ 10,00' },
+    { tipo: 'tarefa', quando: '2026-12-20', titulo: 'Hoje: chamar Ana de novo' }];
+  const ev = contas(av, '2026-12-10');
+  assert.deepEqual(ev.map(e => [e.d, e.titulo]), [['2027-01-07', 'Pagar a fatura do Nubank · R$ 34,58'], ['2026-12-27', 'Pagar seguro do carro · R$ 115,00'], ['2026-12-10', 'Atrasada: Pagar seguro do carro · R$ 115,00']]);
+  const g = paraGoogle(ev[0]);
+  assert.equal(g.start.dateTime, '2027-01-07T09:00:00-03:00');
+  assert.equal(g.colorId, '11');
+  assert.deepEqual(g.reminders, { useDefault: false, overrides: [{ method: 'popup', minutes: 2880 }, { method: 'popup', minutes: 1440 }, { method: 'popup', minutes: 0 }] });
+  assert.equal(paraGoogle(contas(av, '2026-12-11')[2]).id, paraGoogle(ev[2]).id, 'atrasada: o mesmo compromisso anda de dia, não cria outro');
+});
