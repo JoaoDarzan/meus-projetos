@@ -45,4 +45,16 @@ module.exports = { etapa: 'Documentos', testes: [
     certo(/teste123/.test(st.linhas('trabalhos').find(x => x.id === 'JLNK').contrato), 'salvar o trabalho apagou os links');
     await abrirJob(p, 'JLNK'); await conferirLayout(p, 'links e recebimentos no celular');
   }],
+  ['v97: comprovante de um pagamento antigo vai direto nele (botão na linha do recebimento), sem registrar de novo', async (st, abrir) => {
+    st.tabelas.trabalhos.push({ id: 'JREC', user_id: 'u-joao', cliente: 'Cliente Rec', tipo_de_evento: 'Corporativo', data_do_evento: '2026-09-10', etapa: 'Fechado', valor_total: 1000 });
+    st.tabelas.extrato.push({ id: 'LREC1', user_id: 'u-joao', data: '2026-09-15', banco: 'PicPay', tipo: 'conta', descricao: 'Cliente Rec - sinal', grupo: 'Renda', valor: 500, categoria: 'Darzan Produções', subcategoria: 'Corporativo', status: 'Pago', parcela: '', obs: 'Trabalho JREC · Recebido pelo app' });
+    const p = await abrir({ larg: 360, alt: 740 });
+    await abrirJob(p, 'JREC');
+    const n0 = st.linhas('extrato').length;
+    await p.setInputFiles('#rcA-LREC1', PNG); await p.waitForSelector('#jRec .vercomp[data-a=verX]', { timeout: 15000 }); await calmo(p);
+    const x = st.linhas('anexos').find(a => a.trabalho === 'JREC');
+    certo(x && x.lancamento === 'LREC1' && x.valor === 500 && x.tipo === 'Comprovante', 'comprovante não ficou no pagamento: ' + JSON.stringify(x && Object.assign({}, x, { conteudo: undefined, miniatura: undefined })));
+    certo(st.linhas('extrato').length === n0, 'registrou o pagamento de novo');
+    certo(!(await p.$('#rcA-LREC1')), 'o botão continua lá depois de anexar');
+  }],
 ] };

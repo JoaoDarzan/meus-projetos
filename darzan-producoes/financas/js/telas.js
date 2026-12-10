@@ -1560,7 +1560,7 @@
   }
   function recebimentosJob(j) {
     const recs = c.recebimentos(j), prev = c.parcelasPrevistas(j), tot = c.num(j['VALOR TOTAL']);
-    return `<h4>${u.svg('hand-coins')} Recebimentos · ${u.brl(c.recebido(j))}${tot ? ` de ${u.brl(tot)}` : ''}</h4>${recs.map(l => { const x = anexoDoLanc(l.id); return linhaL(l) + (x ? `<button type="button" class="vercomp" data-a="verX" data-id="${u.esc(x.ID)}">${u.svg('receipt')}Ver comprovante</button>` : ''); }).join('') || '<p class="c-muted" style="font-size:.86rem">Nada recebido ainda.</p>'}
+    return `<h4>${u.svg('hand-coins')} Recebimentos · ${u.brl(c.recebido(j))}${tot ? ` de ${u.brl(tot)}` : ''}</h4>${recs.map(l => { const x = anexoDoLanc(l.id); return linhaL(l) + (x ? `<button type="button" class="vercomp" data-a="verX" data-id="${u.esc(x.ID)}">${u.svg('receipt')}Ver comprovante</button>` : semAnexos() ? '' : `<label class="vercomp" for="rcA-${u.esc(l.id)}">${u.svg('paperclip')}Anexar comprovante deste pagamento</label><input type="file" id="rcA-${u.esc(l.id)}" data-lanc="${u.esc(l.id)}" accept="image/*,application/pdf" hidden>`); }).join('') || '<p class="c-muted" style="font-size:.86rem">Nada recebido ainda.</p>'}
       ${prev.length ? `<p class="c-muted" style="font-size:.84rem;margin:10px 2px 4px">${u.svg('calendar-clock')} Parcelas a receber (aparecem nas Tarefas, com aviso no celular):</p>${prev.map(l => linhaL(l) + `<div class="whatsl">${botaoWhats(j, l.valor, l.data)}</div>`).join('')}` : (c.faltaReceber(j) > 0 && j['ETAPA'] !== 'Orçamento' ? `<div class="whats-linha">${botaoWhats(j, c.faltaReceber(j), null)}</div>` : '')}
       <div class="panel rec-novo"><b>Registrar recebimento</b>
         ${semAnexos() ? '' : `<label class="btn2 comp" for="rArq">${u.svg('paperclip')}<span id="rArqN">Anexar comprovante</span></label><input type="file" id="rArq" accept="image/*,application/pdf" hidden><small class="rec-dica">O app lê o valor, a data e o banco e já registra. Sem comprovante? Preencha e toque em Registrar.</small>`}
@@ -1703,6 +1703,11 @@
   }
   function ligarArquivosJob(j) {
     GRUPOS_ANX.forEach(([k, , , tipo]) => { const a = $('aArq-' + k); if (a) a.onchange = async ev => { const arq = ev.target.files[0]; ev.target.value = ''; if (!arq) return; const id = await anexar(j.ID, arq, { 'TIPO': tipo }); if (id) verAnexo(id, true); }; });
+    /* comprovante de um pagamento que já está registrado: vai direto para ele, não registra de novo */
+    document.querySelectorAll('#jRec input[data-lanc]').forEach(inp => { inp.onchange = async ev => { const arq = ev.target.files[0]; ev.target.value = ''; if (!arq) return;
+      const l = c.lancs().find(x => x.id === inp.dataset.lanc); if (!l) return;
+      const id = await anexar(j.ID, arq, { 'TIPO': 'Comprovante', 'NOME': `Comprovante ${u.dm(l.data)}`, 'VALOR': u.r2(Math.abs(l.valor)), 'DATA': l.data, 'LANÇAMENTO': l.id });
+      if (id) { toast(`Comprovante guardado no pagamento de ${u.brl(Math.abs(l.valor))}`); refazJob(j.ID, ['jAnx', 'jRec']); } }; });
     const r = $('rArq'); if (r) r.onchange = async ev => { const arq = ev.target.files[0]; $('rArqN').textContent = arq ? arq.name : 'Anexar comprovante'; if (!arq) return;
       const vazio = !u.num(val('rV')), d = await dadosDoArquivo(arq); if (d.valor && vazio) $('rV').value = String(d.valor.toFixed(2)).replace('.', ','); if (d.data && $('rDt')) $('rDt').value = d.data; if (d.banco && $('rB')) $('rB').value = d.banco;
       /* um botão só: comprovante com o valor lido já vira o recebimento (ou se junta ao que já estava registrado) */

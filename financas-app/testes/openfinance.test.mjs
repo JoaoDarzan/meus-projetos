@@ -99,6 +99,11 @@ test('regras: itens, fatura e formato do app', () => {
   { const l = linhaNova({ pid: 'y', data: '2026-11-25', banco: 'Inter', tipo: 'conta', valor: -166.18, desc: 'Pix enviado  - Mercado Pago Instituicao De Pagamento Ltda', parcela: '' }, new Map([['mercado', 'Alimentação|Mercado|Necessidades']]));
     assert.deepEqual([l.categoria, l.subcategoria], ['Transferência', 'Pagamento de fatura'], 'Pix para o Mercado Pago é a fatura, não compra de mercado');
     assert.ok(l.obs.startsWith('Fatura Mercado Pago 2026-11 · '), l.obs); }
+  { const l = linhaNova({ pid: 'z', data: '2026-12-08', banco: 'PicPay', tipo: 'conta', valor: -33.78, desc: 'PIX ENVIADO NU PAGAMENTOS S.A. - INSTITUICAO DE PAGAMENTO COM SALDO', parcela: '' }, new Map());
+    assert.deepEqual([l.categoria, l.subcategoria, /conferir/.test(l.obs)], ['Transferência', 'Pagamento de fatura', false], 'Pix para a Nu Pagamentos é a fatura do Nubank, sem Revisar');
+    assert.ok(l.obs.startsWith('Fatura Nubank 2026-12 · '), l.obs); }
+  { const l = linhaNova({ pid: 'w', data: '2026-12-08', banco: 'PicPay', tipo: 'conta', valor: -50, desc: 'PIX ENVIADO FULANO PEREIRA SILVA', parcela: '', propria: true }, new Map());
+    assert.equal(l.subcategoria, 'Entre minhas contas', 'Pix para a minha conta continua transferência'); }
   assert.deepEqual(ln('Pagamento de Convênio - EMDEC DE CAMPINAS - FULANO', -176.08, 'conta', true), ['Necessidades', 'Carro e transporte', 'Multas'], 'multa da EMDEC não é transferência');
   assert.notEqual(ln('Pagamento de Convênio - SANASA FULANO', -80, 'conta', true)[0], 'Transferência', 'convênio com meu nome não é transferência');
   assert.deepEqual(ln('Salário recebido - Portabilidade', 5000), ['Renda', 'Salário CLT', 'Salário']);

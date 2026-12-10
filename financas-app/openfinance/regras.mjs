@@ -113,6 +113,9 @@ export function regraFixa(p) {
   /* Pix da conta para a "Mercado Pago Instituição de Pagamento" = pagar a fatura do cartão Mercado Pago (a conta do Mercado Pago não é usada);
      sem esta regra o robô achava que era compra de mercado e o gasto contava 2 vezes */
   if (p.tipo === 'conta' && p.valor < 0 && /mercado ?pago instituicao/.test(d)) return { grupo: 'Transferência', categoria: 'Transferência', subcategoria: 'Pagamento de fatura', fatura: `Fatura Mercado Pago ${String(p.data).slice(0, 7)}` };
+  /* Pix de outra conta para a "Nu Pagamentos" (a empresa, não uma pessoa com conta no Nubank) = pagar a fatura do cartão Nubank (pedido do João, 10/12:
+     o Pix de R$ 33,78 do PicPay era a fatura e foi parar no Revisar) */
+  if (p.tipo === 'conta' && p.valor < 0 && !p.propria && p.banco !== 'Nubank' && /\bnu pagamentos\b/.test(d)) return { grupo: 'Transferência', categoria: 'Transferência', subcategoria: 'Pagamento de fatura', fatura: `Fatura Nubank ${String(p.data).slice(0, 7)}` };
   if (p.tipo === 'conta' && p.valor < 0 && /(pagamento|pagto|pgto|pag)\.?\s*(efetuado\s*-?\s*)?(de\s+)?fatura|fatura\s+(do\s+)?cart/.test(d)) {
     const cartao = /nubank|nu pagamentos/.test(d) ? 'Nubank' : /mercado ?pago/.test(d) ? 'Mercado Pago' : /picpay/.test(d) ? 'PicPay' : /\binter\b/.test(d) ? 'Inter' : p.banco;
     return { grupo: 'Transferência', categoria: 'Transferência', subcategoria: 'Pagamento de fatura', fatura: `Fatura ${cartao} ${String(p.data).slice(0, 7)}` };
