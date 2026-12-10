@@ -24,7 +24,8 @@
   }
   /* "Para onde foi": pizza com as 6 categorias que mais gastaram (o resto junto, que abre mostrando as de dentro), a porcentagem
      dentro das fatias grandes e a lista ao lado. Passar o mouse ou tocar destaca a fatia (ela sai um pouco do círculo); tocar abre as subcategorias */
-  const CAT_COR = ['#cfe3f7', '#9cc4ea', '#75aadb', '#5a90c4', '#4677ab', '#385f8c', '#2d4c70']; /* uma cor só, em tons (pedido do João, v59) */
+  /* cores bem diferentes entre si (pedido do João, 10/12: os tons de azul se confundiam); testadas para quem não enxerga vermelho/verde */
+  const CAT_COR = ['#75aadb', '#f0c060', '#c2553f', '#7fd6bd', '#8a6fd1', '#e9eef5'];
   function ondeFoi(r) {
     if (!r.cats.length) return '';
     const tot = u.sum(r.cats, x => x.valor) || 1, top = r.cats.slice(0, 6), resto = r.cats.slice(6);
@@ -41,8 +42,11 @@
       /* a porcentagem de todas as categorias, do lado de fora do anel, discreta (sem sombra) */
       const RL = R0 + SW / 2 + 9, cx = Math.cos(meio), al = cx > .35 ? 'start' : cx < -.35 ? 'end' : 'middle';
       const rot = `<text class="pzp${aberta === f ? ' on' : ''}" x="${(100 + RL * cx).toFixed(1)}" y="${(100 + RL * Math.sin(meio)).toFixed(1)}" dominant-baseline="central" style="text-anchor:${al}">${pc < .01 ? '<1' : Math.round(pc * 100)}%</text>`;
-      /* área de toque maior e invisível em cada pedaço, para dar para tocar até nos pequenos */
-      const hit = `<circle class="fhit" cx="100" cy="100" r="${R0}" fill="none" stroke="transparent" stroke-width="40" stroke-dasharray="${Math.max(pc * C, 6).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" data-a="abreCat" data-v="${u.esc(f.cat)}"><title>${u.esc(f.cat)}: ${u.pct(pc)}</title></circle>`;
+      /* área de toque invisível em cada pedaço: um "gomo" de verdade (caminho), mais largo que o anel. Antes era um círculo tracejado,
+         e o navegador conferia o mouse ignorando o tracejado: passando sobre um pedaço, acendia outro e voltava (pedido do João, 10/12) */
+      const a0 = -Math.PI / 2 + (acc - pc * C) / C * 2 * Math.PI, a1 = Math.min(-Math.PI / 2 + acc / C * 2 * Math.PI, a0 + 2 * Math.PI - 0.01), ri = R0 - 22, re = R0 + 22, grande = a1 - a0 > Math.PI ? 1 : 0;
+      const pt = (r, a) => `${(100 + r * Math.cos(a)).toFixed(2)} ${(100 + r * Math.sin(a)).toFixed(2)}`;
+      const hit = `<path class="fhit" d="M${pt(re, a0)}A${re} ${re} 0 ${grande} 1 ${pt(re, a1)}L${pt(ri, a1)}A${ri} ${ri} 0 ${grande} 0 ${pt(ri, a0)}Z" fill="transparent" data-a="abreCat" data-v="${u.esc(f.cat)}"><title>${u.esc(f.cat)}: ${u.pct(pc)}</title></path>`;
       return { rot, hit, forma: `<circle class="fat${aberta === f ? ' on' : ''}" cx="100" cy="100" r="${R0}" fill="none" style="stroke:${f.cor}" stroke-width="${SW}" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" data-a="abreCat" data-v="${u.esc(f.cat)}"><title>${u.esc(f.cat)}: ${u.brl(f.valor)} (${u.pct(pc)})</title></circle>` };
     });
     const centro = aberta
@@ -53,7 +57,7 @@
     const subs = f => f.outras ? f.outras.map(x => [x.cat, x.valor]) : Object.entries(f.subs || {}).map(([k, v]) => [k, u.r2(v)]).sort((a, b) => b[1] - a[1]);
     return `<div class="ondefoi${aberta ? ' foco' : ''}"><div class="ofh">${cmp ? `<small class="ofcmp">${cmp}</small>` : ''}</div>
       <div class="ofcorpo"><div class="pizza donut"><svg viewBox="-24 -16 248 232" role="img" aria-label="Gastos por categoria: ${u.esc(fatias.map(f => `${f.cat} ${u.pct(f.valor / tot)}`).join(', '))}">
-        <g class="pzg"><circle class="dtrilho" cx="100" cy="100" r="${R0}" fill="none" stroke-width="${SW}"/><g transform="rotate(-90 100 100)">${fat.map(x => x.forma).join('')}</g>${fat.map(x => x.rot).join('')}${centro}<g transform="rotate(-90 100 100)">${fat.map(x => x.hit).join('')}</g>${aberta ? `<circle class="fmeio" cx="100" cy="100" r="${R0 - SW / 2 - 2}" fill="transparent" data-a="abreCat" data-v="${u.esc(aberta.cat)}"><title>Voltar ao total</title></circle>` : ''}</g></svg></div>
+        <g class="pzg"><circle class="dtrilho" cx="100" cy="100" r="${R0}" fill="none" stroke-width="${SW}"/><g transform="rotate(-90 100 100)">${fat.map(x => x.forma).join('')}</g>${fat.map(x => x.rot).join('')}${centro}${fat.map(x => x.hit).join('')}${aberta ? `<circle class="fmeio" cx="100" cy="100" r="${R0 - SW / 2 - 2}" fill="transparent" data-a="abreCat" data-v="${u.esc(aberta.cat)}"><title>Voltar ao total</title></circle>` : ''}</g></svg></div>
       <div class="ofl">${fatias.map(f => `<button type="button" class="catl${aberta === f ? ' on' : ''}" data-a="abreCat" data-v="${u.esc(f.cat)}" aria-expanded="${aberta === f}"><i style="background:${f.cor}"></i><span class="n">${u.esc(f.cat)}</span><b class="num">${u.brl(f.valor)}</b><small class="num">${u.pct(f.valor / tot)}</small></button>${aberta === f ? (() => { const ss = subs(f), m2 = Math.max(...ss.map(x => x[1]), 1); return `<div class="ofsubs">${ss.map(([k, v]) => `<div class="ofsub"><span>${u.esc(k === '—' ? 'Sem subcategoria' : k)}</span><b class="num">${u.brl(v)}</b><em><i style="width:${v / m2 * 100}%;background:${f.cor}"></i></em></div>`).join('')}${f.outras ? '' : (() => { const ls = lancsDe(f); return `<div class="oflancs">${ls.slice(0, 8).map(l => `<button type="button" class="ofl1" data-a="editL" data-id="${u.esc(l.id)}"><span class="d">${u.dm(l.data)}</span><span class="t">${u.esc(u.cap(l.desc))}<small>${u.esc(l.sub || 'sem subcategoria')}${l.tipo === 'cartão' ? ' · cartão' : ''}${l.status === 'Previsto' ? ' · previsto' : ''}</small></span><b class="num">${u.brl(Math.abs(l.valor))}</b></button>`).join('')}</div><button type="button" class="chip mini" data-a="filtroCat" data-v="${u.esc(f.cat)}">${u.svg('search')}${ls.length > 8 ? `Ver os ${ls.length} lançamentos` : 'Ver no extrato'}</button>`; })()}</div>`; })() : ''}`).join('')}<div class="tot-row"><span>Total que saiu</span><b class="num c-out">${u.brl(r.saiu)}</b></div></div></div></div>`;
   }
   /* passar o mouse ou o dedo numa linha da lista acende a fatia dela (e o contrário) */

@@ -1415,3 +1415,10 @@ body{min-height:100dvh}
 .dist-v{min-width:84px;text-align:right;font-size:.9rem}
 .dist-livre{margin:12px 2px 0;font-size:.86rem;color:var(--muted)}
 @media (max-width:380px){.dist-l{grid-template-columns:minmax(0,1fr) 84px}.dist-v{grid-column:1/-1;text-align:left}}
+/* v99 "Para onde foi": gráfico e lista lado a lado só quando o quadro tem largura para isso (no computador com 2 colunas o quadro é
+   estreito e o nome da categoria ficava com uma letra por linha); o nome nunca fica mais estreito que ~7 letras */
+.ondefoi{container-type:inline-size}
+@container (max-width:560px){.ofcorpo{grid-template-columns:1fr!important;gap:16px!important}.ofcorpo .pizza{margin:0 auto!important}}
+.catl{grid-template-columns:8px minmax(7em,1fr) auto 3.2em}
+.catl .n{overflow-wrap:normal;word-break:normal}
+.pizza.donut .fhit{cursor:pointer}

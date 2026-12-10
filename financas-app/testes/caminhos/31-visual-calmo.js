@@ -10,7 +10,9 @@ module.exports = { etapa: 'Visual calmo', testes: [
     const bgs = await p.$$eval('#view .ti', ts => [...new Set(ts.map(t => getComputedStyle(t).backgroundImage + getComputedStyle(t).backgroundColor))]);
     certo(bgs.length === 1, 'todos os ícones com o mesmo fundo discreto: ' + bgs.length);
     const cores = await p.$$eval('#view .pizza circle.fat', cs => cs.map(c => getComputedStyle(c).stroke.match(/\d+/g).map(Number)));
-    certo(cores.length >= 2 && cores.every(([r, g, b]) => b >= r && b >= g), 'fatias em tons de azul: ' + JSON.stringify(cores));
+    /* v99 (pedido do João, 10/12): cores bem diferentes entre si (os tons de azul se confundiam) */
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    certo(cores.length >= 2 && cores.every((a, i) => cores.every((b, j) => i === j || dist(a, b) > 45)), 'fatias com cores parecidas: ' + JSON.stringify(cores));
     const [hm, ho] = await p.$$eval('#tabbar .tab', ts => [ts.find(t => t.classList.contains('mid')), ts.find(t => !t.classList.contains('mid'))].map(t => t.getBoundingClientRect().height));
     certo(Math.abs(hm - ho) < 2, `aba Tarefas da mesma altura (${hm} x ${ho})`);
     certo(!/Banco Zerado Teste/.test(await p.textContent('#view .bankpills')), 'banco com R$ 0,00 não aparece no Início');
