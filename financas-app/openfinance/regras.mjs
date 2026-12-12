@@ -92,7 +92,7 @@ export function paraApp(t, conta, banco, cartoes, faturas = {}) {
   }
   /* pagamento da fatura que aparece dentro do cartão: o app já registra pelo lado da conta */
   const pagFatura = ehCartao && valor > 0 && /pagamento|pgto|pagto|payment|pag fatura/i.test(t.description || '');
-  return { pid: t.id, data, banco, tipo: ehCartao ? 'cartão' : 'conta', valor, desc: String(t.description || '').trim(), hora: horaBR(ehCartao && cm.purchaseDate ? cm.purchaseDate : t.date), parcela, pendente: t.status === 'PENDING', pagFatura,
+  return { pid: t.id, data, banco, tipo: ehCartao ? 'cartão' : 'conta', valor, desc: String(t.description || '').trim(), hora: horaBR(ehCartao && cm.purchaseDate ? cm.purchaseDate : t.date), dia: dataBR(ehCartao && cm.purchaseDate ? cm.purchaseDate : t.date), parcela, pendente: t.status === 'PENDING', pagFatura,
     propria: entreMinhas(t.description, conta.owner), categoriaPluggy: t.category || '' };
 }
 
@@ -262,12 +262,18 @@ export function sugerir(desc, mem) {
 }
 
 /* linha nova do app (o que o banco tem e o app ainda não) */
+/* comida de seg a sex, das 9h às 18h (pedido do João, 12/12): vai para o Revisar com a pergunta "foi de trabalho?" */
+export const comidaNoTrabalho = (p, s) => {
+  if (!s || s.categoria !== 'Alimentação' || !(p.valor < 0) || !/^\d\d:\d\d$/.test(p.hora || '')) return false;
+  const sem = new Date((p.dia || p.data) + 'T12:00:00Z').getUTCDay();
+  return sem >= 1 && sem <= 5 && p.hora >= '09:00' && p.hora <= '18:00';
+};
 export function linhaNova(p, mem, prefixo = 'LOF-') {
-  const s = regraFixa(p) || sugerir(p.desc, mem);
+  const s = regraFixa(p) || sugerir(p.desc, mem), trab = comidaNoTrabalho(p, s);
   const grupo = s ? s.grupo : p.valor > 0 ? 'Renda' : 'Desejos';
   return { id: prefixo + p.pid, data: p.data, banco: p.banco, descricao: p.desc.slice(0, 120), grupo, tipo: p.tipo, valor: p.valor,
     categoria: s ? s.categoria : '', subcategoria: s ? s.subcategoria : '', status: 'Pago', parcela: p.parcela,
-    obs: `${s && s.fatura ? s.fatura + ' · ' : ''}Open Finance · OF ${p.pid}${p.hora ? ' · às ' + p.hora : ''}${s ? '' : ' · conferir'}` }; /* só vai para o Revisar o que o robô não sabe o que é: transferência entre contas do João, caixinha, rendimento
+    obs: `${s && s.fatura ? s.fatura + ' · ' : ''}Open Finance · OF ${p.pid}${p.hora ? ' · às ' + p.hora : ''}${!s ? ' · conferir' : trab ? ' · conferir: comida em horário de trabalho. Foi gasto de trabalho?' : ''}` }; /* só vai para o Revisar o que o robô não sabe o que é: transferência entre contas do João, caixinha, rendimento
        e o que já foi classificado antes (memória) entram prontos */
 }
 

@@ -6,7 +6,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { avisosDoBanco, lerItens, conferirItens, nomeBanco, identificarBanco, faturaDe, paraApp, linhaNova, devolucao, entreMinhas, estornos, casar, saldoBate, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from '../openfinance/regras.mjs';
+import { avisosDoBanco, lerItens, conferirItens, nomeBanco, identificarBanco, faturaDe, paraApp, linhaNova, devolucao, entreMinhas, estornos, casar, saldoBate, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil, memoria } from '../openfinance/regras.mjs';
 const require = createRequire(import.meta.url);
 const { criar } = require('./supabase-de-mentira.js');
 const ROBO = new URL('../openfinance/robo.mjs', import.meta.url).pathname;
@@ -35,7 +35,7 @@ function pluggyFalsa(lancs0, { conector = 'BancoTeste S.A.', nomeConta = undefin
 const T = (id, accountId, type, amount, description, date, extra = {}) => Object.assign({ id: `aaaaaaaa-0000-0000-0000-${id.padStart(12, '0')}`, accountId, type, amount, description, date, status: 'POSTED', creditCardMetadata: null }, extra);
 const LANCS = [
   T('1', 'conta1', 'DEBIT', -42.5, 'PIX ENVIADO Posto Shell 123', '2026-10-20T13:00:00Z'),        // já está no app (lançado à mão) → conferir
-  T('2', 'conta1', 'DEBIT', -19.9, 'Padaria Pão Quente', '2026-10-21T15:00:00Z'),                 // novo, a memória sabe a categoria
+  T('2', 'conta1', 'DEBIT', -19.9, 'Padaria Pão Quente', '2026-10-21T22:30:00Z'),                 // novo, a memória sabe a categoria (19h30: fora do horário de trabalho)
   T('3', 'conta1', 'CREDIT', 300, 'PIX RECEBIDO Cliente X', '2026-10-22T15:00:00Z'),              // novo, sem categoria → Revisar
   T('4', 'cartao1', 'DEBIT', 100, 'LOJA ONLINE', '2026-10-25T15:00:00Z', { creditCardMetadata: { purchaseDate: '2026-10-25T15:00:00Z', billId: 'fat-nov', installmentNumber: 1, totalInstallments: 3 } }),
   T('5', 'cartao1', 'CREDIT', 250, 'Pagamento recebido', '2026-10-08T15:00:00Z'),                 // pagamento da fatura → ignorar
@@ -104,6 +104,21 @@ test('regras: itens, fatura e formato do app', () => {
     assert.ok(l.obs.startsWith('Fatura Nubank 2026-12 · '), l.obs); }
   { const l = linhaNova({ pid: 'w', data: '2026-12-08', banco: 'PicPay', tipo: 'conta', valor: -50, desc: 'PIX ENVIADO FULANO PEREIRA SILVA', parcela: '', propria: true }, new Map());
     assert.equal(l.subcategoria, 'Entre minhas contas', 'Pix para a minha conta continua transferência'); }
+  { /* comida de seg a sex, das 9h às 18h: vai para o Revisar perguntando se foi de trabalho (pedido do João, 12/12) */
+    const mem = memoria([{ descricao: 'RESTAURANTE SABOR', categoria: 'Alimentação', subcategoria: 'Restaurante e lanche', grupo: 'Desejos' }]);
+    const com = (dia, hora, valor = -30) => linhaNova({ pid: 'c', data: dia, dia, banco: 'Nubank', tipo: 'cartão', valor, desc: 'RESTAURANTE SABOR', parcela: '', hora }, mem);
+    const sex = com('2026-12-11', '12:30');
+    assert.equal(sex.categoria, 'Alimentação', 'continua com a categoria sugerida');
+    assert.match(sex.obs, /conferir: comida em horário de trabalho\. Foi gasto de trabalho\?/, 'sexta 12h30 vai para o Revisar: ' + sex.obs);
+    assert.ok(/conferir/.test(com('2026-12-07', '09:00').obs) && /conferir/.test(com('2026-12-07', '18:00').obs), '9h e 18h em ponto entram');
+    for (const [d, h, por] of [['2026-12-12', '12:30', 'sábado'], ['2026-12-13', '12:30', 'domingo'], ['2026-12-11', '08:59', 'antes das 9h'], ['2026-12-11', '18:01', 'depois das 18h'], ['2026-12-11', '', 'sem hora']])
+      assert.ok(!/conferir/.test(com(d, h).obs), por + ' não vai para o Revisar');
+    assert.ok(!/conferir/.test(com('2026-12-11', '12:30', 30).obs), 'estorno de comida não pergunta');
+    /* no cartão vale o dia da compra, não o da fatura */
+    const t = { id: 'k', date: '2026-12-11T15:30:00Z', description: 'RESTAURANTE SABOR', amount: 30, type: 'DEBIT', status: 'POSTED', creditCardMetadata: { purchaseDate: '2026-12-12T15:30:00Z' } };
+    const pc = paraApp(t, { type: 'CREDIT' }, 'Nubank', [{ cartao: 'Nubank', fecha_dia: 1, vence_dia: 8 }]);
+    assert.deepEqual([pc.dia, pc.hora], ['2026-12-12', '12:30']);
+    assert.ok(!/conferir/.test(linhaNova(pc, mem).obs), 'compra de sábado no cartão não pergunta'); }
   for (const [desc, v] of [['Saldo em atraso', -33.78], ['Crédito de atraso', 33.78], ['Encerramento de dívida', 0.81], ['Juros de dívida encerrada', -0.81]]) {
     const l = linhaNova({ pid: 'a' + v, data: '2027-01-09', banco: 'Nubank', tipo: 'cartão', valor: v, desc, parcela: '' }, new Map());
     assert.deepEqual([l.grupo, /conferir/.test(l.obs)], ['Transferência', false], desc + ' é ajuste do banco, sem Revisar: ' + l.obs); }
