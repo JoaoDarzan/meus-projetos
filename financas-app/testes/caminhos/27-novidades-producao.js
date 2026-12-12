@@ -55,19 +55,19 @@ module.exports = { etapa: 'Novidades, produção e equipamentos', testes: [
     const E = (id, x) => Object.assign({ id, user_id: 'u-joao', nome: id, tipo: 'Câmera', valor: 1000, data_da_compra: addDias(HOJE, -365), como_pagou: 'Já tinha', estado: 'Usado', numero_de_serie: null, obs: null, foto: null }, x);
     st.tabelas.equipamentos.push(E('ETESTE1', { nome: 'Camera Teste Um', obs: 'guardada na case' }), E('ETESTE2', { nome: 'Lente Teste Dois', obs: `Vale hoje 700 em ${HOJE}` }));
     const p = await abrir({ aparelho: 'iphone-15' });
-    await ir(p, 'equip'); await p.waitForSelector('#view .eq');
-    const det = async id => { await clica(p, `#view .eq[data-id=${id}]`); await p.waitForSelector('#s2 .eqres'); const t = await p.textContent('#s2 .eqres'); await clica(p, '#s2 [data-a=fechar]'); return t; };
+    await ir(p, 'equip'); await p.waitForSelector('#view .eqr');
+    const det = async id => { await clica(p, `#view .eqr[data-id=${id}]`); await p.waitForSelector('#s2 .eqres'); const t = await p.textContent('#s2 .eqres'); await clica(p, '#s2 [data-a=fechar]'); return t; };
     const um = await det('ETESTE1'), dois = await det('ETESTE2');
     certo(/Paguei/.test(um) && /R\$\s1\.000,00/.test(um) && /estimado/.test(um) && /R\$\s80\d,\d\d/.test(um), 'estimado: perde uns 20% em 1 ano: ' + um);
     certo(/R\$\s700,00/.test(dois) && !/estimado/.test(dois) && /perdeu 30%/.test(dois), 'anotado: R$ 700 (perdeu 30%): ' + dois);
-    certo(/Vale hoje/.test(await p.textContent('#view .eqval .eqtop')), 'o total do que vale hoje aparece no painel de valores');
+    certo(/Vale hoje/.test(await p.textContent('#view .eqresumo')), 'o total do que vale hoje aparece no painel de valores');
     await conferirLayout(p, 'equipamentos com valor de hoje');
-    await clica(p, '#view .eq[data-id=ETESTE1]'); await p.waitForSelector('#s2 #eVh');
+    await clica(p, '#view .eqr[data-id=ETESTE1]'); await p.waitForSelector('#s2 #eVh');
     certo(/estimado/.test(await p.getAttribute('#s2 #eVh', 'placeholder')), 'o campo mostra a estimativa');
     await p.fill('#s2 #eVh', '900'); await clica(p, '#s2 .save'); await calmo(p);
     const obs = st.linhas('equipamentos').find(e => e.id === 'ETESTE1').obs;
     certo(obs.includes(`Vale hoje 900 em ${HOJE}`) && obs.includes('guardada na case'), 'guardou o valor e as anotações: ' + obs);
-    certo(/R\$\s900,00/.test(await p.textContent('#view .eq[data-id=ETESTE1]')) && !/estimado/.test(await p.textContent('#view .eq[data-id=ETESTE1]')), 'o cartão mostra R$ 900');
+    certo(/R\$\s900,00/.test(await p.textContent('#view .eqr[data-id=ETESTE1]')) && !/estimado/.test(await p.textContent('#view .eqr[data-id=ETESTE1]')), 'o cartão mostra R$ 900');
   }],
   ['calendário: o mês fica dentro do calendário (trocar e voltar para hoje), com fim de semana e o valor do dia', async (st, abrir) => {
     const p = await abrir({ aparelho: 'iphone-15' });

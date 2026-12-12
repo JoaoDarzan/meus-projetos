@@ -11,8 +11,8 @@ module.exports = { etapa: 'Foto do equipamento', testes: [
     st.tabelas.equipamentos.push(eq('EQB1', 'Bastão de LED teste'), eq('EQB2', 'HD externo 1 TB teste'));
     const p = await abrir({ aparelho: 'iphone-15' });
     await ir(p, 'equip'); await calmo(p);
-    for (const id of ['EQB1', 'EQB2']) certo(!(await p.$(`#view .eq[data-id="${id}"] .ph img`)), id + ' sem foto de outro item');
-    const r = await p.$eval('#view .eq .ph', e => e.clientWidth / e.clientHeight);
+    for (const id of ['EQB1', 'EQB2']) certo(!(await p.$(`#view .eqr[data-id="${id}"] .ph img`)), id + ' sem foto de outro item');
+    const r = await p.$eval('#view .eqr .ph', e => e.clientWidth / e.clientHeight);
     certo(Math.abs(r - 4 / 3) < 0.03, 'foto do cartão em 4:3: ' + r.toFixed(3));
   }],
   ['tirar a foto de um item: some do cartão e não volta (nem a foto padrão)', async (st, abrir) => {
@@ -20,23 +20,23 @@ module.exports = { etapa: 'Foto do equipamento', testes: [
     const p = await abrir({ aparelho: 'iphone-15' });
     st.tabelas.equipamentos.find(e => e.id === 'EQF1').foto = await fotoLarga(p);
     await p.reload(); await p.waitForFunction(() => window.A && A.render); await ir(p, 'equip'); await calmo(p);
-    certo(await p.$('#view .eq[data-id="EQF1"] .ph img'), 'começa com foto');
-    await p.click('#view .eq[data-id="EQF1"]'); await p.waitForSelector('#fCrop:not([hidden])');
+    certo(await p.$('#view .eqr[data-id="EQF1"] .ph img'), 'começa com foto');
+    await p.click('#view .eqr[data-id="EQF1"]'); await p.waitForSelector('#fCrop:not([hidden])');
     await p.click('#fTirar');
     certo(await p.isHidden('#fCrop') && await p.isVisible('#fVazio'), 'o formulário mostra "Sem foto"');
     await p.click('#s2 button.save'); await calmo(p);
     const salva = st.tabelas.equipamentos.find(e => e.id === 'EQF1');
     certo(!salva.foto, 'apagou a foto');
     await p.reload(); await p.waitForFunction(() => window.A && A.render); await ir(p, 'equip'); await calmo(p);
-    certo(!(await p.$('#view .eq[data-id="EQF1"] .ph img')), 'abrindo de novo, continua sem foto');
-    await p.click('#view .eq[data-id="EQF1"]'); await p.waitForSelector('#fVazio:not([hidden])');
-    certo(!(await p.$('#view .eq[data-id="EQF1"] .ph img')), 'o cartão ficou sem foto');
+    certo(!(await p.$('#view .eqr[data-id="EQF1"] .ph img')), 'abrindo de novo, continua sem foto');
+    await p.click('#view .eqr[data-id="EQF1"]'); await p.waitForSelector('#fVazio:not([hidden])');
+    certo(!(await p.$('#view .eqr[data-id="EQF1"] .ph img')), 'o cartão ficou sem foto');
   }],
   ['pôr foto nova: aparece na moldura do cartão, dá para preencher, arrastar e aproximar, e sai salva em 480×360', async (st, abrir) => {
     st.tabelas.equipamentos.push(eq('EQF2', 'Lente teste'));
     const p = await abrir({ aparelho: 'iphone-15' });
     await ir(p, 'equip'); await calmo(p);
-    await p.click('#view .eq[data-id="EQF2"]'); await p.waitForSelector('#fVazio:not([hidden])');
+    await p.click('#view .eqr[data-id="EQF2"]'); await p.waitForSelector('#fVazio:not([hidden])');
     const png = Buffer.from((await fotoLarga(p)).split(',')[1], 'base64');
     await p.setInputFiles('#fFoto', { name: 'lente.png', mimeType: 'image/png', buffer: png });
     await p.waitForSelector('#fCrop:not([hidden])');
@@ -62,7 +62,7 @@ module.exports = { etapa: 'Foto do equipamento', testes: [
     const p = await abrir({ aparelho: 'iphone-15' });
     const velha = await fotoLarga(p); st.tabelas.equipamentos.find(e => e.id === 'EQF3').foto = velha;
     await p.reload(); await p.waitForFunction(() => window.A && A.render); await ir(p, 'equip'); await calmo(p);
-    await p.click('#view .eq[data-id="EQF3"]'); await p.waitForSelector('#fCrop:not([hidden])'); await p.waitForFunction(() => document.getElementById('fCropImg').style.width);
+    await p.click('#view .eqr[data-id="EQF3"]'); await p.waitForSelector('#fCrop:not([hidden])'); await p.waitForFunction(() => document.getElementById('fCropImg').style.width);
     certo(await p.$eval('[data-fm="contain"]', b => b.classList.contains('on')), 'foto antiga aparece inteira, como no cartão');
     await p.click('#s2 button.save'); await calmo(p);
     certo(fotoSalva(st, 'EQF3') === velha, 'foto antiga igual');
