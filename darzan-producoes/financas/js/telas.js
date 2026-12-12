@@ -670,28 +670,54 @@
 
 
   /* ================= EQUIPAMENTOS ================= */
-  const TIPOS_EQ = ['Câmera', 'Lente', 'Drone', 'Celular', 'Áudio', 'Iluminação', 'Estabilizador', 'Armazenamento', 'Computador', 'Acessório'];
-  const ICON_EQ = { 'Drone': ['plane', '#9cc6ff', '#2a62e0'], 'Câmera': ['camera', '#8fb6ff', '#2148d6'], 'Lente': ['camera', '#8fb6ff', '#2148d6'], 'Celular': ['smartphone', '#c2a8ff', '#6b34e0'], 'Áudio': ['music', '#ff9cd0', '#d2257f'], 'Iluminação': ['lightbulb', '#ffe066', '#d08a00'], 'Estabilizador': ['video', '#6cc8ff', '#1f5fe0'], 'Armazenamento': ['hard-drive', '#5fe3f5', '#0a8bb0'], 'Computador': ['cpu', '#7cf0c0', '#068a5a'], 'Acessório': ['battery', '#9aa5ff', '#4a46e0'] };
+  const TIPOS_EQ = ['Câmera', 'Lente', 'Drone', 'Celular', 'Áudio', 'Iluminação', 'Estabilizador', 'Armazenamento', 'Computador', 'Acessório', 'Peça do PC'];
+  const ICON_EQ = { 'Drone': ['plane', '#9cc6ff', '#2a62e0'], 'Câmera': ['camera', '#8fb6ff', '#2148d6'], 'Lente': ['camera', '#8fb6ff', '#2148d6'], 'Celular': ['smartphone', '#c2a8ff', '#6b34e0'], 'Áudio': ['music', '#ff9cd0', '#d2257f'], 'Iluminação': ['lightbulb', '#ffe066', '#d08a00'], 'Estabilizador': ['video', '#6cc8ff', '#1f5fe0'], 'Armazenamento': ['hard-drive', '#5fe3f5', '#0a8bb0'], 'Computador': ['cpu', '#7cf0c0', '#068a5a'], 'Acessório': ['battery', '#9aa5ff', '#4a46e0'], 'Peça do PC': ['cpu', '#7cf0c0', '#068a5a'] };
   c.fotoEquip = e => e['FOTO'] || null;
   /* quanto paguei x quanto vale hoje, item por item (barras na mesma escala) */
-  function valoresEquip(es) {
-    const it = es.map(e => { const x = c.valeHoje(e); return { e, p: x.pago || 0, v: x.v || 0, est: x.estimado }; }).sort((a, b) => b.v - a.v), mx = Math.max(1, ...it.map(x => Math.max(x.p, x.v)));
-    if (!it.length) return '';
-    const P = u.sum(it, x => x.p), V = u.sum(it, x => x.v), d = V - P;
-    return `<section class="sec"><h3 class="divt">Valores</h3><div class="panel eqval"><div class="eqtop"><span><small>Paguei</small><b class="num">${u.k0(P)}</b></span><span><small>Vale hoje</small><b class="num c-in">${u.k0(V)}</b></span><span><small>${d >= 0 ? 'Ganhei' : 'Perdi'}</small><b class="num ${d >= 0 ? 'c-in' : 'c-out'}">${d >= 0 ? '+' : '−'}${u.k0(Math.abs(d))}</b></span></div>
-      <div class="eqleg"><span><i class="lp"></i>Paguei</span><span><i class="lv"></i>Vale hoje</span></div>
-      ${it.map(x => `<button type="button" class="eqbar" data-a="editE" data-id="${u.esc(x.e.ID)}"><span class="n">${u.esc(x.e['NOME'])}</span><span class="b"><i class="lp" style="width:${x.p / mx * 100}%"></i><i class="lv" style="width:${x.v / mx * 100}%"></i></span><span class="v num">${u.k0(x.p)} → <b class="${x.v >= x.p ? 'c-in' : 'c-out'}">${u.k0(x.v)}</b>${x.est ? '*' : ''}</span></button>`).join('')}
-      <p class="c-muted" style="font-size:.74rem;margin:8px 0 0">Se fosse comprar tudo hoje, gastaria ${u.k0(V)}${P ? ` (${d >= 0 ? 'mais' : 'menos'} ${u.k0(Math.abs(d))} do que você pagou)` : ''}. * valor estimado: toque no item e diga quanto vale.</p></div></section>`;
-  }
+  /* Equipamentos (v101, pedido do João: a "cascata" de barras saiu): resumo em um cartão, lista enxuta (foto pequena, nome, vale hoje e paguei)
+     e a aba Meu PC (3D com as peças + paguei x novo hoje de cada uma) */
+  const fotoMini = e => { const f = c.fotoEquip(e), s = ICON_EQ[e['TIPO']] || ICON_EQ['Acessório']; return f ? `<img src="${u.esc(u.dadoSeguro(f))}" alt="" loading="lazy">` : `<i class="art" style="--a:${s[1]};--b:${s[2]}">${u.svg(s[0])}</i>`; };
+  const resumoEq = (P, V, extra) => { const d = u.r2(V - P); return `<div class="panel eqresumo"><div class="eqtop3"><span><small>Paguei</small><b class="num">${u.k0(P)}</b></span><span><small>${extra.rotV}</small><b class="num ${extra.rotD ? '' : 'c-in'}">${u.k0(V)}</b></span><span><small>${extra.rotD ? extra.rotD(d) : d >= 0 ? 'Ganhei' : 'Perdi'}</small><b class="num ${extra.rotD ? '' : d >= 0 ? 'c-in' : 'c-out'}">${d >= 0 ? '+' : '−'}${u.k0(Math.abs(d))}</b></span></div>${extra.nota ? `<p class="eqnota">${extra.nota}</p>` : ''}</div>`; };
   R.equip = () => {
-    const es = c.equips(), tipos = ['Todos', ...new Set(es.map(e => e['TIPO']).filter(Boolean))];
-    const lista = es.filter(e => ui.efil === 'Todos' || e['TIPO'] === ui.efil);
-    const tot = u.sum(es, e => c.num(e['VALOR'])), falta = u.sum(es, c.faltaPagar), ativos = es.filter(e => e['ESTADO'] !== 'Vendido'), vale = u.r2(u.sum(ativos, e => c.valeHoje(e).v)), pagoAt = u.sum(ativos, e => c.num(e['VALOR'])), est = ativos.filter(e => c.valeHoje(e).estimado).length;
-    return bar('Equipamentos', null, false) + `<section><div class="kpis"><div class="kpi"><span>Itens</span><b class="num">${es.length}</b><small>${est ? `${est} com valor estimado` : 'todos com valor de mercado'}</small></div><div class="kpi"><span>Falta pagar</span><b class="num c-warn">${u.k0(falta)}</b><small>parcelas no cartão</small></div></div></section>
-      ${valoresEquip(ativos)}
-      <div class="sec" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div class="chips">${tipos.map(t => `<button class="chip mini" type="button" data-a="seg" data-s="efil" data-v="${u.esc(t)}" aria-pressed="${ui.efil === t}">${u.esc(t)}</button>`).join('')}</div><button class="chip" type="button" data-a="novoE">${u.svg('plus')}Novo equipamento</button></div>
-      <section class="sec"><div class="eqs">${lista.map(e => { const f = c.fotoEquip(e), fp = c.faltaPagar(e), s = ICON_EQ[e['TIPO']] || ICON_EQ['Acessório']; return `<button type="button" class="eq" data-a="editE" data-id="${u.esc(e.ID)}"><div class="ph">${f ? `<img src="${u.esc(u.dadoSeguro(f))}" alt="" loading="lazy">` : `<div class="art" style="--a:${s[1]};--b:${s[2]};height:100%">${u.svg(s[0])}</div>`}</div>${fp ? `<span class="st pd">falta ${u.k0(fp)}</span>` : '<span class="st ok">Quitado</span>'}<div class="t">${u.esc(e['NOME'])}</div><div class="m">${u.esc(e['TIPO'] || '')}${e['ESTADO'] ? ' · ' + u.esc(e['ESTADO']) : ''}</div>${(() => { const x = c.valeHoje(e); return `<div class="eqv"><span><small>Paguei</small><b class="num">${u.brl(x.pago)}</b></span><span><small>${x.vendido ? 'Vendido' : x.estimado ? 'Vale hoje*' : 'Vale hoje'}</small><b class="num ${x.vendido ? 'c-muted' : 'c-in'}">${x.vendido ? '—' : u.brl(x.v)}</b></span></div>`; })()}</button>` /* cartão limpo (v59): peças, valorizou e como pagou ficam no detalhe, ao tocar */; }).join('') || vazio(['camera', '#8fb6ff', '#2148d6'], 'Nenhum equipamento cadastrado.')}</div></section>`;
+    const todos = c.equips(), pcs = c.pcPecas(), es = todos.filter(e => e['TIPO'] !== c.PC_TIPO), aba = ui.eseg === 'pc' ? 'pc' : 'lista';
+    const topo = bar('Equipamentos', null, false) + `<div class="eseg">${seg('eseg', aba, [['lista', 'Equipamentos'], ['pc', 'Meu PC']])}</div>`;
+    if (aba === 'pc') return topo + telaPC(pcs);
+    const tipos = ['Todos', ...new Set(es.map(e => e['TIPO']).filter(Boolean))], lista = es.filter(e => ui.efil === 'Todos' || e['TIPO'] === ui.efil);
+    const ativos = todos.filter(e => e['ESTADO'] !== 'Vendido'), falta = u.sum(todos, c.faltaPagar), est = ativos.filter(e => c.valeHoje(e).estimado).length;
+    const P = u.sum(ativos, e => c.valeHoje(e).pago || 0), V = u.sum(ativos, e => c.valeHoje(e).v || 0);
+    const pcP = u.sum(pcs, e => c.num(e['VALOR'])), pcN = u.sum(pcs, e => (c.novoHoje(e) || {}).v || 0);
+    const linhaPC = ui.efil === 'Todos' ? `<button type="button" class="eqr eqr-pc" data-a="seg" data-s="eseg" data-v="pc"><span class="eqf"><i class="art" style="--a:#7cf0c0;--b:#068a5a">${u.svg('cpu')}</i></span><span class="eqi"><b class="t">Meu PC</b><small>${pcs.length ? `${pcs.length} peça${pcs.length > 1 ? 's' : ''} · ver em 3D` : 'ver em 3D e anotar as peças'}</small></span><span class="eqn">${pcN ? `<b class="num">${u.k0(pcN)}</b><small>novo hoje</small>` : pcP ? `<b class="num">${u.k0(pcP)}</b><small>paguei</small>` : u.svg('chevron-right')}</span></button>` : '';
+    return topo + `<section>${resumoEq(P, V, { rotV: 'Vale hoje', nota: `${todos.length} itens${falta ? ` · falta pagar <b class="c-warn">${u.k0(falta)}</b> no cartão` : ''}${est ? ` · ${est} com valor estimado (*)` : ''}` })}</section>
+      <div class="sec eqfil"><div class="chips">${tipos.map(t => `<button class="chip mini" type="button" data-a="seg" data-s="efil" data-v="${u.esc(t)}" aria-pressed="${ui.efil === t}">${u.esc(t)}</button>`).join('')}</div><button class="chip" type="button" data-a="novoE">${u.svg('plus')}Novo equipamento</button></div>
+      <section class="sec"><div class="eqlista">${linhaPC}${lista.map(e => { const x = c.valeHoje(e), fp = c.faltaPagar(e);
+        return `<button type="button" class="eqr" data-a="editE" data-id="${u.esc(e.ID)}"><span class="eqf">${fotoMini(e)}</span><span class="eqi"><b class="t">${u.esc(e['NOME'])}</b><small>${u.esc(e['TIPO'] || '')}${e['ESTADO'] ? ' · ' + u.esc(e['ESTADO']) : ''}</small>${fp ? `<em class="st pd">falta ${u.k0(fp)}</em>` : ''}</span><span class="eqn">${x.vendido ? '<b class="num c-muted">Vendido</b>' : `<b class="num c-in">${u.brl(x.v)}${x.estimado ? '*' : ''}</b>`}<small>paguei ${u.brl(x.pago)}</small></span></button>`; }).join('') || vazio(['camera', '#8fb6ff', '#2148d6'], 'Nenhum equipamento cadastrado.')}</div></section>`;
   };
+  const nomeSlot = s => (c.PC_SLOTS.find(x => x[0] === s) || [s, 'Outra peça'])[1];
+  function telaPC(pcs) {
+    const P = u.sum(pcs, e => c.num(e['VALOR'])), N = u.sum(pcs, e => (c.novoHoje(e) || {}).v || 0), comNovo = pcs.filter(e => c.novoHoje(e));
+    const Pn = u.sum(comNovo, e => c.num(e['VALOR']));
+    const sel = ui.pcSel || null, extras = pcs.filter(e => !c.PC_SLOTS.some(x => x[0] === c.pcSlot(e)));
+    const linhas = c.PC_SLOTS.map(([k, n, ic]) => { const ps = pcs.filter(e => c.pcSlot(e) === k);
+      if (!ps.length) return `<div class="pcr vazia${sel === k ? ' on' : ''}" data-slot="${k}"><button type="button" class="pcr-m" data-a="pcSel" data-v="${k}"><span class="pci">${u.svg(ic)}</span><span class="eqi"><small>${n}</small><b class="t c-muted">ainda sem modelo e preço</b></span></button><button type="button" class="lapis" data-a="pcNova" data-v="${k}" aria-label="Anotar ${u.esc(n)}">${u.svg('plus')}</button></div>`;
+      return ps.map(e => { const nh = c.novoHoje(e), pg = c.num(e['VALOR']), d = nh ? u.r2(nh.v - pg) : 0;
+        return `<div class="pcr${sel === k ? ' on' : ''}" data-slot="${k}"><button type="button" class="pcr-m" data-a="pcSel" data-v="${k}"><span class="pci">${u.svg(ic)}</span><span class="eqi"><small>${n}</small><b class="t">${u.esc(e['NOME'])}</b></span><span class="pcv"><span><small>Paguei</small><b class="num">${u.brl(pg)}</b></span><span><small>Novo hoje</small><b class="num">${nh ? u.brl(nh.v) : '—'}</b></span>${nh && pg ? `<em class="${d > 0 ? 'sobe' : d < 0 ? 'desce' : ''}">${d > 0 ? 'subiu ' : d < 0 ? 'baixou ' : 'igual'}${d ? u.k0(Math.abs(d)) : ''}</em>` : ''}</span></button><button type="button" class="lapis" data-a="editE" data-id="${u.esc(e.ID)}" aria-label="Editar ${u.esc(e['NOME'])}">${u.svg('pencil')}</button></div>`; }).join(''); }).join('')
+      + extras.map(e => `<div class="pcr"><button type="button" class="pcr-m" data-a="editE" data-id="${u.esc(e.ID)}"><span class="pci">${u.svg('cpu')}</span><span class="eqi"><small>Outra peça</small><b class="t">${u.esc(e['NOME'])}</b></span><span class="pcv"><span><small>Paguei</small><b class="num">${u.brl(c.num(e['VALOR']))}</b></span></span></button></div>`).join('');
+    return `<section class="pcgrade"><div class="panel pc3dwrap"><div id="pc3d" class="pc3d" role="img" aria-label="Desenho 3D do PC com as peças"></div>
+        <div class="pc3d-bar"><span id="pcNome">${sel ? u.esc(nomeSlot(sel)) : 'Arraste para girar · toque numa peça'}</span><button type="button" class="chip mini" data-a="pcSep" aria-pressed="${!!(A.pc3d && A.pc3d.separado())}">${u.svg('rotate-3d')}Separar peças</button></div></div>
+      <div class="pclado">${resumoEq(P, comNovo.length ? N + (P - Pn) : P, { rotV: 'Novo hoje', rotD: d => d >= 0 ? 'Ficou mais caro' : 'Ficou mais barato', nota: pcs.length ? `${pcs.length} peça${pcs.length > 1 ? 's' : ''}${comNovo.length < pcs.length ? ` · ${pcs.length - comNovo.length} sem o preço de novo (conta o que pagou)` : ''}` : 'Mande o modelo, quanto pagou e quanto custa novo hoje de cada peça: eu anoto aqui.' })}
+        <div class="panel pclista">${linhas}</div></div></section>`;
+  }
+  DEPOIS.equip = () => {
+    if (ui.eseg !== 'pc' || !A.pc3d) return;
+    const tem = {}; c.pcPecas().forEach(e => { tem[c.pcSlot(e)] = true; });
+    A.pc3d.montar($('pc3d'), tem, s => marcarPeca(s, true), ui.pcSel);
+  };
+  function marcarPeca(s, do3d) {
+    ui.pcSel = s; if (A.pc3d) A.pc3d.escolher(s);
+    document.querySelectorAll('.pcr').forEach(r => r.classList.toggle('on', !!s && r.dataset.slot === s));
+    const n = $('pcNome'); if (n) n.textContent = s ? nomeSlot(s) : 'Arraste para girar · toque numa peça';
+    const r = s && document.querySelector(`.pcr[data-slot="${s}"]`); if (r && do3d && innerWidth < 900) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
 
   /* ================= FINANÇAS ================= */
   R.fin = () => {
@@ -1309,12 +1335,12 @@
   /* ---------- equipamento ---------- */
   let fotoNova = null;
   const pecaLinha = (p = { nome: '', vale: '' }) => `<div class="peca"><input class="txt pn" maxlength="40" placeholder="Peça (ex.: Lente 23mm)" value="${u.esc(p.nome)}"><input class="txt num pv" inputmode="decimal" placeholder="vale hoje" value="${u.esc(p.vale === '' ? '' : String((+p.vale).toFixed(2)).replace('.', ','))}"><button type="button" class="pdel" aria-label="Tirar esta peça">${u.svg('x')}</button></div>`;
-  function formEquip(e) {
+  function formEquip(e, pre) {
     const ed = !!e, f = e ? c.fotoEquip(e) : null, pid = e && c.compraDo(e), lid = e && c.lancDo(e);
     const vinc = pid ? c.linhasDaCompra(pid) : lid ? c.lancs().filter(l => l.id === lid) : [];
     fotoNova = null;
-    const notas = e ? String(e['OBS'] || '').replace(/(Compra P[\w-]+|Lançamento L[\w-]+|Vale hoje \d+(?:\.\d+)?(?: em \d{4}-\d{2}-\d{2})?|Peças: [^·]*)\s*·?\s*/g, '').trim() : '';
-    const vh = e ? c.valeHoje(e) : null;
+    const notas = e ? String(e['OBS'] || '').replace(/(Compra P[\w-]+|Lançamento L[\w-]+|Vale hoje \d+(?:\.\d+)?(?: em \d{4}-\d{2}-\d{2})?|Novo hoje \d+(?:\.\d+)?(?: em \d{4}-\d{2}-\d{2})?|PC: [\w-]+|Peças: [^·]*)\s*·?\s*/g, '').trim() : '';
+    const vh = e ? c.valeHoje(e) : null, tipo0 = e ? e['TIPO'] : pre && pre.slot ? c.PC_TIPO : 'Câmera', nh0 = e && c.novoHoje(e);
     abrir(`<h3 style="margin:0 0 12px">${ed ? 'Editar equipamento' : 'Novo equipamento'}</h3>
       ${e ? (() => { const x = c.valeHoje(e); return `<div class="eqres"><div class="eqv"><span><small>Paguei</small><b class="num">${u.brl(x.pago)}</b></span><span><small>${x.vendido ? 'Vendido' : x.estimado ? 'Vale hoje*' : 'Vale hoje'}</small><b class="num ${x.vendido ? 'c-muted' : 'c-in'}">${x.vendido ? '—' : u.brl(x.v)}</b></span></div>${x.pecas ? `<div class="eqp">${x.pecas.map(p => `<span><i>${u.esc(p.nome)}</i><small class="num">paguei ${u.k0(p.pago)} · vale ${u.k0(p.vale)}</small></span>`).join('')}</div>` : ''}${!x.vendido && x.pago ? `<div class="eqd"><i style="width:${Math.min(x.v / x.pago, 1) * 100}%"></i></div><p class="m">${x.v >= x.pago ? `valorizou ${u.pct(x.v / x.pago - 1)} (+${u.brl(x.v - x.pago)})` : `perdeu ${u.pct(1 - x.v / x.pago)} (${u.brl(x.pago - x.v)})`}${x.estimado ? ' · *estimado' : ''}</p>` : ''}${e['COMO PAGOU'] ? `<p class="m">${u.esc(e['COMO PAGOU'])}</p>` : ''}</div>`; })() : ''}
       <div class="fotoedit2">
@@ -1324,7 +1350,8 @@
         <div class="fbts"><label class="btn2">${u.svg('camera')}<span id="fFotoT">${f ? 'Trocar foto' : 'Pôr foto'}</span><input type="file" accept="image/*" id="fFoto"></label><button type="button" class="btn2 fperigo" id="fTirar"${f ? '' : ' hidden'}>${u.svg('trash-2')}Tirar foto</button></div>
       </div>
       ${campo('Nome', `<input class="txt" id="eN" required value="${u.esc(e ? e['NOME'] : '')}" placeholder="Ex.: Rode Wireless GO II">`)}
-      <div class="grid2">${campo('Tipo', `<select class="txt" id="eT">${opts(TIPOS_EQ, e ? e['TIPO'] : 'Câmera')}</select>`)}${campo('Quanto paguei', `<input class="txt num" id="eV" inputmode="decimal" value="${u.esc(e ? String(c.num(e['VALOR']).toFixed(2)).replace('.', ',') : '')}" placeholder="R$ 0,00" required>`)}</div>
+      <div class="grid2">${campo('Tipo', `<select class="txt" id="eT">${opts(TIPOS_EQ, tipo0)}</select>`)}${campo('Quanto paguei', `<input class="txt num" id="eV" inputmode="decimal" value="${u.esc(e ? String(c.num(e['VALOR']).toFixed(2)).replace('.', ',') : '')}" placeholder="R$ 0,00" required>`)}</div>
+      <div class="grid2" id="ePcBox"${tipo0 === c.PC_TIPO ? '' : ' hidden'}>${campo('Que peça do PC', `<select class="txt" id="ePc">${opts(c.PC_SLOTS.map(x => [x[0], x[1]]), e ? c.pcSlot(e) : pre && pre.slot || 'cpu')}</select>`)}${campo('Quanto custa novo hoje', `<input class="txt num" id="eNh" inputmode="decimal" value="${u.esc(nh0 ? String(nh0.v.toFixed(2)).replace('.', ',') : '')}" placeholder="R$ 0,00">`)}</div>
       ${campo('Quanto vale hoje', `<input class="txt num" id="eVh" inputmode="decimal" value="${u.esc(vh && !vh.estimado && !vh.vendido ? String(vh.v.toFixed(2)).replace('.', ',') : '')}" placeholder="${vh && vh.estimado ? `estimado: ${u.esc(u.brl(vh.v))}` : 'quanto conseguiria vender (opcional)'}">`)}
       <p class="c-muted" style="font-size:.78rem;margin:-4px 2px 10px">Se deixar em branco, o app estima: perde uns 20% por ano desde a compra.</p>
       <div class="pecasbox"><div class="lbl2">Comprou junto? Separe em peças</div><div id="ePecas">${(e ? c.pecas(e) : []).map(pecaLinha).join('')}</div>
@@ -1347,6 +1374,7 @@
     const ed2 = editorFoto(f);
     $('fFoto').addEventListener('change', ev => { const arq = ev.target.files[0]; if (arq) reduzirFoto(arq, 1400, 2500000).then(url => ed2.carregar(url, true)).catch(() => toast('Não consegui ler essa foto')); ev.target.value = ''; });
     $('fTirar').addEventListener('click', () => ed2.tirar());
+    $('eT').addEventListener('change', () => { $('ePcBox').hidden = val('eT') !== c.PC_TIPO; });
     document.querySelectorAll('input[name=eF]').forEach(r => r.addEventListener('change', () => {
       const k = document.querySelector('input[name=eF]:checked').value;
       $('eLinha').hidden = k === 'catalogo';
@@ -1452,9 +1480,12 @@
     const pecasT = pecas.length ? 'Peças: ' + pecas.map(p => `${p.nome} = ${p.vale}`).join('; ') : '';
     const notas = [pecasT, val('eO').trim()].filter(Boolean).join(' · '), vhs = pecas.length ? '' : val('eVh').trim(), vale = vhs && u.num(vhs) >= 0 ? `Vale hoje ${u.r2(u.num(vhs))} em ${u.hoje()}` : '';
     const velho = e && String(e['OBS'] || '').match(/Vale hoje (\d+(?:\.\d+)?)(?: em \d{4}-\d{2}-\d{2})?/), valeF = velho && vale && +velho[1] === u.r2(u.num(vhs)) ? velho[0] : vale; /* mesmo valor: guarda a data antiga */
+    /* peça do PC: qual peça e quanto custa novo hoje (mesmo valor guarda a data antiga) */
+    const ehPC = val('eT') === c.PC_TIPO, nhs = ehPC ? val('eNh').trim() : '', nhv = nhs ? u.r2(u.num(nhs)) : 0, nhVelho = e && c.novoHoje(e);
+    const pcT = ehPC ? [`PC: ${val('ePc')}`, nhs && nhv > 0 ? `Novo hoje ${nhv} em ${nhVelho && nhVelho.v === nhv && nhVelho.data ? nhVelho.data : u.hoje()}` : ''].filter(Boolean).join(' · ') : '';
     if (e) {
       const pid = c.compraDo(e), lid = c.lancDo(e), ops = [];
-      base['OBS'] = [pid ? 'Compra ' + pid : '', lid ? 'Lançamento ' + lid : '', valeF, notas].filter(Boolean).join(' · ');
+      base['OBS'] = [pid ? 'Compra ' + pid : '', lid ? 'Lançamento ' + lid : '', pcT, valeF, notas].filter(Boolean).join(' · ');
       ops.push({ op: 'salvar', aba: 'EQUIPAMENTOS', registro: Object.assign({ ID: e.ID }, base) });
       if (u.r2(c.num(e['VALOR'])) !== u.r2(v)) {
         if (pid) { const ls = c.linhasDaCompra(pid), n = ls.length || 1, p = u.r2(v / n); ls.sort((a, b) => a.data < b.data ? -1 : 1).forEach((l, i) => ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: l.id, 'VALOR': -(i === n - 1 ? u.r2(v - p * (n - 1)) : p) } })); if (db.achar('PARCELADOS', pid)) ops.push({ op: 'salvar', aba: 'PARCELADOS', registro: { ID: pid, 'VALOR TOTAL': u.r2(v), 'VALOR DA PARCELA': p } }); }
@@ -1475,9 +1506,9 @@
       ops.push(...r.ops); ligacao = 'Compra ' + r.pid; base['COMO PAGOU'] = `${+val('eP') || 1}x no ${val('eB')}`;
     }
     if (forma === 'catalogo') base['COMO PAGOU'] = 'Já tinha';
-    base['OBS'] = [ligacao, vale, notas].filter(Boolean).join(' · ');
+    base['OBS'] = [ligacao, pcT, vale, notas].filter(Boolean).join(' · ');
     ops.push({ op: 'salvar', aba: 'EQUIPAMENTOS', registro: base });
-    db.lote(ops); fechar(); ui.view = 'equip'; render(); toast('Equipamento cadastrado');
+    db.lote(ops); fechar(); ui.view = 'equip'; if (ehPC) ui.eseg = 'pc'; render(); toast(ehPC ? 'Peça do PC anotada' : 'Equipamento cadastrado');
   }
   function apagarEquip(id, botao) {
     if (botao.dataset.certeza !== '1') { botao.dataset.certeza = '1'; botao.innerHTML = u.svg('trash-2') + 'Toque de novo para excluir'; return; }
@@ -2125,6 +2156,9 @@
     apagarCompra: b => apagarCompra(b.dataset.id, b),
     novoE: () => formEquip(null),
     editE: b => formEquip(db.achar('EQUIPAMENTOS', b.dataset.id)),
+    pcSel: b => { const s = b.dataset.v; marcarPeca(ui.pcSel === s ? null : s, false); if (ui.pcSel && innerWidth < 900) { const w = $('pc3d'); if (w) w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } },
+    pcSep: b => { if (!A.pc3d) return; const sim = !A.pc3d.separado(); A.pc3d.separar(sim); b.setAttribute('aria-pressed', sim); },
+    pcNova: b => formEquip(null, { slot: b.dataset.v }),
     apagarE: b => apagarEquip(b.dataset.id, b),
     novoJ: b => formJob(null, b && b.dataset.v ? { 'DATA DO EVENTO': b.dataset.v, 'ETAPA': 'Fechado' } : undefined),
     addCusto: () => { $('cusL').insertAdjacentHTML('beforeend', linhaCusto(null)); const r = $('cusL').lastElementChild; r.querySelector('.cN').focus(); contaSobra(); },
