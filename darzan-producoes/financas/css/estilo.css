@@ -1491,3 +1491,9 @@ body{min-height:100dvh}
 .pcr .eqi{display:grid;gap:2px;min-width:0}
 .pcr .eqi small{font-size:.72rem;color:var(--muted)}
 .pcr .eqi .t{font-weight:700;font-size:.9rem;line-height:1.25;overflow-wrap:anywhere}
+/* v104: "Novo equipamento" ao lado das abas, filtros sozinhos numa linha com respiro */
+.eseg{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.eseg .eqnovo{flex:none}
+.eqfil{margin:18px 0 16px}
+.eqfil .chips{gap:8px}
+@media (max-width:600px){.eseg .eqnovo{display:none}}
