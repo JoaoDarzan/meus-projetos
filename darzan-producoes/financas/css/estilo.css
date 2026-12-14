@@ -1497,3 +1497,6 @@ body{min-height:100dvh}
 .eqfil{margin:18px 0 16px}
 .eqfil .chips{gap:8px}
 @media (max-width:600px){.eseg .eqnovo{display:none}}
+/* v108: controles do 3D (girar, +, −, centro) empilhados no canto */
+.pcctl{position:absolute;top:10px;right:10px;display:grid;gap:8px;z-index:2}
+.pcctl .pcgira{position:static}

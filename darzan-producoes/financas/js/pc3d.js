@@ -14,9 +14,9 @@
     /* 2 pentes de 8 GB T-Force Vulcan Z cinza, nos slots 2 e 4 (A2 e B2), em pé na placa-mãe */
     { slot: 'ram', cor: 0x6d737c, modelo: 'ram', sep: [7, 9, -3] },
     { slot: 'gpu', cor: 0x1d2128, modelo: 'gpu', sep: [9, -2, 3] },
-    { slot: 'ssd', cor: 0x1b1f26, partes: [{ b: [.3, 2.2, 8], p: [-8.95, 7.85, -11] }], sep: [8, 1, 6] },
+    { slot: 'ssd', cor: 0x1b1f26, modelo: 'ssd', sep: [8, 1, 6] },
     { slot: 'fonte', cor: 0x121418, modelo: 'fonte', sep: [6, -8, -6] },
-    { slot: 'hd', cor: 0x6a7d97, partes: [{ b: [10, 2.6, 14.7], p: [-3, -19, 11] }], sep: [6, -6, 9] },
+    { slot: 'hd', cor: 0x3a4250, modelo: 'hd', sep: [6, -6, 9] },
     { slot: 'ventoinhas', cor: 0x75aadb, partes: [{ anel: 6, p: [0, 13, 21], eixo: 'z' }, { anel: 6, p: [0, 0, 21], eixo: 'z' }, { anel: 6, p: [0, -12, 21], eixo: 'z' }, { anel: 5.6, p: [-2, 14, -21], eixo: 'z' }], sep: [0, 0, 9] },
     { slot: 'gabinete', cor: 0x1f2a3d, partes: [{ caixa: [21, 46, 44], p: [0, 0, 0] }], sep: [0, 0, 0] }
   ];
@@ -67,6 +67,8 @@
     if (def.modelo === 'mobo') placaMae(g, def);
     if (def.modelo === 'fonte') fonte(g, def);
     if (def.modelo === 'ram') memorias(g, def);
+    if (def.modelo === 'ssd') ssds(g, def);
+    if (def.modelo === 'hd') hds(g, def);
     g.userData.sep = new T.Vector3(def.sep[0], def.sep[1], -def.sep[2]);
     return g;
   }
@@ -122,6 +124,23 @@
     });
   }
 
+  /* SSD Kingston Fury Renegade 1 TB (M.2, 8 x 2,2 cm, foto de cima da Kabum) deitado na placa-mãe acima da placa de vídeo, conector no slot;
+     SSD SATA XrayDisk 512 GB (2,5", 10 x 7 x 0,7 cm, sem foto) em cima da cobertura da fonte */
+  function ssds(g, def) {
+    const V = (x, y, z) => new T.Vector3(x, y, z), c = V(-8.9, 7.85, 11);
+    corpoEscuro(g, def, [.2, 2.1, 7.9], c);
+    face(g, def.slot, fotoMat('ssd-nvme'), 8, 2.2, V(c.x + .12, c.y, c.z), V(0, 0, -1), V(0, 1, 0));
+    const sata = new T.Mesh(new T.BoxGeometry(7, .7, 10), material(0x2b3038, { metalness: .6, roughness: .35 })); sata.position.set(3, -13.15, 12); sata.userData.slot = def.slot; g.add(sata); g.userData.mats.push(sata.material);
+  }
+  /* HDs de 3,5" (10,2 x 2,6 x 14,7 cm) empilhados embaixo, na frente: o de 3 TB com a etiqueta Seagate Barracuda (foto da Kabum) em cima, o de 500 GB embaixo */
+  function hds(g, def) {
+    const V = (x, y, z) => new T.Vector3(x, y, z), L = 10.2, A = 2.6, C = 14.7;
+    const de500 = new T.Mesh(new T.BoxGeometry(L, A, C), material(0x8d949e, { metalness: .7, roughness: .35 })); de500.position.set(-3, -22.7 + A / 2 + .2, -11.5); de500.userData.slot = def.slot; g.add(de500); g.userData.mats.push(de500.material);
+    const c = V(-3, -22.7 + A * 1.5 + .6, -11.5);
+    corpoEscuro(g, def, [L - .05, A - .05, C - .05], c);
+    face(g, def.slot, fotoMat('hd-3tb'), L, C, V(c.x, c.y + A / 2 + .02, c.z), V(1, 0, 0), V(0, 0, -1));
+  }
+
   /* el: onde o desenho entra; tem: { slot: true } das peças com preço; aoTocar(slot) */
   A.pc3d = {
     async montar(el, tem, aoTocar, sel, aoGirar) {
@@ -157,6 +176,9 @@
     girar(sim) { if (!est) return; est.gira = !!sim; if (est.aoGirar) est.aoGirar(est.gira); },
     girando() { return !!(est && est.gira); },
     /* ângulo da câmera (usado nos prints de conferência) */
+    /* botões + e − e "voltar ao centro" */
+    zoom(fator) { if (!est) return; est.distAlvo = Math.min(220, Math.max(25, est.distAlvo * fator)); },
+    centro() { if (!est) return; est.sel = null; pintar(); est.alvoFoco.set(0, 0, 0); est.distAlvo = 112; est.pitch = .25; if (est.aoTocar) est.aoTocar(null); },
     vista(yaw, pitch, dist) { if (!est) return; est.gira = false; est.yaw = yaw; est.pitch = pitch; if (dist) est.dist = est.distAlvo = dist; }
   };
 
@@ -212,7 +234,10 @@
       est.yaw = ini[2] - dx * .008; est.pitch = Math.max(-1.45, Math.min(1.45, ini[3] + dy * .006)); });
     const solta = e => { if (!dedos.has(e.pointerId)) return; dedos.delete(e.pointerId); meio = null; if (dedos.size === 1) { const [r] = [...dedos.values()]; ini = [r[0], r[1], est.yaw, est.pitch]; } if (!dedos.size) est.arrastando = false; if (e.type === 'pointerup' && mexeu < 6 && !dedos.size) tocar(e); };
     cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', solta);
-    cv.addEventListener('wheel', e => { e.preventDefault(); est.dist = est.distAlvo = Math.min(220, Math.max(30, est.dist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
+    /* rolar (touchpad com 2 dedos ou rodinha) move o desenho; pinça do touchpad ou Ctrl + rodinha aproxima */
+    cv.addEventListener('wheel', e => { e.preventDefault(); if (est.gira) A.pc3d.girar(false);
+      if (e.ctrlKey || e.metaKey) { est.dist = est.distAlvo = Math.min(220, Math.max(25, est.dist * (1 + Math.max(-.25, Math.min(.25, e.deltaY * .01))))); return; }
+      const f = e.deltaMode === 1 ? 16 : 1; mover(-e.deltaX * f * .6, -e.deltaY * f * .6); }, { passive: false });
   }
 
   function tocar(e) {
