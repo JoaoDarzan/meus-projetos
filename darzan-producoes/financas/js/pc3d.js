@@ -65,7 +65,7 @@
 
   /* el: onde o desenho entra; tem: { slot: true } das peças com preço; aoTocar(slot) */
   A.pc3d = {
-    async montar(el, tem, aoTocar, sel) {
+    async montar(el, tem, aoTocar, sel, aoGirar) {
       if (!el) return;
       try { await carregar(); } catch (e) { el.classList.add('pc3d-erro'); return; }
       if (!el.isConnected) return;
@@ -83,13 +83,16 @@
         est = { renderer, cena, cam, pc, pecas, yaw: .95, pitch: .22, dist: 112, sep: 0, alvoSep: 0, gira: !matchMedia('(prefers-reduced-motion: reduce)').matches, sel: null, ultimo: 0 };
         ligar(renderer.domElement);
       }
-      est.aoTocar = aoTocar; est.tem = tem || {};
+      est.aoTocar = aoTocar; est.aoGirar = aoGirar; est.tem = tem || {}; if (est.aoGirar) est.aoGirar(est.gira);
       if (est.renderer.domElement.parentNode !== el) el.appendChild(est.renderer.domElement);
       est.el = el; A.pc3d.escolher(sel || null); pintar(); if (!est.rodando) { est.rodando = true; requestAnimationFrame(quadro); }
     },
     escolher(slot) { if (!est) return; est.sel = slot; pintar(); },
     separar(sim) { if (!est) return; est.alvoSep = sim ? 1 : 0; },
-    separado() { return !!(est && est.alvoSep); }
+    separado() { return !!(est && est.alvoSep); },
+    /* girar sozinho: liga ao abrir; parar quando a pessoa mexe; o botão de play volta a girar */
+    girar(sim) { if (!est) return; est.gira = !!sim; if (est.aoGirar) est.aoGirar(est.gira); },
+    girando() { return !!(est && est.gira); }
   };
 
   function pintar() {
@@ -123,7 +126,7 @@
 
   function ligar(cv) {
     cv.style.touchAction = 'none'; const dedos = new Map(); let ini = null, distIni = 0, mexeu = 0;
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); est.arrastando = true; est.gira = false; mexeu = 0; ini = [e.clientX, e.clientY, est.yaw, est.pitch];
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); est.arrastando = true; if (est.gira) A.pc3d.girar(false); mexeu = 0; ini = [e.clientX, e.clientY, est.yaw, est.pitch];
       if (dedos.size === 2) { const [a, b] = [...dedos.values()]; distIni = Math.hypot(a[0] - b[0], a[1] - b[1]) / est.dist; } });
     cv.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, [e.clientX, e.clientY]);
       if (dedos.size === 2) { const [a, b] = [...dedos.values()]; est.dist = Math.min(220, Math.max(60, Math.hypot(a[0] - b[0], a[1] - b[1]) / distIni)); mexeu = 99; return; }

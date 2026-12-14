@@ -32,6 +32,9 @@ module.exports = { etapa: 'Meu PC', testes: [
     certo(await p.textContent('#pcNome') === 'Placa de vídeo', 'tocar na peça não escolheu');
     certo(await p.$eval('.pcr[data-slot="gpu"]', el => el.classList.contains('on')), 'linha escolhida sem destaque');
     await p.waitForFunction(() => document.querySelector('#pc3d canvas') || document.querySelector('#pc3d.pc3d-erro'), null, { timeout: 15000 });
+    /* botão sutil de girar: troca entre girar e parar */
+    if (await p.$('#pc3d canvas')) { const g0 = await p.getAttribute('#pcGira', 'aria-pressed'); await clica(p, '#pcGira');
+      certo(await p.getAttribute('#pcGira', 'aria-pressed') !== g0, 'o botão de girar não trocou'); }
     await clica(p, '[data-a=pcSep]');
     certo(await p.getAttribute('[data-a=pcSep]', 'aria-pressed') === 'true', '"Separar peças" não ligou');
   }]

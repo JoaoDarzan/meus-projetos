@@ -701,9 +701,10 @@
     const linhas = c.PC_SLOTS.map(([k, n, ic]) => { const ps = pcs.filter(e => c.pcSlot(e) === k);
       if (!ps.length) return `<div class="pcr vazia${sel === k ? ' on' : ''}" data-slot="${k}"><button type="button" class="pcr-m" data-a="pcSel" data-v="${k}"><span class="pci">${u.svg(ic)}</span><span class="eqi"><small>${n}</small><b class="t c-muted">ainda sem modelo e preço</b></span></button><button type="button" class="lapis" data-a="pcNova" data-v="${k}" aria-label="Anotar ${u.esc(n)}">${u.svg('plus')}</button></div>`;
       return ps.map(e => { const nh = c.novoHoje(e), pg = c.num(e['VALOR']), d = nh ? u.r2(nh.v - pg) : 0;
-        return `<div class="pcr${sel === k ? ' on' : ''}" data-slot="${k}"><button type="button" class="pcr-m" data-a="pcSel" data-v="${k}"><span class="pci">${u.svg(ic)}</span><span class="eqi"><small>${n}</small><b class="t">${u.esc(e['NOME'])}</b></span><span class="pcv"><span><small>Paguei</small><b class="num">${u.brl(pg)}</b></span><span><small>Novo hoje</small><b class="num">${nh ? u.brl(nh.v) : '—'}</b></span>${nh && pg ? `<em class="${d > 0 ? 'sobe' : d < 0 ? 'desce' : ''}">${d > 0 ? 'subiu ' : d < 0 ? 'baixou ' : 'igual'}${d ? u.k0(Math.abs(d)) : ''}</em>` : ''}</span></button><button type="button" class="lapis" data-a="editE" data-id="${u.esc(e.ID)}" aria-label="Editar ${u.esc(e['NOME'])}">${u.svg('pencil')}</button></div>`; }).join(''); }).join('')
+        const fo = c.fotoEquip(e);
+        return `<div class="pcr${sel === k ? ' on' : ''}" data-slot="${k}"><button type="button" class="pcr-m" data-a="pcSel" data-v="${k}"><span class="pci${fo ? ' foto' : ''}">${fo ? `<img src="${u.esc(u.dadoSeguro(fo))}" alt="" loading="lazy">` : u.svg(ic)}</span><span class="eqi"><small>${n}</small><b class="t">${u.esc(e['NOME'])}</b></span><span class="pcv"><span><small>Paguei</small><b class="num">${u.brl(pg)}</b></span><span><small>Novo hoje</small><b class="num">${nh ? u.brl(nh.v) : '—'}</b></span>${nh && pg ? `<em class="${d > 0 ? 'sobe' : d < 0 ? 'desce' : ''}">${d > 0 ? 'subiu ' : d < 0 ? 'baixou ' : 'igual'}${d ? u.k0(Math.abs(d)) : ''}</em>` : ''}</span></button><button type="button" class="lapis" data-a="editE" data-id="${u.esc(e.ID)}" aria-label="Editar ${u.esc(e['NOME'])}">${u.svg('pencil')}</button></div>`; }).join(''); }).join('')
       + extras.map(e => `<div class="pcr"><button type="button" class="pcr-m" data-a="editE" data-id="${u.esc(e.ID)}"><span class="pci">${u.svg('cpu')}</span><span class="eqi"><small>Outra peça</small><b class="t">${u.esc(e['NOME'])}</b></span><span class="pcv"><span><small>Paguei</small><b class="num">${u.brl(c.num(e['VALOR']))}</b></span></span></button></div>`).join('');
-    return `<section class="pcgrade"><div class="panel pc3dwrap"><div id="pc3d" class="pc3d" role="img" aria-label="Desenho 3D do PC com as peças"></div>
+    return `<section class="pcgrade"><div class="panel pc3dwrap"><div id="pc3d" class="pc3d" role="img" aria-label="Desenho 3D do PC com as peças"></div><button type="button" class="pcgira" id="pcGira" data-a="pcGira" aria-label="Girar sozinho" aria-pressed="false">${u.svg('play')}</button>
         <div class="pc3d-bar"><span id="pcNome">${sel ? u.esc(nomeSlot(sel)) : 'Arraste para girar · toque numa peça'}</span><button type="button" class="chip mini" data-a="pcSep" aria-pressed="${!!(A.pc3d && A.pc3d.separado())}">${u.svg('rotate-3d')}Separar peças</button></div></div>
       <div class="pclado">${resumoEq(P, comNovo.length ? N + (P - Pn) : P, { rotV: 'Novo hoje', rotD: d => d >= 0 ? 'Ficou mais caro' : 'Ficou mais barato', nota: pcs.length ? `${pcs.length} peça${pcs.length > 1 ? 's' : ''}${comNovo.length < pcs.length ? ` · ${pcs.length - comNovo.length} sem o preço de novo (conta o que pagou)` : ''}` : 'Mande o modelo, quanto pagou e quanto custa novo hoje de cada peça: eu anoto aqui.' })}
         <div class="panel pclista">${linhas}</div></div></section>`;
@@ -711,7 +712,7 @@
   DEPOIS.equip = () => {
     if (ui.eseg !== 'pc' || !A.pc3d) return;
     const tem = {}; c.pcPecas().forEach(e => { tem[c.pcSlot(e)] = true; });
-    A.pc3d.montar($('pc3d'), tem, s => marcarPeca(s, true), ui.pcSel);
+    A.pc3d.montar($('pc3d'), tem, s => marcarPeca(s, true), ui.pcSel, g => { const b = $('pcGira'); if (b) { b.setAttribute('aria-pressed', g); b.setAttribute('aria-label', g ? 'Parar de girar' : 'Girar sozinho'); b.innerHTML = u.svg(g ? 'pause' : 'play'); } });
   };
   function marcarPeca(s, do3d) {
     ui.pcSel = s; if (A.pc3d) A.pc3d.escolher(s);
@@ -2160,6 +2161,7 @@
     pcSel: b => { const s = b.dataset.v; marcarPeca(ui.pcSel === s ? null : s, false); if (ui.pcSel && innerWidth < 900) { const w = $('pc3d'); if (w) w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } },
     pcSep: b => { if (!A.pc3d) return; const sim = !A.pc3d.separado(); A.pc3d.separar(sim); b.setAttribute('aria-pressed', sim); },
     pcNova: b => formEquip(null, { slot: b.dataset.v }),
+    pcGira: () => { if (A.pc3d) A.pc3d.girar(!A.pc3d.girando()); },
     apagarE: b => apagarEquip(b.dataset.id, b),
     novoJ: b => formJob(null, b && b.dataset.v ? { 'DATA DO EVENTO': b.dataset.v, 'ETAPA': 'Fechado' } : undefined),
     addCusto: () => { $('cusL').insertAdjacentHTML('beforeend', linhaCusto(null)); const r = $('cusL').lastElementChild; r.querySelector('.cN').focus(); contaSobra(); },

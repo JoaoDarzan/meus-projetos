@@ -1463,3 +1463,31 @@ body{min-height:100dvh}
 @media (max-width:440px){.pcr-m{grid-template-columns:32px minmax(0,1fr)}.pcv{grid-column:2;justify-items:start;text-align:left}.pcv span{justify-items:start}}
 @media (min-width:1000px){.pcgrade{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.pc3dwrap{position:sticky;top:14px}.pc3d{height:540px}}
 .pc3d-bar .chip{white-space:nowrap;flex:none}
+/* v103 (14/12): girar de novo (play sutil no canto do 3D), foto da peça na lista do PC, galeria com mais respiro no celular */
+.pcgira{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:999px;border:1px solid var(--stroke);background:rgba(8,14,28,.55);color:var(--muted);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:.75;transition:opacity .2s,color .2s}
+.pcgira svg{width:15px;height:15px}
+.pcgira:hover,.pcgira:focus-visible{opacity:1;color:var(--fg)}
+.pcgira[aria-pressed="true"]{opacity:.45}
+.pci.foto{width:48px;height:36px;background:#fff;border-radius:8px;overflow:hidden}
+.pci.foto img{width:100%;height:100%;object-fit:contain;display:block}
+.pcr-m{grid-template-columns:auto minmax(0,1fr) auto}
+@media (max-width:600px){
+  .eqs{gap:12px}
+  .eqs .eq{padding:10px 10px 12px;gap:7px}
+  .eqs .eq .st{top:16px;right:16px}
+  .eqs .eq .t{font-size:.9rem;line-height:1.25}
+  .eqs .eq .m{margin-top:-2px}
+  .eqs .eqv{grid-template-columns:1fr;gap:6px;margin-top:4px;padding-top:8px;border-top:1px solid var(--stroke)}
+  .eqs .eqv span{display:grid;gap:1px;justify-content:start}
+  .eqs .eqv small{font-size:.68rem}
+  .eqs .eqv b{font-size:.95rem}
+  .eqfil{gap:12px}
+  .eqfil .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%;padding-bottom:2px}
+  .eqfil .chips::-webkit-scrollbar{display:none}
+  .eqresumo .eqnota{margin-top:12px}
+  .pcr-m .pcv{margin-top:4px}
+}
+@media (max-width:440px){.pcr-m{grid-template-columns:auto minmax(0,1fr)}}
+.pcr .eqi{display:grid;gap:2px;min-width:0}
+.pcr .eqi small{font-size:.72rem;color:var(--muted)}
+.pcr .eqi .t{font-weight:700;font-size:.9rem;line-height:1.25;overflow-wrap:anywhere}
