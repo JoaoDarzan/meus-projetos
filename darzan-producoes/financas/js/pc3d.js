@@ -12,7 +12,7 @@
     { slot: 'cpu', cor: 0xc9d4e3, partes: [{ b: [.6, 4, 4], p: [-8.7, 13.9, -7.7] }], sep: [3, 6, -2] },
     { slot: 'cooler', cor: 0x9fb3c8, partes: [{ b: [12, 12, 5], p: [-2.6, 13.9, -7.7], aletas: 14 }, { cil: [11.5, 1.2], p: [-2.6, 13.9, -4.6], eixo: 'z', cor: 0x2a3442 }], sep: [8, 8, 0] },
     /* 2 pentes de 8 GB T-Force Vulcan Z cinza, nos slots 2 e 4 (A2 e B2), em pé na placa-mãe */
-    { slot: 'ram', cor: 0x8b929c, partes: [{ b: [3.2, 13.3, .75], p: [-7.5, 13.65, -1.73], ram: 1 }, { b: [3.2, 13.3, .75], p: [-7.5, 13.65, .22], ram: 1 }], sep: [7, 9, -3] },
+    { slot: 'ram', cor: 0x6d737c, modelo: 'ram', sep: [7, 9, -3] },
     { slot: 'gpu', cor: 0x1d2128, modelo: 'gpu', sep: [9, -2, 3] },
     { slot: 'ssd', cor: 0x1b1f26, partes: [{ b: [.3, 2.2, 8], p: [-8.95, 7.85, -11] }], sep: [8, 1, 6] },
     { slot: 'fonte', cor: 0x121418, modelo: 'fonte', sep: [6, -8, -6] },
@@ -48,15 +48,17 @@
         const pas = add(new T.CylinderGeometry(pt.anel * .82, pt.anel * .82, .3, 7), material(0x1a2333, { opacity: .85 }), pt.p);
         if (pt.eixo === 'z') { pas.rotation.x = Math.PI / 2; } else anel.rotation.x = Math.PI / 2;
       } else if (pt.caixa) {
-        const [w, h, d] = pt.caixa, chapa = material(cor, { metalness: .5, roughness: .45 });
-        add(new T.BoxGeometry(.6, h, d), chapa, [-w / 2, 0, 0]);          /* lado de trás da placa-mãe */
-        add(new T.BoxGeometry(w, .6, d), chapa, [0, h / 2, 0]);           /* teto */
-        add(new T.BoxGeometry(w, .6, d), chapa, [0, -h / 2, 0]);          /* chão */
-        add(new T.BoxGeometry(w, h, .6), material(cor, { opacity: .55 }), [0, 0, -d / 2]); /* traseira */
-        add(new T.BoxGeometry(w, .5, 16), chapa, [0, -13.8, -14]);        /* cobertura da fonte */
+        const [w, h, d] = pt.caixa, chapa = () => material(cor, { metalness: .5, roughness: .45 });
+        /* cada chapa sabe para onde está virada (n): a que fica entre a câmera e o PC fica quase transparente, para ver de qualquer lado */
+        const painel = (geo, mat, pos, n) => { const m = add(geo, mat, pos); m.userData.n = new T.Vector3(...n); return m; };
+        painel(new T.BoxGeometry(.6, h, d), chapa(), [-w / 2, 0, 0], [-1, 0, 0]);       /* lado de trás da placa-mãe */
+        painel(new T.BoxGeometry(w, .6, d), chapa(), [0, h / 2, 0], [0, 1, 0]);         /* teto */
+        painel(new T.BoxGeometry(w, .6, d), chapa(), [0, -h / 2, 0], [0, -1, 0]);       /* chão */
+        painel(new T.BoxGeometry(w, h, .6), material(cor, { opacity: .55 }), [0, 0, -d / 2], [0, 0, 1]); /* traseira */
+        add(new T.BoxGeometry(w, .5, 16), chapa(), [0, -13.8, -14]);      /* cobertura da fonte */
         const vidro = add(new T.BoxGeometry(.3, h, d), new T.MeshPhysicalMaterial({ color: 0x9fc6ff, transparent: true, opacity: .08, roughness: .05, metalness: 0 }), [w / 2, 0, 0]);
         vidro.userData.vidro = true;
-        const frente = add(new T.BoxGeometry(w, h, .6), material(0x0b111c, { opacity: .35 }), [0, 0, d / 2]); frente.userData.frente = true;
+        const frente = painel(new T.BoxGeometry(w, h, .6), material(0x0b111c, { opacity: .35 }), [0, 0, d / 2], [0, 0, -1]); frente.userData.frente = true;
         const arestas = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(w, h, d)), new T.LineBasicMaterial({ color: 0x75aadb, transparent: true, opacity: .55 }));
         arestas.userData.slot = def.slot; g.add(arestas); g.userData.mats.push(arestas.material);
       }
@@ -64,6 +66,7 @@
     if (def.modelo === 'gpu') placaDeVideo(g, def);
     if (def.modelo === 'mobo') placaMae(g, def);
     if (def.modelo === 'fonte') fonte(g, def);
+    if (def.modelo === 'ram') memorias(g, def);
     g.userData.sep = new T.Vector3(def.sep[0], def.sep[1], -def.sep[2]);
     return g;
   }
@@ -106,6 +109,17 @@
     face(g, def.slot, fotoMat('fonte-lado'), Dz, Hy, c.clone().add(V(Lx / 2 + d, 0, 0)), V(0, 0, -1), V(0, 1, 0));
     face(g, def.slot, fotoMat('fonte-ventoinha'), Lx, Dz, c.clone().add(V(0, -Hy / 2 - d, 0)), V(1, 0, 0), V(0, 0, 1));
     face(g, def.slot, fotoMat('fonte-traseira'), Lx, Hy, c.clone().add(V(0, 0, Dz / 2 + d)), V(1, 0, 0), V(0, 1, 0));
+  }
+
+  /* 2 pentes T-Force Vulcan Z cinza (13,3 x 3 cm, foto de frente mandada pelo João) em pé nos slots 2 e 4: a foto nos dois lados, dissipador cinza em cima */
+  function memorias(g, def) {
+    const V = (x, y, z) => new T.Vector3(x, y, z), C = 13.3, A = 3.06, E = .7;
+    [1.73, -.22].forEach(z => {
+      const c = V(-9.1 + A / 2, 13.65, z);
+      corpoEscuro(g, def, [A - .05, C - .05, E - .1], c);
+      face(g, def.slot, fotoMat('ram-frente'), C, A, V(c.x, c.y, z - E / 2), V(0, 1, 0), V(1, 0, 0));
+      face(g, def.slot, fotoMat('ram-frente'), C, A, V(c.x, c.y, z + E / 2), V(0, -1, 0), V(1, 0, 0));
+    });
   }
 
   /* el: onde o desenho entra; tem: { slot: true } das peças com preço; aoTocar(slot) */
@@ -153,7 +167,7 @@
         if (!o.material) return;
         const m = o.material, base = o.userData.vidro ? .08 : o.userData.frente ? .35 : m.isLineBasicMaterial ? .55 : 1;
         m.opacity = base * (s === 'gabinete' ? (est.sel && !eleita ? .35 : 1) : (temPreco ? 1 : .32)) * (ativo ? 1 : .22);
-        m.depthWrite = m.opacity > .9;
+        m.depthWrite = m.opacity > .9; m.userData.opBase = m.opacity;
         if (m.emissive) { if (m.userData.e0 == null) { m.userData.e0 = m.emissive.getHex(); m.userData.i0 = m.emissiveIntensity; }
           if (eleita && s !== 'gabinete') { m.emissive.setHex(0x75aadb); m.emissiveIntensity = .55; } else { m.emissive.setHex(m.userData.e0); m.emissiveIntensity = m.userData.i0; } }
       });
@@ -172,19 +186,31 @@
     const r = est.dist + est.sep * 26, f = est.foco;
     est.cam.position.set(f.x + Math.sin(est.yaw) * Math.cos(est.pitch) * r, f.y + Math.sin(est.pitch) * r + 2, f.z + Math.cos(est.yaw) * Math.cos(est.pitch) * r);
     est.cam.lookAt(f);
+    /* chapa do gabinete virada para a câmera = quase transparente */
+    est.pecas[est.pecas.length - 1].traverse(o => { const n = o.userData && o.userData.n; if (!n || o.material.userData.opBase == null) return;
+      const v = est.cam.position.clone().sub(est.foco).normalize(), tapa = n.dot(v) > .25;
+      o.material.opacity = o.material.userData.opBase * (tapa ? .1 : 1); o.material.depthWrite = !tapa && o.material.opacity > .9; });
     est.renderer.render(est.cena, est.cam);
     requestAnimationFrame(quadro);
   }
 
   function ligar(cv) {
-    cv.style.touchAction = 'none'; const dedos = new Map(); let ini = null, distIni = 0, mexeu = 0;
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); est.arrastando = true; if (est.gira) A.pc3d.girar(false); mexeu = 0; ini = [e.clientX, e.clientY, est.yaw, est.pitch];
+    cv.style.touchAction = 'none'; const dedos = new Map(); let ini = null, distIni = 0, mexeu = 0, meio = null, arrasta = false;
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    /* arrastar o desenho de lado/para cima (o ponto que a câmera olha anda junto com o dedo) */
+    const mover = (dx, dy) => { const k = est.dist * .0016, dir = new T.Vector3(), dirR = new T.Vector3(), up = new T.Vector3();
+      est.cam.getWorldDirection(dir); dirR.crossVectors(dir, est.cam.up).normalize(); up.crossVectors(dirR, dir).normalize();
+      const d = dirR.multiplyScalar(-dx * k).add(up.multiplyScalar(dy * k)); est.foco.add(d); est.alvoFoco.add(d); };
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); est.arrastando = true; if (est.gira) A.pc3d.girar(false); mexeu = 0; ini = [e.clientX, e.clientY, est.yaw, est.pitch]; meio = null; arrasta = e.button === 2 || e.shiftKey;
       if (dedos.size === 2) { const [a, b] = [...dedos.values()]; distIni = Math.hypot(a[0] - b[0], a[1] - b[1]) / est.dist; } });
     cv.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, [e.clientX, e.clientY]);
-      if (dedos.size === 2) { const [a, b] = [...dedos.values()]; est.dist = est.distAlvo = Math.min(220, Math.max(30, Math.hypot(a[0] - b[0], a[1] - b[1]) / distIni)); mexeu = 99; return; }
+      if (dedos.size === 2) { const [a, b] = [...dedos.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        est.dist = est.distAlvo = Math.min(220, Math.max(25, Math.hypot(a[0] - b[0], a[1] - b[1]) / distIni));
+        if (meio) mover(m[0] - meio[0], m[1] - meio[1]); meio = m; mexeu = 99; return; }
+      if (arrasta) { mover(e.clientX - ini[0], e.clientY - ini[1]); ini[0] = e.clientX; ini[1] = e.clientY; mexeu = 99; return; }
       const dx = e.clientX - ini[0], dy = e.clientY - ini[1]; mexeu = Math.max(mexeu, Math.abs(dx) + Math.abs(dy));
-      est.yaw = ini[2] - dx * .008; est.pitch = Math.max(-.5, Math.min(1.1, ini[3] + dy * .006)); });
-    const solta = e => { if (!dedos.has(e.pointerId)) return; dedos.delete(e.pointerId); if (!dedos.size) est.arrastando = false; if (e.type === 'pointerup' && mexeu < 6 && !dedos.size) tocar(e); };
+      est.yaw = ini[2] - dx * .008; est.pitch = Math.max(-1.45, Math.min(1.45, ini[3] + dy * .006)); });
+    const solta = e => { if (!dedos.has(e.pointerId)) return; dedos.delete(e.pointerId); meio = null; if (dedos.size === 1) { const [r] = [...dedos.values()]; ini = [r[0], r[1], est.yaw, est.pitch]; } if (!dedos.size) est.arrastando = false; if (e.type === 'pointerup' && mexeu < 6 && !dedos.size) tocar(e); };
     cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', solta);
     cv.addEventListener('wheel', e => { e.preventDefault(); est.dist = est.distAlvo = Math.min(220, Math.max(30, est.dist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
   }
