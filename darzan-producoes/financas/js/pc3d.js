@@ -12,7 +12,7 @@
     { slot: 'cpu', cor: 0xc9d4e3, partes: [{ b: [.8, 4, 4], p: [-8.8, 12, -6] }], sep: [3, 6, -2] },
     { slot: 'cooler', cor: 0x9fb3c8, partes: [{ b: [6, 12, 3], p: [-5, 12, -6], aletas: 9 }, { cil: [5.6, 1.2], p: [-5, 12, -4], eixo: 'z', cor: 0x75aadb }], sep: [7, 7, 0] },
     { slot: 'ram', cor: 0x75aadb, partes: [{ b: [.7, 3.4, 13], p: [-8.4, 13, 3.2], brilho: 1 }, { b: [.7, 3.4, 13], p: [-7.4, 13, 3.2], brilho: 1 }], sep: [6, 9, 4] },
-    { slot: 'gpu', cor: 0x44526a, partes: [{ b: [11, 4.4, 26], p: [-3.6, -2, -4] }, { cil: [4.4, .6], p: [-3.6, -4.4, -10], eixo: 'y', cor: 0x75aadb }, { cil: [4.4, .6], p: [-3.6, -4.4, 2], eixo: 'y', cor: 0x75aadb }], sep: [9, -2, 3] },
+    { slot: 'gpu', cor: 0x1d2128, modelo: 'gpu', sep: [9, -2, 3] },
     { slot: 'ssd', cor: 0x3a4f6b, partes: [{ b: [.4, 2.2, 8], p: [-8.9, 4, 0], brilho: .4 }], sep: [8, 1, 6] },
     { slot: 'fonte', cor: 0x34415a, partes: [{ b: [14, 8.6, 15], p: [-2.5, -18.5, -13] }, { cil: [5.4, .4], p: [-2.5, -14.1, -13], eixo: 'y', cor: 0x40546e }], sep: [6, -8, -6] },
     { slot: 'hd', cor: 0x6a7d97, partes: [{ b: [10, 2.6, 14.7], p: [-3, -19, 11] }], sep: [6, -6, 9] },
@@ -30,10 +30,10 @@
 
   function montarPeca(def) {
     const g = new T.Group(); g.userData.slot = def.slot; g.userData.mats = [];
-    const add = (geo, mat, pos, borda) => { const m = new T.Mesh(geo, mat); m.position.set(...pos); m.userData.slot = def.slot; g.add(m); g.userData.mats.push(mat);
+    const add = (geo, mat, pos, borda) => { const m = new T.Mesh(geo, mat); m.position.set(pos[0], pos[1], -pos[2]); m.userData.slot = def.slot; g.add(m); g.userData.mats.push(mat);
       if (borda) { const l = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: 0x9cc8ef, transparent: true, opacity: .55 })); l.userData.slot = def.slot; m.add(l); }
       return m; };
-    def.partes.forEach(pt => {
+    (def.partes || []).forEach(pt => {
       const cor = pt.cor != null ? pt.cor : def.cor;
       if (pt.b) {
         add(new T.BoxGeometry(...pt.b), material(cor, pt.brilho ? { emissive: cor, emissiveIntensity: pt.brilho * .55 } : null), pt.p, true);
@@ -59,8 +59,32 @@
         arestas.userData.slot = def.slot; g.add(arestas); g.userData.mats.push(arestas.material);
       }
     });
-    g.userData.sep = new T.Vector3(...def.sep);
+    if (def.modelo === 'gpu') placaDeVideo(g, def);
+    g.userData.sep = new T.Vector3(def.sep[0], def.sep[1], -def.sep[2]);
     return g;
+  }
+
+  /* placa de vídeo de verdade (Asus Dual RX 7600 EVO, 22,7 x 12,3 x 4,6 cm): uma caixa "vestida" com as fotos de frente do produto
+     (img/pc/gpu-*.webp, da página da loja): ventoinhas embaixo, traseira em cima, lateral ASUS/RADEON virada para o vidro e as saídas na ponta.
+     Coordenadas finais: x da placa-mãe (-9,1) para o vidro, y altura, z da frente (-) para a traseira (+) */
+  const texturas = {};
+  function textura(nome) {
+    if (!texturas[nome]) { const t = new T.TextureLoader().load('img/pc/' + nome + '.webp'); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; texturas[nome] = t; }
+    return texturas[nome];
+  }
+  function face(g, slot, mat, w, h, c, u, v) {
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), mat), n = new T.Vector3().crossVectors(u, v);
+    m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u, v, n)); m.position.copy(c); m.userData.slot = slot; g.add(m); g.userData.mats.push(mat); return m;
+  }
+  function placaDeVideo(g, def) {
+    const L = 22.7, H = 12.3, E = 4.6, c = new T.Vector3(-9.1 + H / 2, -2, 20.6 - L / 2), V = (x, y, z) => new T.Vector3(x, y, z), d = .02;
+    const foto = nome => new T.MeshBasicMaterial({ color: 0xffffff, map: textura(nome), transparent: true, alphaTest: .4 }); /* a foto com a cor dela, sem luz por cima; o fundo branco da foto é transparente */
+    const corpo = new T.Mesh(new T.BoxGeometry(H - .3, E - .3, L - .3), new T.MeshBasicMaterial({ color: 0x111418, transparent: true })); corpo.position.copy(c); corpo.userData.slot = def.slot; g.add(corpo); g.userData.mats.push(corpo.material);
+    face(g, def.slot, foto('gpu-ventoinhas'), L, H, c.clone().add(V(0, -E / 2 - d, 0)), V(0, 0, -1), V(1, 0, 0));
+    face(g, def.slot, foto('gpu-traseira'), L, H, c.clone().add(V(0, E / 2 + d, 0)), V(0, 0, -1), V(-1, 0, 0));
+    face(g, def.slot, foto('gpu-lateral'), L, E, c.clone().add(V(H / 2 + d, 0, 0)), V(0, 0, -1), V(0, 1, 0));
+    const saidas = new T.MeshBasicMaterial({ color: 0xffffff, map: textura('gpu-saidas'), alphaTest: .5, transparent: true, side: T.DoubleSide });
+    face(g, def.slot, saidas, 4.6, 12.6, V(c.x, c.y, c.z + L / 2 + .15), V(0, -1, 0), V(1, 0, 0));
   }
 
   /* el: onde o desenho entra; tem: { slot: true } das peças com preço; aoTocar(slot) */
@@ -80,19 +104,25 @@
         const pecas = PECAS.map(montarPeca); pecas.forEach(p => pc.add(p)); cena.add(pc);
         const chao = new T.Mesh(new T.CircleGeometry(40, 48), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .28 }));
         chao.rotation.x = -Math.PI / 2; chao.position.y = -23.6; cena.add(chao);
-        est = { renderer, cena, cam, pc, pecas, yaw: .95, pitch: .22, dist: 112, sep: 0, alvoSep: 0, gira: !matchMedia('(prefers-reduced-motion: reduce)').matches, sel: null, ultimo: 0 };
+        est = { renderer, cena, cam, pc, pecas, yaw: 1.95, pitch: .25, dist: 112, distAlvo: 112, foco: new T.Vector3(), alvoFoco: new T.Vector3(), sep: 0, alvoSep: 0, gira: !matchMedia('(prefers-reduced-motion: reduce)').matches, sel: null, ultimo: 0 };
         ligar(renderer.domElement);
       }
       est.aoTocar = aoTocar; est.aoGirar = aoGirar; est.tem = tem || {}; if (est.aoGirar) est.aoGirar(est.gira);
       if (est.renderer.domElement.parentNode !== el) el.appendChild(est.renderer.domElement);
       est.el = el; A.pc3d.escolher(sel || null); pintar(); if (!est.rodando) { est.rodando = true; requestAnimationFrame(quadro); }
     },
-    escolher(slot) { if (!est) return; est.sel = slot; pintar(); },
+    escolher(slot) { if (!est) return; est.sel = slot; pintar();
+      /* a câmera chega perto da peça escolhida (e volta para o PC inteiro quando nenhuma está escolhida) */
+      const g = slot && est.pecas.find(p => p.userData.slot === slot);
+      if (g && slot !== 'gabinete') { const b = new T.Box3().setFromObject(g), t = b.getSize(new T.Vector3()); est.alvoFoco.copy(b.getCenter(new T.Vector3())); est.distAlvo = Math.max(45, Math.max(t.x, t.y, t.z) * 2.4); }
+      else { est.alvoFoco.set(0, 0, 0); est.distAlvo = 112; } },
     separar(sim) { if (!est) return; est.alvoSep = sim ? 1 : 0; },
     separado() { return !!(est && est.alvoSep); },
     /* girar sozinho: liga ao abrir; parar quando a pessoa mexe; o botão de play volta a girar */
     girar(sim) { if (!est) return; est.gira = !!sim; if (est.aoGirar) est.aoGirar(est.gira); },
-    girando() { return !!(est && est.gira); }
+    girando() { return !!(est && est.gira); },
+    /* ângulo da câmera (usado nos prints de conferência) */
+    vista(yaw, pitch, dist) { if (!est) return; est.gira = false; est.yaw = yaw; est.pitch = pitch; if (dist) est.dist = est.distAlvo = dist; }
   };
 
   function pintar() {
@@ -117,9 +147,10 @@
     if (est.gira && !est.arrastando) est.yaw += dt * .25;
     est.sep += (est.alvoSep - est.sep) * Math.min(1, dt * 6);
     est.pecas.forEach(g => g.position.copy(g.userData.sep).multiplyScalar(est.sep));
-    const r = est.dist + est.sep * 26;
-    est.cam.position.set(Math.sin(est.yaw) * Math.cos(est.pitch) * r, Math.sin(est.pitch) * r + 2, Math.cos(est.yaw) * Math.cos(est.pitch) * r);
-    est.cam.lookAt(0, 0, 0);
+    const k = Math.min(1, dt * 4); est.dist += (est.distAlvo - est.dist) * k; est.foco.lerp(est.alvoFoco, k);
+    const r = est.dist + est.sep * 26, f = est.foco;
+    est.cam.position.set(f.x + Math.sin(est.yaw) * Math.cos(est.pitch) * r, f.y + Math.sin(est.pitch) * r + 2, f.z + Math.cos(est.yaw) * Math.cos(est.pitch) * r);
+    est.cam.lookAt(f);
     est.renderer.render(est.cena, est.cam);
     requestAnimationFrame(quadro);
   }
@@ -129,12 +160,12 @@
     cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); est.arrastando = true; if (est.gira) A.pc3d.girar(false); mexeu = 0; ini = [e.clientX, e.clientY, est.yaw, est.pitch];
       if (dedos.size === 2) { const [a, b] = [...dedos.values()]; distIni = Math.hypot(a[0] - b[0], a[1] - b[1]) / est.dist; } });
     cv.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, [e.clientX, e.clientY]);
-      if (dedos.size === 2) { const [a, b] = [...dedos.values()]; est.dist = Math.min(220, Math.max(60, Math.hypot(a[0] - b[0], a[1] - b[1]) / distIni)); mexeu = 99; return; }
+      if (dedos.size === 2) { const [a, b] = [...dedos.values()]; est.dist = est.distAlvo = Math.min(220, Math.max(30, Math.hypot(a[0] - b[0], a[1] - b[1]) / distIni)); mexeu = 99; return; }
       const dx = e.clientX - ini[0], dy = e.clientY - ini[1]; mexeu = Math.max(mexeu, Math.abs(dx) + Math.abs(dy));
       est.yaw = ini[2] - dx * .008; est.pitch = Math.max(-.5, Math.min(1.1, ini[3] + dy * .006)); });
     const solta = e => { if (!dedos.has(e.pointerId)) return; dedos.delete(e.pointerId); if (!dedos.size) est.arrastando = false; if (e.type === 'pointerup' && mexeu < 6 && !dedos.size) tocar(e); };
     cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', solta);
-    cv.addEventListener('wheel', e => { e.preventDefault(); est.dist = Math.min(220, Math.max(60, est.dist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
+    cv.addEventListener('wheel', e => { e.preventDefault(); est.dist = est.distAlvo = Math.min(220, Math.max(30, est.dist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
   }
 
   function tocar(e) {
