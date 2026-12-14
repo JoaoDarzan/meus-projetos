@@ -8,13 +8,14 @@
 
   /* posição (x: da placa-mãe para o vidro, y: altura, z: da traseira para a frente), tamanho e para onde vai ao separar */
   const PECAS = [
-    { slot: 'placa-mae', cor: 0x2e4560, partes: [{ b: [1, 30, 24], p: [-9.6, 5, -4] }, { b: [.6, 4, 4], p: [-9, 12, -6], cor: 0x6d84a3 }], sep: [-7, 0, 0] },
-    { slot: 'cpu', cor: 0xc9d4e3, partes: [{ b: [.8, 4, 4], p: [-8.8, 12, -6] }], sep: [3, 6, -2] },
-    { slot: 'cooler', cor: 0x9fb3c8, partes: [{ b: [6, 12, 3], p: [-5, 12, -6], aletas: 9 }, { cil: [5.6, 1.2], p: [-5, 12, -4], eixo: 'z', cor: 0x75aadb }], sep: [7, 7, 0] },
-    { slot: 'ram', cor: 0x75aadb, partes: [{ b: [.7, 3.4, 13], p: [-8.4, 13, 3.2], brilho: 1 }, { b: [.7, 3.4, 13], p: [-7.4, 13, 3.2], brilho: 1 }], sep: [6, 9, 4] },
+    { slot: 'placa-mae', cor: 0x10151c, modelo: 'mobo', sep: [-7, 0, 0] },
+    { slot: 'cpu', cor: 0xc9d4e3, partes: [{ b: [.6, 4, 4], p: [-8.7, 13.9, -7.7] }], sep: [3, 6, -2] },
+    { slot: 'cooler', cor: 0x9fb3c8, partes: [{ b: [12, 12, 5], p: [-2.6, 13.9, -7.7], aletas: 14 }, { cil: [11.5, 1.2], p: [-2.6, 13.9, -4.6], eixo: 'z', cor: 0x2a3442 }], sep: [8, 8, 0] },
+    /* 2 pentes de 8 GB T-Force Vulcan Z cinza, nos slots 2 e 4 (A2 e B2), em pé na placa-mãe */
+    { slot: 'ram', cor: 0x8b929c, partes: [{ b: [3.2, 13.3, .75], p: [-7.5, 13.65, -1.73], ram: 1 }, { b: [3.2, 13.3, .75], p: [-7.5, 13.65, .22], ram: 1 }], sep: [7, 9, -3] },
     { slot: 'gpu', cor: 0x1d2128, modelo: 'gpu', sep: [9, -2, 3] },
-    { slot: 'ssd', cor: 0x3a4f6b, partes: [{ b: [.4, 2.2, 8], p: [-8.9, 4, 0], brilho: .4 }], sep: [8, 1, 6] },
-    { slot: 'fonte', cor: 0x34415a, partes: [{ b: [14, 8.6, 15], p: [-2.5, -18.5, -13] }, { cil: [5.4, .4], p: [-2.5, -14.1, -13], eixo: 'y', cor: 0x40546e }], sep: [6, -8, -6] },
+    { slot: 'ssd', cor: 0x1b1f26, partes: [{ b: [.3, 2.2, 8], p: [-8.95, 7.85, -11] }], sep: [8, 1, 6] },
+    { slot: 'fonte', cor: 0x121418, modelo: 'fonte', sep: [6, -8, -6] },
     { slot: 'hd', cor: 0x6a7d97, partes: [{ b: [10, 2.6, 14.7], p: [-3, -19, 11] }], sep: [6, -6, 9] },
     { slot: 'ventoinhas', cor: 0x75aadb, partes: [{ anel: 6, p: [0, 13, 21], eixo: 'z' }, { anel: 6, p: [0, 0, 21], eixo: 'z' }, { anel: 6, p: [0, -12, 21], eixo: 'z' }, { anel: 5.6, p: [-2, 14, -21], eixo: 'z' }], sep: [0, 0, 9] },
     { slot: 'gabinete', cor: 0x1f2a3d, partes: [{ caixa: [21, 46, 44], p: [0, 0, 0] }], sep: [0, 0, 0] }
@@ -37,6 +38,7 @@
       const cor = pt.cor != null ? pt.cor : def.cor;
       if (pt.b) {
         add(new T.BoxGeometry(...pt.b), material(cor, pt.brilho ? { emissive: cor, emissiveIntensity: pt.brilho * .55 } : null), pt.p, true);
+        if (pt.ram) add(new T.BoxGeometry(pt.b[0] * .28, pt.b[1] + .05, pt.b[2] + .06), material(0x1c2026, { metalness: .4, roughness: .5 }), [pt.p[0] + pt.b[0] * .38, pt.p[1], pt.p[2]]);
         if (pt.aletas) for (let i = 0; i < pt.aletas; i++) add(new T.BoxGeometry(pt.b[0] + .4, .25, pt.b[2] + .6), material(0xd5dee9, { metalness: .7, roughness: .3 }), [pt.p[0], pt.p[1] - pt.b[1] / 2 + .8 + i * (pt.b[1] - 1.6) / (pt.aletas - 1), pt.p[2]]);
       } else if (pt.cil) {
         const m = add(new T.CylinderGeometry(pt.cil[0] / 2, pt.cil[0] / 2, pt.cil[1], 32), material(cor, { emissive: cor, emissiveIntensity: .25 }), pt.p);
@@ -60,6 +62,8 @@
       }
     });
     if (def.modelo === 'gpu') placaDeVideo(g, def);
+    if (def.modelo === 'mobo') placaMae(g, def);
+    if (def.modelo === 'fonte') fonte(g, def);
     g.userData.sep = new T.Vector3(def.sep[0], def.sep[1], -def.sep[2]);
     return g;
   }
@@ -77,7 +81,7 @@
     m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u, v, n)); m.position.copy(c); m.userData.slot = slot; g.add(m); g.userData.mats.push(mat); return m;
   }
   function placaDeVideo(g, def) {
-    const L = 22.7, H = 12.3, E = 4.6, c = new T.Vector3(-9.1 + H / 2, -2, 20.6 - L / 2), V = (x, y, z) => new T.Vector3(x, y, z), d = .02;
+    const L = 22.7, H = 12.3, E = 4.6, c = new T.Vector3(-9.1 + H / 2, 4.1, 20.6 - L / 2), V = (x, y, z) => new T.Vector3(x, y, z), d = .02;
     const foto = nome => new T.MeshBasicMaterial({ color: 0xffffff, map: textura(nome), transparent: true, alphaTest: .4 }); /* a foto com a cor dela, sem luz por cima; o fundo branco da foto é transparente */
     const corpo = new T.Mesh(new T.BoxGeometry(H - .3, E - .3, L - .3), new T.MeshBasicMaterial({ color: 0x111418, transparent: true })); corpo.position.copy(c); corpo.userData.slot = def.slot; g.add(corpo); g.userData.mats.push(corpo.material);
     face(g, def.slot, foto('gpu-ventoinhas'), L, H, c.clone().add(V(0, -E / 2 - d, 0)), V(0, 0, -1), V(1, 0, 0));
@@ -85,6 +89,23 @@
     face(g, def.slot, foto('gpu-lateral'), L, E, c.clone().add(V(H / 2 + d, 0, 0)), V(0, 0, -1), V(0, 1, 0));
     const saidas = new T.MeshBasicMaterial({ color: 0xffffff, map: textura('gpu-saidas'), alphaTest: .5, transparent: true, side: T.DoubleSide });
     face(g, def.slot, saidas, 4.6, 12.6, V(c.x, c.y, c.z + L / 2 + .15), V(0, -1, 0), V(1, 0, 0));
+  }
+
+  const fotoMat = (nome, extra) => new T.MeshBasicMaterial(Object.assign({ color: 0xffffff, map: textura(nome), transparent: true, alphaTest: .4 }, extra || {}));
+  const corpoEscuro = (g, def, tam, c) => { const m = new T.Mesh(new T.BoxGeometry(...tam), new T.MeshBasicMaterial({ color: def.cor, transparent: true })); m.position.copy(c); m.userData.slot = def.slot; g.add(m); g.userData.mats.push(m.material); };
+  /* placa-mãe Pichau B550M K (24,4 x 23,7 cm): a foto de cima da placa, encostada na chapa do gabinete; I/O na traseira (+z), topo em cima */
+  function placaMae(g, def) {
+    const V = (x, y, z) => new T.Vector3(x, y, z), c = V(-9.1, 21 - 23.7 / 2, 20.4 - 24.4 / 2);
+    corpoEscuro(g, def, [.3, 23.7, 24.4], V(c.x - .2, c.y, c.z));
+    face(g, def.slot, fotoMat('mobo-frente'), 24.4, 23.7, V(c.x + .02, c.y, c.z), V(0, 0, -1), V(0, 1, 0));
+  }
+  /* fonte Corsair CX650 (15 x 8,6 x 12,5 cm) no chão, encostada na traseira: lateral CX650 para o vidro, ventoinha para baixo, botão na traseira */
+  function fonte(g, def) {
+    const V = (x, y, z) => new T.Vector3(x, y, z), Lx = 15, Hy = 8.6, Dz = 12.5, c = V(-2.5, -22.7 + Hy / 2, 21.3 - Dz / 2), d = .02;
+    corpoEscuro(g, def, [Lx - .1, Hy - .1, Dz - .1], c);
+    face(g, def.slot, fotoMat('fonte-lado'), Dz, Hy, c.clone().add(V(Lx / 2 + d, 0, 0)), V(0, 0, -1), V(0, 1, 0));
+    face(g, def.slot, fotoMat('fonte-ventoinha'), Lx, Dz, c.clone().add(V(0, -Hy / 2 - d, 0)), V(1, 0, 0), V(0, 0, 1));
+    face(g, def.slot, fotoMat('fonte-traseira'), Lx, Hy, c.clone().add(V(0, 0, Dz / 2 + d)), V(1, 0, 0), V(0, 1, 0));
   }
 
   /* el: onde o desenho entra; tem: { slot: true } das peças com preço; aoTocar(slot) */
