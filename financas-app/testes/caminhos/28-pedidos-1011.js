@@ -29,9 +29,9 @@ module.exports = { etapa: 'Pedidos de 10/11', testes: [
       { id: 'EQV2', user_id: 'u-joao', nome: 'Tripé teste', tipo: 'Estabilizador', valor: 0, estado: 'Usado', como_pagou: 'Já tinha', data_da_compra: null, numero_de_serie: null, foto: null, obs: `Vale hoje 100 em ${HOJE}` });
     const p = await abrir({ aparelho: 'iphone-se' });
     await ir(p, 'equip'); await calmo(p);
-    const lin = (await p.textContent('#view .eqr[data-id="EQV1"]')).replace(/\s+/g, ' ');
-    certo(/Drone teste/.test(lin) && /R\$\s1\.500,00/.test(lin) && /paguei R\$\s1\.000,00/.test(lin), 'item: vale hoje e paguei: ' + lin);
-    certo(/R\$\s100,00/.test(await p.textContent('#view .eqr[data-id="EQV2"]')), 'item que não custou nada também aparece (vale R$ 100)');
+    const lin = (await p.textContent('#view .eq[data-id="EQV1"]')).replace(/\s+/g, ' ');
+    certo(/Drone teste/.test(lin) && /Vale hoje\s*R\$\s1\.500,00/.test(lin) && /Paguei\s*R\$\s1\.000,00/.test(lin), 'item: paguei e vale hoje: ' + lin);
+    certo(/R\$\s100,00/.test(await p.textContent('#view .eq[data-id="EQV2"]')), 'item que não custou nada também aparece (vale R$ 100)');
     const res = (await p.textContent('#view .eqresumo')).replace(/\s+/g, ' ');
     certo(/Paguei/.test(res) && /Vale hoje/.test(res), 'resumo com quanto paguei e quanto vale hoje: ' + res);
     await conferirLayout(p, 'painel de valores dos equipamentos');
