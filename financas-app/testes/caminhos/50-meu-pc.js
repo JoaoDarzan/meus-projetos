@@ -36,6 +36,11 @@ module.exports = { etapa: 'Meu PC', testes: [
     if (await p.$('#pc3d canvas')) { const g0 = await p.getAttribute('#pcGira', 'aria-pressed'); await clica(p, '#pcGira');
       certo(await p.getAttribute('#pcGira', 'aria-pressed') !== g0, 'o botão de girar não trocou'); }
     await clica(p, '[data-a=pcSep]');
+    /* play volta ao começo: peças juntas, nada escolhido e girando */
+    if (await p.$('#pc3d canvas')) { await clica(p, '#pcGira'); if (await p.getAttribute('#pcGira', 'aria-pressed') !== 'true') await clica(p, '#pcGira');
+      certo(await p.getAttribute('[data-a=pcSep]', 'aria-pressed') === 'false', 'o play não juntou as peças de novo');
+      certo(!(await p.$('.pcr.on')), 'o play não tirou a peça escolhida');
+      await clica(p, '[data-a=pcSep]'); }
     certo(await p.getAttribute('[data-a=pcSep]', 'aria-pressed') === 'true', '"Separar peças" não ligou');
   }]
 ] };

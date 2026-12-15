@@ -712,7 +712,7 @@
   DEPOIS.equip = () => {
     if (ui.eseg !== 'pc' || !A.pc3d) return;
     const tem = {}; c.pcPecas().forEach(e => { tem[c.pcSlot(e)] = true; });
-    A.pc3d.montar($('pc3d'), tem, s => marcarPeca(s, true), ui.pcSel, g => { const b = $('pcGira'); if (b) { b.setAttribute('aria-pressed', g); b.setAttribute('aria-label', g ? 'Parar de girar' : 'Girar sozinho'); b.innerHTML = u.svg(g ? 'pause' : 'play'); } });
+    A.pc3d.montar($('pc3d'), tem, s => marcarPeca(s, true), ui.pcSel, g => { const b = $('pcGira'); if (b) { b.setAttribute('aria-pressed', g); b.setAttribute('aria-label', g ? 'Parar de girar' : 'Girar sozinho'); b.innerHTML = u.svg(g ? 'pause' : 'play'); } }, sim => { document.querySelectorAll('[data-a=pcSep]').forEach(b => b.setAttribute('aria-pressed', sim)); });
   };
   function marcarPeca(s, do3d) {
     ui.pcSel = s; if (A.pc3d) A.pc3d.escolher(s);

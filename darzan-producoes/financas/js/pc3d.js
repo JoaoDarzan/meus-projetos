@@ -8,17 +8,17 @@
 
   /* posição (x: da placa-mãe para o vidro, y: altura, z: da traseira para a frente), tamanho e para onde vai ao separar */
   const PECAS = [
-    { slot: 'placa-mae', cor: 0x10151c, modelo: 'mobo', sep: [-7, 0, 0] },
-    { slot: 'cpu', cor: 0xc9d4e3, partes: [{ b: [.6, 4, 4], p: [-8.7, 12.7, -4.6] }], sep: [3, 6, -2] },
-    { slot: 'cooler', cor: 0x9fb3c8, partes: [{ b: [12, 12, 5], p: [-2.6, 12.7, -4.6], aletas: 14 }, { cil: [11.5, 1.2], p: [-2.6, 12.7, -1.5], eixo: 'z', cor: 0x2a3442 }], sep: [8, 8, 0] },
+    { slot: 'placa-mae', cor: 0x10151c, modelo: 'mobo', sep: [0, 0, 0] },
+    { slot: 'cpu', cor: 0xc9d4e3, partes: [{ b: [.6, 4, 4], p: [-8.7, 12.7, -4.6] }], sep: [4, 9, -3] },
+    { slot: 'cooler', cor: 0x9fb3c8, partes: [{ b: [12, 12, 5], p: [-2.6, 12.7, -4.6], aletas: 14 }, { cil: [11.5, 1.2], p: [-2.6, 12.7, -1.5], eixo: 'z', cor: 0x2a3442 }], sep: [6, 17, 0] },
     /* 2 pentes de 8 GB T-Force Vulcan Z cinza, nos slots 2 e 4 (A2 e B2), em pé na placa-mãe */
-    { slot: 'ram', cor: 0x6d737c, modelo: 'ram', sep: [7, 9, -3] },
-    { slot: 'gpu', cor: 0x1d2128, modelo: 'gpu', sep: [9, -2, 3] },
-    { slot: 'ssd', cor: 0x1b1f26, modelo: 'ssd', sep: [8, 1, 6] },
-    { slot: 'fonte', cor: 0x121418, modelo: 'fonte', sep: [6, -8, -6] },
-    { slot: 'hd', cor: 0x3a4250, modelo: 'hd', sep: [6, -6, 9] },
+    { slot: 'ram', cor: 0x6d737c, modelo: 'ram', sep: [5, 6, 15] },
+    { slot: 'gpu', cor: 0x1d2128, modelo: 'gpu', sep: [7, -7, 0] },
+    { slot: 'ssd', cor: 0x1b1f26, modelo: 'ssd', sep: [4, -1, -19] },
+    { slot: 'fonte', cor: 0x121418, modelo: 'fonte', sep: [7, -17, -15] },
+    { slot: 'hd', cor: 0x3a4250, modelo: 'hd', sep: [7, -17, 17] },
     /* 3 ventoinhas RGB na frente (atrás da tela) e 1 na traseira, em cima; as luzes mudam de cor como as de verdade */
-    { slot: 'ventoinhas', cor: 0x75aadb, partes: [{ anel: 5.8, p: [.5, 13.2, 15.6], eixo: 'z', rgb: 0 }, { anel: 5.8, p: [.5, 1.2, 15.6], eixo: 'z', rgb: 1 }, { anel: 5.8, p: [.5, -10.4, 15.6], eixo: 'z', rgb: 2 }, { anel: 5.6, p: [.8, 11.4, -17.2], eixo: 'z', rgb: 3 }], sep: [0, 0, 9] },
+    { slot: 'ventoinhas', cor: 0x75aadb, partes: [{ anel: 5.8, p: [.5, 13.2, 15.6], eixo: 'z', rgb: 0 }, { anel: 5.8, p: [.5, 1.2, 15.6], eixo: 'z', rgb: 1 }, { anel: 5.8, p: [.5, -10.4, 15.6], eixo: 'z', rgb: 2 }, { anel: 5.6, p: [.8, 11.4, -17.2], eixo: 'z', rgb: 3 }], sep: [0, 0, 17] },
     { slot: 'gabinete', cor: 0x15191f, modelo: 'gabinete', sep: [0, 0, 0] }
   ];
 
@@ -169,7 +169,7 @@
 
   /* el: onde o desenho entra; tem: { slot: true } das peças com preço; aoTocar(slot) */
   A.pc3d = {
-    async montar(el, tem, aoTocar, sel, aoGirar) {
+    async montar(el, tem, aoTocar, sel, aoGirar, aoSeparar) {
       if (!el) return;
       try { await carregar(); } catch (e) { el.classList.add('pc3d-erro'); return; }
       if (!el.isConnected) return;
@@ -183,11 +183,11 @@
         const contra = new T.DirectionalLight(0x75aadb, 1.2); contra.position.set(-70, 20, -60); cena.add(contra);
         const pecas = PECAS.map(montarPeca); pecas.forEach(p => pc.add(p)); cena.add(pc);
         const chao = new T.Mesh(new T.CircleGeometry(40, 48), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .28 }));
-        chao.rotation.x = -Math.PI / 2; chao.position.y = -23.6; cena.add(chao);
+        chao.userData.chao = true; chao.rotation.x = -Math.PI / 2; chao.position.y = -23.6; cena.add(chao);
         est = { renderer, cena, cam, pc, pecas, yaw: 1.95, pitch: .25, dist: 112, distAlvo: 112, foco: new T.Vector3(), alvoFoco: new T.Vector3(), sep: 0, alvoSep: 0, gira: !matchMedia('(prefers-reduced-motion: reduce)').matches, sel: null, ultimo: 0 };
         ligar(renderer.domElement);
       }
-      est.aoTocar = aoTocar; est.aoGirar = aoGirar; est.tem = tem || {}; if (est.aoGirar) est.aoGirar(est.gira);
+      est.aoTocar = aoTocar; est.aoGirar = aoGirar; est.aoSeparar = aoSeparar; est.tem = tem || {}; if (est.aoGirar) est.aoGirar(est.gira);
       if (est.renderer.domElement.parentNode !== el) el.appendChild(est.renderer.domElement);
       est.el = el; A.pc3d.escolher(sel || null); pintar(); if (!est.rodando) { est.rodando = true; requestAnimationFrame(quadro); }
     },
@@ -196,10 +196,14 @@
       const g = slot && est.pecas.find(p => p.userData.slot === slot);
       if (g && slot !== 'gabinete') { const b = new T.Box3().setFromObject(g), t = b.getSize(new T.Vector3()); est.alvoFoco.copy(b.getCenter(new T.Vector3())); est.distAlvo = Math.max(45, Math.max(t.x, t.y, t.z) * 2.4); }
       else { est.alvoFoco.set(0, 0, 0); est.distAlvo = 112; } },
-    separar(sim) { if (!est) return; est.alvoSep = sim ? 1 : 0; },
+    /* separar: as peças saem pelo lado do vidro, o gabinete some e a câmera se afasta para caber tudo */
+    separar(sim) { if (!est) return; est.alvoSep = sim ? 1 : 0; if (est.gira) A.pc3d.girar(false);
+      if (sim) { est.volta = { yaw: 1.45, pitch: .08 }; est.alvoFoco.set(2, -2, 0); est.distAlvo = 132; } else { est.alvoFoco.set(0, 0, 0); est.distAlvo = 112; } },
     separado() { return !!(est && est.alvoSep); },
     /* girar sozinho: liga ao abrir; parar quando a pessoa mexe; o botão de play volta a girar */
-    girar(sim) { if (!est) return; est.gira = !!sim; if (est.aoGirar) est.aoGirar(est.gira); },
+    girar(sim) { if (!est) return; est.gira = !!sim; if (est.aoGirar) est.aoGirar(est.gira);
+      /* play: volta para a posição do começo (PC inteiro, peças no lugar, nada escolhido) e continua girando */
+      if (sim) { est.alvoSep = 0; est.sel = null; pintar(); est.alvoFoco.set(0, 0, 0); est.distAlvo = 112; est.volta = { yaw: 1.95, pitch: .25 }; if (est.aoTocar) est.aoTocar(null); if (est.aoSeparar) est.aoSeparar(false); } },
     girando() { return !!(est && est.gira); },
     /* ângulo da câmera (usado nos prints de conferência) */
     /* botões + e − e "voltar ao centro" */
@@ -227,11 +231,15 @@
     const el = est.el, w = el.clientWidth, h = el.clientHeight;
     if (w && h && (est.w !== w || est.h !== h)) { est.w = w; est.h = h; est.renderer.setSize(w, h, false); est.cam.aspect = w / h; est.cam.updateProjectionMatrix(); }
     const dt = Math.min(.05, (t - (est.ultimo || t)) / 1000); est.ultimo = t;
-    if (est.gira && !est.arrastando) est.yaw += dt * .25;
+    if (est.volta) { /* volta suave para o ângulo pedido (pelo caminho mais curto) */
+      let dy = (est.volta.yaw - est.yaw) % (2 * Math.PI); if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI;
+      const k = Math.min(1, dt * 3.5); est.yaw += dy * k; est.pitch += (est.volta.pitch - est.pitch) * k;
+      if (Math.abs(dy) < .01 && Math.abs(est.volta.pitch - est.pitch) < .01) est.volta = null;
+    } else if (est.gira && !est.arrastando) est.yaw += dt * .25;
     est.sep += (est.alvoSep - est.sep) * Math.min(1, dt * 6);
     est.pecas.forEach(g => g.position.copy(g.userData.sep).multiplyScalar(est.sep));
     const k = Math.min(1, dt * 4); est.dist += (est.distAlvo - est.dist) * k; est.foco.lerp(est.alvoFoco, k);
-    const r = est.dist + est.sep * 26, f = est.foco;
+    const r = est.dist + est.sep * 10, f = est.foco;
     est.cam.position.set(f.x + Math.sin(est.yaw) * Math.cos(est.pitch) * r, f.y + Math.sin(est.pitch) * r + 2, f.z + Math.cos(est.yaw) * Math.cos(est.pitch) * r);
     est.cam.lookAt(f);
     /* ventoinhas RGB: a cor de cada uma vai girando pelo arco-íris */
@@ -241,6 +249,10 @@
       /* de longe o gabinete aparece inteiro, como o de verdade; com zoom ou com uma peça escolhida, a chapa da frente da câmera some */
       const v = est.cam.position.clone().sub(est.foco).normalize(), tapa = n.dot(v) > .25 && (est.dist < 95 || !!est.sel);
       o.material.opacity = o.material.userData.opBase * (tapa ? .1 : 1); o.material.depthWrite = !tapa && o.material.opacity > .9; });
+    if (est.sep > .01 || est.sepAntes > .01) { est.pecas[est.pecas.length - 1].traverse(o => { if (!o.material || o.material.userData.opBase == null) return;
+      const f = 1 - .92 * est.sep; if (!o.userData.n) o.material.opacity = o.material.userData.opBase * f; else o.material.opacity *= f; o.material.depthWrite = f > .9 && o.material.opacity > .9; }); }
+    est.sepAntes = est.sep;
+    est.cena.children.forEach(o => { if (o.userData.chao) o.material.opacity = .28 * (1 - est.sep); });
     est.renderer.render(est.cena, est.cam);
     requestAnimationFrame(quadro);
   }
@@ -252,7 +264,7 @@
     const mover = (dx, dy) => { const k = est.dist * .0016, dir = new T.Vector3(), dirR = new T.Vector3(), up = new T.Vector3();
       est.cam.getWorldDirection(dir); dirR.crossVectors(dir, est.cam.up).normalize(); up.crossVectors(dirR, dir).normalize();
       const d = dirR.multiplyScalar(-dx * k).add(up.multiplyScalar(dy * k)); est.foco.add(d); est.alvoFoco.add(d); };
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); est.arrastando = true; if (est.gira) A.pc3d.girar(false); mexeu = 0; ini = [e.clientX, e.clientY, est.yaw, est.pitch]; meio = null; arrasta = e.button === 2 || e.shiftKey;
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); est.arrastando = true; est.volta = null; if (est.gira) A.pc3d.girar(false); mexeu = 0; ini = [e.clientX, e.clientY, est.yaw, est.pitch]; meio = null; arrasta = e.button === 2 || e.shiftKey;
       if (dedos.size === 2) { const [a, b] = [...dedos.values()]; distIni = Math.hypot(a[0] - b[0], a[1] - b[1]) / est.dist; } });
     cv.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, [e.clientX, e.clientY]);
       if (dedos.size === 2) { const [a, b] = [...dedos.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
