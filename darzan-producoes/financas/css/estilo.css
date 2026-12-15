@@ -1500,3 +1500,7 @@ body{min-height:100dvh}
 /* v108: controles do 3D (girar, +, −, centro) empilhados no canto */
 .pcctl{position:absolute;top:10px;right:10px;display:grid;gap:8px;z-index:2}
 .pcctl .pcgira{position:static}
+/* v110: especificações da peça do PC (aparecem quando a peça está escolhida) */
+.pcspec{display:none;flex-wrap:wrap;gap:4px 6px;margin-top:6px}
+.pcr.on .pcspec{display:flex}
+.pcspec i{font-style:normal;font-size:.7rem;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--stroke);border-radius:8px;padding:2px 7px}

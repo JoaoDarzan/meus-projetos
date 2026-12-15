@@ -672,6 +672,8 @@ window.A = window.A || {};
   /* Meu PC (aba Equipamentos › Meu PC): cada peça é um equipamento do tipo "Peça do PC" com "PC: <peça>" e "Novo hoje 1234 em AAAA-MM-DD" na OBS */
   c.PC_TIPO = 'Peça do PC';
   c.PC_SLOTS = [['cpu', 'Processador', 'cpu'], ['gpu', 'Placa de vídeo', 'monitor'], ['ram', 'Memória RAM', 'memory-stick'], ['placa-mae', 'Placa-mãe', 'circuit-board'], ['ssd', 'SSD', 'hard-drive'], ['hd', 'HD', 'hard-drive'], ['fonte', 'Fonte', 'zap'], ['cooler', 'Cooler', 'fan'], ['ventoinhas', 'Ventoinhas', 'fan'], ['gabinete', 'Gabinete', 'box']];
+  /* especificações da peça (OBS "Specs: item; item; …"), mostradas na lista do Meu PC quando a peça é escolhida */
+  c.specs = e => { const m = String(e['OBS'] || '').match(/Specs: ([^·]+)/); return m ? m[1].split(';').map(x => x.trim()).filter(Boolean) : []; };
   c.pcPecas = () => c.equips().filter(e => e['TIPO'] === c.PC_TIPO);
   c.pcSlot = e => (String(e['OBS'] || '').match(/PC: ([\w-]+)/) || [])[1] || '';
   c.novoHoje = e => { const m = String(e['OBS'] || '').match(/Novo hoje (\d+(?:\.\d+)?)(?: em (\d{4}-\d{2}-\d{2}))?/); return m ? { v: +m[1], data: m[2] || '' } : null; };
