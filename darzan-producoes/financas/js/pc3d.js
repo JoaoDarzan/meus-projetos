@@ -9,16 +9,17 @@
   /* posição (x: da placa-mãe para o vidro, y: altura, z: da traseira para a frente), tamanho e para onde vai ao separar */
   const PECAS = [
     { slot: 'placa-mae', cor: 0x10151c, modelo: 'mobo', sep: [-7, 0, 0] },
-    { slot: 'cpu', cor: 0xc9d4e3, partes: [{ b: [.6, 4, 4], p: [-8.7, 13.9, -7.7] }], sep: [3, 6, -2] },
-    { slot: 'cooler', cor: 0x9fb3c8, partes: [{ b: [12, 12, 5], p: [-2.6, 13.9, -7.7], aletas: 14 }, { cil: [11.5, 1.2], p: [-2.6, 13.9, -4.6], eixo: 'z', cor: 0x2a3442 }], sep: [8, 8, 0] },
+    { slot: 'cpu', cor: 0xc9d4e3, partes: [{ b: [.6, 4, 4], p: [-8.7, 12.7, -4.6] }], sep: [3, 6, -2] },
+    { slot: 'cooler', cor: 0x9fb3c8, partes: [{ b: [12, 12, 5], p: [-2.6, 12.7, -4.6], aletas: 14 }, { cil: [11.5, 1.2], p: [-2.6, 12.7, -1.5], eixo: 'z', cor: 0x2a3442 }], sep: [8, 8, 0] },
     /* 2 pentes de 8 GB T-Force Vulcan Z cinza, nos slots 2 e 4 (A2 e B2), em pé na placa-mãe */
     { slot: 'ram', cor: 0x6d737c, modelo: 'ram', sep: [7, 9, -3] },
     { slot: 'gpu', cor: 0x1d2128, modelo: 'gpu', sep: [9, -2, 3] },
     { slot: 'ssd', cor: 0x1b1f26, modelo: 'ssd', sep: [8, 1, 6] },
     { slot: 'fonte', cor: 0x121418, modelo: 'fonte', sep: [6, -8, -6] },
     { slot: 'hd', cor: 0x3a4250, modelo: 'hd', sep: [6, -6, 9] },
-    { slot: 'ventoinhas', cor: 0x75aadb, partes: [{ anel: 6, p: [0, 13, 21], eixo: 'z' }, { anel: 6, p: [0, 0, 21], eixo: 'z' }, { anel: 6, p: [0, -12, 21], eixo: 'z' }, { anel: 5.6, p: [-2, 14, -21], eixo: 'z' }], sep: [0, 0, 9] },
-    { slot: 'gabinete', cor: 0x1f2a3d, partes: [{ caixa: [21, 46, 44], p: [0, 0, 0] }], sep: [0, 0, 0] }
+    /* 3 ventoinhas RGB na frente (atrás da tela) e 1 na traseira, em cima; as luzes mudam de cor como as de verdade */
+    { slot: 'ventoinhas', cor: 0x75aadb, partes: [{ anel: 5.8, p: [.5, 13.2, 15.6], eixo: 'z', rgb: 0 }, { anel: 5.8, p: [.5, 1.2, 15.6], eixo: 'z', rgb: 1 }, { anel: 5.8, p: [.5, -10.4, 15.6], eixo: 'z', rgb: 2 }, { anel: 5.6, p: [.8, 11.4, -17.2], eixo: 'z', rgb: 3 }], sep: [0, 0, 9] },
+    { slot: 'gabinete', cor: 0x15191f, modelo: 'gabinete', sep: [0, 0, 0] }
   ];
 
   function carregar() {
@@ -45,6 +46,7 @@
         if (pt.eixo === 'z') m.rotation.x = Math.PI / 2;
       } else if (pt.anel) {
         const anel = add(new T.TorusGeometry(pt.anel, .45, 12, 48), material(cor, { emissive: cor, emissiveIntensity: .9 }), pt.p);
+        if (pt.rgb != null) anel.userData.rgb = pt.rgb;
         const pas = add(new T.CylinderGeometry(pt.anel * .82, pt.anel * .82, .3, 7), material(0x1a2333, { opacity: .85 }), pt.p);
         if (pt.eixo === 'z') { pas.rotation.x = Math.PI / 2; } else anel.rotation.x = Math.PI / 2;
       } else if (pt.caixa) {
@@ -69,6 +71,7 @@
     if (def.modelo === 'ram') memorias(g, def);
     if (def.modelo === 'ssd') ssds(g, def);
     if (def.modelo === 'hd') hds(g, def);
+    if (def.modelo === 'gabinete') gabinete(g, def);
     g.userData.sep = new T.Vector3(def.sep[0], def.sep[1], -def.sep[2]);
     return g;
   }
@@ -86,7 +89,7 @@
     m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u, v, n)); m.position.copy(c); m.userData.slot = slot; g.add(m); g.userData.mats.push(mat); return m;
   }
   function placaDeVideo(g, def) {
-    const L = 22.7, H = 12.3, E = 4.6, c = new T.Vector3(-9.1 + H / 2, 4.1, 20.6 - L / 2), V = (x, y, z) => new T.Vector3(x, y, z), d = .02;
+    const L = 22.7, H = 12.3, E = 4.6, c = new T.Vector3(-9.1 + H / 2, 2.9, 17.5 - L / 2), V = (x, y, z) => new T.Vector3(x, y, z), d = .02;
     const foto = nome => new T.MeshBasicMaterial({ color: 0xffffff, map: textura(nome), transparent: true, alphaTest: .4 }); /* a foto com a cor dela, sem luz por cima; o fundo branco da foto é transparente */
     const corpo = new T.Mesh(new T.BoxGeometry(H - .3, E - .3, L - .3), new T.MeshBasicMaterial({ color: 0x111418, transparent: true })); corpo.position.copy(c); corpo.userData.slot = def.slot; g.add(corpo); g.userData.mats.push(corpo.material);
     face(g, def.slot, foto('gpu-ventoinhas'), L, H, c.clone().add(V(0, -E / 2 - d, 0)), V(0, 0, -1), V(1, 0, 0));
@@ -100,13 +103,13 @@
   const corpoEscuro = (g, def, tam, c) => { const m = new T.Mesh(new T.BoxGeometry(...tam), new T.MeshBasicMaterial({ color: def.cor, transparent: true })); m.position.copy(c); m.userData.slot = def.slot; g.add(m); g.userData.mats.push(m.material); };
   /* placa-mãe Pichau B550M K (24,4 x 23,7 cm): a foto de cima da placa, encostada na chapa do gabinete; I/O na traseira (+z), topo em cima */
   function placaMae(g, def) {
-    const V = (x, y, z) => new T.Vector3(x, y, z), c = V(-9.1, 21 - 23.7 / 2, 20.4 - 24.4 / 2);
+    const V = (x, y, z) => new T.Vector3(x, y, z), c = V(-9.1, 19.8 - 23.7 / 2, 17.3 - 24.4 / 2);
     corpoEscuro(g, def, [.3, 23.7, 24.4], V(c.x - .2, c.y, c.z));
     face(g, def.slot, fotoMat('mobo-frente'), 24.4, 23.7, V(c.x + .02, c.y, c.z), V(0, 0, -1), V(0, 1, 0));
   }
   /* fonte Corsair CX650 (15 x 8,6 x 12,5 cm) no chão, encostada na traseira: lateral CX650 para o vidro, ventoinha para baixo, botão na traseira */
   function fonte(g, def) {
-    const V = (x, y, z) => new T.Vector3(x, y, z), Lx = 15, Hy = 8.6, Dz = 12.5, c = V(-2.5, -22.7 + Hy / 2, 21.3 - Dz / 2), d = .02;
+    const V = (x, y, z) => new T.Vector3(x, y, z), Lx = 15, Hy = 8.6, Dz = 12.5, c = V(-2, -22.1 + Hy / 2, 17.9 - Dz / 2), d = .02;
     corpoEscuro(g, def, [Lx - .1, Hy - .1, Dz - .1], c);
     face(g, def.slot, fotoMat('fonte-lado'), Dz, Hy, c.clone().add(V(Lx / 2 + d, 0, 0)), V(0, 0, -1), V(0, 1, 0));
     face(g, def.slot, fotoMat('fonte-ventoinha'), Lx, Dz, c.clone().add(V(0, -Hy / 2 - d, 0)), V(1, 0, 0), V(0, 0, 1));
@@ -116,8 +119,8 @@
   /* 2 pentes T-Force Vulcan Z cinza (13,3 x 3 cm, foto de frente mandada pelo João) em pé nos slots 2 e 4: a foto nos dois lados, dissipador cinza em cima */
   function memorias(g, def) {
     const V = (x, y, z) => new T.Vector3(x, y, z), C = 13.3, A = 3.06, E = .7;
-    [1.73, -.22].forEach(z => {
-      const c = V(-9.1 + A / 2, 13.65, z);
+    [-1.37, -3.32].forEach(z => {
+      const c = V(-9.1 + A / 2, 12.45, z);
       corpoEscuro(g, def, [A - .05, C - .05, E - .1], c);
       face(g, def.slot, fotoMat('ram-frente'), C, A, V(c.x, c.y, z - E / 2), V(0, 1, 0), V(1, 0, 0));
       face(g, def.slot, fotoMat('ram-frente'), C, A, V(c.x, c.y, z + E / 2), V(0, -1, 0), V(1, 0, 0));
@@ -127,18 +130,41 @@
   /* SSD Kingston Fury Renegade 1 TB (M.2, 8 x 2,2 cm, foto de cima da Kabum) deitado na placa-mãe acima da placa de vídeo, conector no slot;
      SSD SATA XrayDisk 512 GB (2,5", 10 x 7 x 0,7 cm, sem foto) em cima da cobertura da fonte */
   function ssds(g, def) {
-    const V = (x, y, z) => new T.Vector3(x, y, z), c = V(-8.9, 7.85, 11);
+    const V = (x, y, z) => new T.Vector3(x, y, z), c = V(-8.9, 6.65, 7.9);
     corpoEscuro(g, def, [.2, 2.1, 7.9], c);
     face(g, def.slot, fotoMat('ssd-nvme'), 8, 2.2, V(c.x + .12, c.y, c.z), V(0, 0, -1), V(0, 1, 0));
-    const sata = new T.Mesh(new T.BoxGeometry(7, .7, 10), material(0x2b3038, { metalness: .6, roughness: .35 })); sata.position.set(3, -13.15, 12); sata.userData.slot = def.slot; g.add(sata); g.userData.mats.push(sata.material);
+    const sata = new T.Mesh(new T.BoxGeometry(7, .7, 10), material(0x2b3038, { metalness: .6, roughness: .35 })); sata.position.set(3, -11.35, 10); sata.userData.slot = def.slot; g.add(sata); g.userData.mats.push(sata.material);
   }
   /* HDs de 3,5" (10,2 x 2,6 x 14,7 cm) empilhados embaixo, na frente: o de 3 TB com a etiqueta Seagate Barracuda (foto da Kabum) em cima, o de 500 GB embaixo */
   function hds(g, def) {
     const V = (x, y, z) => new T.Vector3(x, y, z), L = 10.2, A = 2.6, C = 14.7;
-    const de500 = new T.Mesh(new T.BoxGeometry(L, A, C), material(0x8d949e, { metalness: .7, roughness: .35 })); de500.position.set(-3, -22.7 + A / 2 + .2, -11.5); de500.userData.slot = def.slot; g.add(de500); g.userData.mats.push(de500.material);
-    const c = V(-3, -22.7 + A * 1.5 + .6, -11.5);
+    const de500 = new T.Mesh(new T.BoxGeometry(L, A, C), material(0x8d949e, { metalness: .7, roughness: .35 })); de500.position.set(-3, -22.1 + A / 2 + .2, -9); de500.userData.slot = def.slot; g.add(de500); g.userData.mats.push(de500.material);
+    const c = V(-3, -22.1 + A * 1.5 + .6, -9);
     corpoEscuro(g, def, [L - .05, A - .05, C - .05], c);
     face(g, def.slot, fotoMat('hd-3tb'), L, C, V(c.x, c.y + A / 2 + .02, c.z), V(1, 0, 0), V(0, 0, -1));
+  }
+
+  /* gabinete Gamer Ninja Hive (44,2 x 20 x 36,3 cm), vestido com as fotos da loja: frente em tela com as ventoinhas atrás, traseira,
+     a chapa de dentro (onde a placa-mãe fica) e a cobertura da fonte com a logo NINJA virada para o vidro. Cada chapa sabe para onde está
+     virada (userData.n) e fica quase transparente quando está entre a câmera e o PC */
+  function gabinete(g, def) {
+    const V = (x, y, z) => new T.Vector3(x, y, z), W = 20, H = 44.2, D = 36.3, x0 = -W / 2, x1 = W / 2, yC = 22.1, zT = D / 2, zF = -D / 2, sh = -11.7, zSh = -14.7;
+    const chapa = (tam, c, n, mat) => { const m = new T.Mesh(new T.BoxGeometry(...tam), mat || material(def.cor, { metalness: .5, roughness: .5 })); m.position.copy(c); m.userData.slot = def.slot; m.userData.n = V(...n); g.add(m); g.userData.mats.push(m.material); return m; };
+    const foto = (nome, w, h, c, u, v, n) => { const m = face(g, def.slot, fotoMat(nome, { alphaTest: 0 }), w, h, c, u, v); m.userData.n = V(...n); return m; };
+    chapa([.4, H, D], V(x0, 0, 0), [-1, 0, 0]);                                   /* lado da placa-mãe (por fora) */
+    foto('gab-dentro', 32.6, yC - sh, V(x0 + .25, (yC + sh) / 2, (17.95 + zSh) / 2), V(0, 0, -1), V(0, 1, 0), [-1, 0, 0]);
+    chapa([W, .4, D], V(0, yC, 0), [0, 1, 0], material(0x1b1f26, { metalness: .4, roughness: .6, opacity: .85 })); /* teto em tela */
+    chapa([W, .4, D], V(0, -yC, 0), [0, -1, 0]);                                  /* chão */
+    chapa([W, H, .3], V(0, 0, zT), [0, 0, 1], new T.MeshBasicMaterial({ color: 0x0e1014, transparent: true }));
+    foto('gab-traseira', W, H, V(0, 0, zT + .17), V(1, 0, 0), V(0, 1, 0), [0, 0, 1]);
+    chapa([W, H, .3], V(0, 0, zF), [0, 0, -1], new T.MeshBasicMaterial({ color: 0x0e1014, transparent: true }));
+    const fr = foto('gab-frente', W, H, V(0, 0, zF - .17), V(-1, 0, 0), V(0, 1, 0), [0, 0, -1]); fr.userData.atravessa = true; /* tocar na frente escolhe o que está atrás */
+    /* cobertura da fonte: caixa escura do chão até −11,7, da frente das ventoinhas até a traseira; a lateral com a logo NINJA para o vidro */
+    [chapa([W - .6, .4, zT - zSh], V(0, sh, (zT + zSh) / 2), [0, 1, 0]), chapa([W - .6, yC + sh, .3], V(0, (-yC + sh) / 2, zSh), [0, 0, -1]),
+      face(g, def.slot, fotoMat('gab-tampa', { alphaTest: 0 }), 32.6, sh + yC, V(x1 - .35, (-yC + sh) / 2, (17.95 + zSh) / 2), V(0, 0, -1), V(0, 1, 0))].forEach(m => { delete m.userData.n; m.userData.dentro = true; }); /* fica por dentro: não some com a câmera */
+    const vidro = chapa([.25, H, D], V(x1, 0, 0), [1, 0, 0], new T.MeshPhysicalMaterial({ color: 0x9fb4cc, transparent: true, opacity: .08, roughness: .05, metalness: 0 })); vidro.userData.vidro = true; delete vidro.userData.n;
+    const arestas = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(W, H, D)), new T.LineBasicMaterial({ color: 0x3d4654, transparent: true, opacity: .6 }));
+    arestas.userData.slot = def.slot; g.add(arestas); g.userData.mats.push(arestas.material);
   }
 
   /* el: onde o desenho entra; tem: { slot: true } das peças com preço; aoTocar(slot) */
@@ -188,7 +214,7 @@
       g.traverse(o => {
         if (!o.material) return;
         const m = o.material, base = o.userData.vidro ? .08 : o.userData.frente ? .35 : m.isLineBasicMaterial ? .55 : 1;
-        m.opacity = base * (s === 'gabinete' ? (est.sel && !eleita ? .35 : 1) : (temPreco ? 1 : .32)) * (ativo ? 1 : .22);
+        m.opacity = base * (s === 'gabinete' ? (est.sel && !eleita ? .18 : 1) : (temPreco ? 1 : .32)) * (ativo ? 1 : .22);
         m.depthWrite = m.opacity > .9; m.userData.opBase = m.opacity;
         if (m.emissive) { if (m.userData.e0 == null) { m.userData.e0 = m.emissive.getHex(); m.userData.i0 = m.emissiveIntensity; }
           if (eleita && s !== 'gabinete') { m.emissive.setHex(0x75aadb); m.emissiveIntensity = .55; } else { m.emissive.setHex(m.userData.e0); m.emissiveIntensity = m.userData.i0; } }
@@ -208,9 +234,12 @@
     const r = est.dist + est.sep * 26, f = est.foco;
     est.cam.position.set(f.x + Math.sin(est.yaw) * Math.cos(est.pitch) * r, f.y + Math.sin(est.pitch) * r + 2, f.z + Math.cos(est.yaw) * Math.cos(est.pitch) * r);
     est.cam.lookAt(f);
+    /* ventoinhas RGB: a cor de cada uma vai girando pelo arco-íris */
+    const tempo = t / 1000; est.pecas.forEach(gp => gp.traverse(o => { if (o.userData.rgb == null || !o.material.emissive) return; const h = (tempo * .08 + o.userData.rgb * .22) % 1; o.material.emissive.setHSL(h, 1, .55); o.material.color.setHSL(h, .9, .55); }));
     /* chapa do gabinete virada para a câmera = quase transparente */
     est.pecas[est.pecas.length - 1].traverse(o => { const n = o.userData && o.userData.n; if (!n || o.material.userData.opBase == null) return;
-      const v = est.cam.position.clone().sub(est.foco).normalize(), tapa = n.dot(v) > .25;
+      /* de longe o gabinete aparece inteiro, como o de verdade; com zoom ou com uma peça escolhida, a chapa da frente da câmera some */
+      const v = est.cam.position.clone().sub(est.foco).normalize(), tapa = n.dot(v) > .25 && (est.dist < 95 || !!est.sel);
       o.material.opacity = o.material.userData.opBase * (tapa ? .1 : 1); o.material.depthWrite = !tapa && o.material.opacity > .9; });
     est.renderer.render(est.cena, est.cam);
     requestAnimationFrame(quadro);
@@ -243,7 +272,7 @@
   function tocar(e) {
     const cv = est.renderer.domElement, r = cv.getBoundingClientRect(), ray = new T.Raycaster();
     ray.setFromCamera(new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), est.cam);
-    const acertos = ray.intersectObjects(est.pc.children, true).filter(h => h.object.isMesh && !h.object.userData.vidro && !h.object.userData.frente);
+    const acertos = ray.intersectObjects(est.pc.children, true).filter(h => h.object.isMesh && !h.object.userData.vidro && !h.object.userData.frente && !h.object.userData.atravessa && !(h.object.material.opacity < .3));
     const dentro = acertos.find(h => h.object.userData.slot !== 'gabinete'), alvo = dentro || acertos[0];
     const slot = alvo ? alvo.object.userData.slot : null;
     if (est.aoTocar) est.aoTocar(slot === est.sel ? null : slot);
