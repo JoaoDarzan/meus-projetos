@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0C0C0D">
+<title>Proposta · Making of do cerimonial · Darzan Produções</title>
+<meta property="og:title" content="O seu cuidado, em vídeo · Darzan Produções">
+<meta property="og:description" content="Proposta de captação e edição do making of do cerimonial">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../../img/favicon-64.png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum/orcamento.css?v=10">
+</head>
+<body>
+<main id="app"></main>
+<script>
+/* ===== DADOS DESTE ORÇAMENTO (só isto muda de um cliente para outro) ===== */
+window.ORCAMENTO = {
+  cliente: '',                       // nome do cerimonial (ex.: 'Cerimonial Fulana'); vazio = sem nome
+  tipo: 'Making of do cerimonial',
+  formato: 'storymaker',             // foto com celular
+  titulo: 'O seu cuidado,<br><i>em vídeo.</i>',
+  frase: 'Captação e edição dos bastidores do cerimonial, para mostrar o carinho e a atenção da sua equipe com os noivos.',
+  ficha: [['Cobertura', 'Até 8 horas'], ['Formato', 'Celular · storymaker'], ['Entrega', 'Vídeos editados'], ['Deslocamento', 'Incluso']],
+  data: '',                          // 'AAAA-MM-DD' quando tiver a data do evento
+  validade: '',
+
+  videos: [],                        // sem a parte de filmes: o foco aqui são os vídeos em pé
+  verticais: [
+    { nuvem: 'davi-e-leticia-trend-alianca-vertical' },
+    { nuvem: 'story-1' },
+    { nuvem: 'take-03' },
+    { nuvem: 'story-4' },
+    { nuvem: 'take-14' }
+  ],
+  feedbacks: [
+    { titulo: 'Depoimento', nuvem: 'depoimento-2025-12-23' },
+    { titulo: 'Depoimento', nuvem: 'depoimento-2026-05-12' }
+  ],
+  textoFeedbacks: 'O que os noivos falam do trabalho.',
+  quem: { texto: 'Storymaker em Campinas e região. Filmo com o celular, sem atrapalhar a equipe, e entrego os vídeos editados, prontos para o Instagram.' },
+
+  opcoes: [
+    { nome: 'Making of do cerimonial', foto: 'joao-bastidores-1', valor: 900, destaque: true,
+      itens: [
+        'Captação no estilo storymaker, com até 8 horas de cobertura',
+        'Edição de 1 vídeo resumo com todo o making of do cerimonial',
+        'Vídeos complementares mostrando o cuidado do cerimonial com os noivos',
+        'Sem postagem em tempo real: vocês recebem tudo editado, pronto para postar',
+        'Deslocamento incluso (gasolina e pedágio)'
+      ] }
+  ],
+
+  reserva: 20,
+  saldoQuando: 'até o dia do evento',
+  condicoes: [['Pagamento', 'Pix ou cartão.'], ['Formato', 'Vídeos em pé (9:16), prontos para o Instagram.'], ['Deslocamento', 'Gasolina e pedágio já inclusos no valor.']],
+  rodapeOpcoes: 'Pix ou cartão · Deslocamento incluso · Até 8h de cobertura',
+  textoFinal: 'Me chama no WhatsApp para reservar a data e eu envio o contrato.',
+  fraseFinal: 'Vamos mostrar o <i>seu cuidado?</i>',
+  pdfFotos: []
+};
+</script>
+<script src="../comum/orcamento.js?v=10"></script>
+</body>
+</html>
