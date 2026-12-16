@@ -142,4 +142,23 @@ module.exports = { etapa: 'Caixinhas e potes', testes: [
     const p = await abrir({ aparelho: 'iphone-15' }); await calmo(p);
     certo(!st.linhas('tarefas').some(t => /^TCX-/.test(t.id)), 'não criou lembrete à toa');
   }],
+  ['v98: Distribuir nas metas: divide pela porcentagem de cada meta, guarda a porcentagem, meta de parte fixa fica de fora, Desfazer volta', async (st, abrir) => {
+    st.tabelas.metas = [{ id: 'MA', user_id: 'u-joao', meta: 'Viagem teste', valor_alvo: 7000, ja_guardado: 500, onde_esta: 'Caixinha Cofrinho', prazo: null, obs: '' },
+      { id: 'MB', user_id: 'u-joao', meta: 'Carro teste', valor_alvo: 60000, ja_guardado: 500, onde_esta: 'Caixinha Cofrinho', prazo: null, obs: 'Recebe 30%' },
+      { id: 'MC', user_id: 'u-joao', meta: 'Casa teste', valor_alvo: 300000, ja_guardado: 0, onde_esta: 'Caixinha Reserva', prazo: null, obs: '70% da caixinha' }];
+    const p = await abrir({ larg: 360, alt: 740 });
+    await p.evaluate(() => { Object.assign(A.ui, { view: 'fin', fseg: 'metas' }); A.render(false); }); await calmo(p);
+    await clica(p, '[data-a=distM]');
+    certo(await p.$eval('[data-dp="MB"]', i => i.value) === '30' && !(await p.$('[data-dp="MC"]')), 'porcentagem guardada / meta de parte fixa apareceu');
+    await p.fill('#dV', '1000'); await p.fill('[data-dp="MA"]', '20');
+    certo(/R\$\s500,00/.test(await p.textContent('#dLivre')), 'livre: ' + await p.textContent('#dLivre'));
+    await clica(p, '#s2 .save'); await calmo(p);
+    const g = id => st.linhas('metas').find(x => x.id === id);
+    certo(g('MA').ja_guardado === 700 && g('MB').ja_guardado === 800 && g('MC').ja_guardado === 0 && /Recebe 20%/.test(g('MA').obs) && /Recebe 30%/.test(g('MB').obs), 'distribuiu: ' + JSON.stringify(st.linhas('metas')));
+    await clica(p, 'button.ub'); await calmo(p);
+    certo(g('MA').ja_guardado === 500 && g('MB').ja_guardado === 500, 'Desfazer não voltou: ' + JSON.stringify(st.linhas('metas')));
+    await clica(p, '[data-a=distM]'); await p.fill('[data-dp="MA"]', '80'); await p.fill('#dV', '100');
+    certo(/passa de 100%/.test(await p.textContent('#dLivre')), 'não avisou que passou de 100%');
+    await conferirLayout(p, 'distribuir nas metas');
+  }],
 ] };

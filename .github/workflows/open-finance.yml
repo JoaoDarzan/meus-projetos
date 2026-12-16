@@ -1,12 +1,12 @@
 # Robô do Open Finance: traz os lançamentos dos bancos (Meu Pluggy) para o app de finanças.
 # Começa em 29/10/2026, o dia depois da conferência dos saldos (antes disso tudo foi lançado à mão).
-# Roda sozinho a cada 4 horas importando (o GitHub costuma atrasar horários agendados em horas; rodar várias vezes garante pelo menos uma por dia, e o robô nunca duplica); à mão dá para escolher diagnóstico, prévia ou importar.
+# Roda sozinho de meia em meia hora importando: os bancos (MeuPluggy) mandam os dados só uma vez por dia, num horário que não dá para escolher nem forçar, e o GitHub pula muitos horários agendados (01/12 ficou ~20 h sem rodar). Rodar sempre pega os dados logo que chegam; o robô nunca duplica; à mão dá para escolher diagnóstico, prévia ou importar.
 # Se der erro, o GitHub manda e-mail.
 # O registro deste fluxo é público: o robô só escreve contagens, nunca valores ou descrições.
 name: Open Finance
 on:
   schedule:
-    - cron: '23 */4 * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
     inputs:
       modo:

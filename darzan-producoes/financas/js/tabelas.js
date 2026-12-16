@@ -34,7 +34,9 @@
        é pesado, então o app só busca quando você abre o anexo */
     ANEXOS: { tabela: 'anexos', prefixo: 'X', opcional: true, extras: [['conteudo', 'text']], colunas: [
       ['TRABALHO', 'trabalho', 'text'], ['LANÇAMENTO', 'lancamento', 'text'], ['NOME', 'nome', 'text'], ['TIPO', 'tipo', 'text'], ['DATA', 'data', 'date'],
-      ['VALOR', 'valor', 'numeric'], ['ARQUIVO', 'arquivo', 'text'], ['TAMANHO', 'tamanho', 'numeric']] },
+      ['VALOR', 'valor', 'numeric'], ['ARQUIVO', 'arquivo', 'text'], ['TAMANHO', 'tamanho', 'numeric'],
+      /* foto pequena (JPEG até 360 px) da foto ou da 1ª página do PDF, para a lista mostrar sem baixar o arquivo */
+      ['MINIATURA', 'miniatura', 'text']] },
     /* calendário dos dias trabalhados (JPL SOM, Darzan, outros). PAGAMENTO = id do lançamento do extrato que pagou o dia:
        um Pix pode pagar vários dias (o valor de cada dia fica em VALOR) */
     DIAS: { tabela: 'dias', prefixo: 'W', opcional: true, colunas: [

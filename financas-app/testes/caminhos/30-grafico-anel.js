@@ -10,4 +10,15 @@ module.exports = { etapa: 'Gráfico em anel', testes: [
     const soma = fs.reduce((s, f) => s + f.len, 0) / fs[0].C;
     certo(soma > 0.9, 'as fatias cobrem o anel quase todo (só os respiros): ' + soma.toFixed(2));
   }],
+  ['v99: passar o mouse em volta do anel acende cada pedaço uma vez só (sem pular para outro e voltar)', async (st, abrir) => {
+    const p = await abrir({ larg: 1280, alt: 900 });
+    await p.evaluate(() => { A.ui.view = 'fin'; A.ui.fseg = 'relatorios'; A.render(false); }); await calmo(p);
+    await p.locator('.ondefoi .pizza').scrollIntoViewIfNeeded();
+    const bb = await p.$eval('.ondefoi .pizza svg', s => { const r = s.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; });
+    const esc = bb.w / 248, cx = bb.x + 124 * esc, cy = bb.y + 116 * esc, R = 80 * esc, seq = [];
+    for (let a = 3; a < 357; a += 4) { const t = (a - 90) * Math.PI / 180; await p.mouse.move(cx + R * Math.cos(t), cy + R * Math.sin(t)); seq.push(await p.evaluate(() => (document.querySelector('.ondefoi .fat.quente') || {}).dataset?.v || '-')); }
+    const trocas = seq.filter((x, i) => i && x !== seq[i - 1]).length, fatias = await p.$$eval('.ondefoi .fat', x => x.length);
+    certo(!seq.includes('-') && trocas <= fatias - 1, `o destaque pulou ${trocas} vezes para ${fatias} pedaços: ${seq.join(',')}`);
+    certo(await p.$$eval('.ondefoi .catl .n', ns => ns.every(n => n.getBoundingClientRect().width >= 60)), 'nome da categoria espremido na lista');
+  }],
 ] };

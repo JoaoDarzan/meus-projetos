@@ -38,6 +38,10 @@ create trigger marcar_atualizado before update on ${n} for each row execute func
 out.push(`-- arquivos: só "data:tipo;base64,..." (nada de link ou script escondido) e no máximo uns 9 MB de arquivo
 alter table public.anexos drop constraint if exists anexos_conteudo_seguro;
 alter table public.anexos add constraint anexos_conteudo_seguro check (conteudo is null or (char_length(conteudo) <= 12000000 and conteudo ~ '^data:[a-z]+/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$'));
+-- miniatura do anexo: só um JPEG pequeno (para a lista de documentos; 04/12)
+alter table public.anexos drop constraint if exists anexos_miniatura_check;
+alter table public.anexos drop constraint if exists anexos_miniatura_segura;
+alter table public.anexos add constraint anexos_miniatura_segura check (miniatura is null or miniatura = '' or (miniatura like 'data:image/jpeg;base64,%' and length(miniatura) < 120000));
 alter table public.equipamentos drop constraint if exists equipamentos_foto_segura;
 alter table public.equipamentos add constraint equipamentos_foto_segura check (foto is null or foto = '' or (char_length(foto) <= 2000000 and foto ~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'));
 

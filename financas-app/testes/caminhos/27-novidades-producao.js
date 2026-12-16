@@ -60,7 +60,7 @@ module.exports = { etapa: 'Novidades, produção e equipamentos', testes: [
     const um = await det('ETESTE1'), dois = await det('ETESTE2');
     certo(/Paguei/.test(um) && /R\$\s1\.000,00/.test(um) && /estimado/.test(um) && /R\$\s80\d,\d\d/.test(um), 'estimado: perde uns 20% em 1 ano: ' + um);
     certo(/R\$\s700,00/.test(dois) && !/estimado/.test(dois) && /perdeu 30%/.test(dois), 'anotado: R$ 700 (perdeu 30%): ' + dois);
-    certo(/Vale hoje/.test(await p.textContent('#view .eqval .eqtop')), 'o total do que vale hoje aparece no painel de valores');
+    certo(/Vale hoje/.test(await p.textContent('#view .eqresumo')), 'o total do que vale hoje aparece no painel de valores');
     await conferirLayout(p, 'equipamentos com valor de hoje');
     await clica(p, '#view .eq[data-id=ETESTE1]'); await p.waitForSelector('#s2 #eVh');
     certo(/estimado/.test(await p.getAttribute('#s2 #eVh', 'placeholder')), 'o campo mostra a estimativa');
@@ -71,7 +71,7 @@ module.exports = { etapa: 'Novidades, produção e equipamentos', testes: [
   }],
   ['calendário: o mês fica dentro do calendário (trocar e voltar para hoje), com fim de semana e o valor do dia', async (st, abrir) => {
     const p = await abrir({ aparelho: 'iphone-15' });
-    await ir(p, 'trabalhos', { jseg: 'calendario' }); await p.waitForSelector('#view .calh');
+    await ir(p, 'tarefas', { agseg: 'dias' }); await p.waitForSelector('#view .calh');
     const ms = await p.evaluate(() => A.c.meses()), i = ms.indexOf(m0);
     certo(await p.$$eval('#view .cal .cd.fds', x => x.length) >= 8, 'sábados e domingos marcados');
     if (i > 0) {

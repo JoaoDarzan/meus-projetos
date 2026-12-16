@@ -4,7 +4,7 @@ const m0 = HOJE.slice(0, 7);
 module.exports = { etapa: 'Equipamentos', testes: [
   ['no cartão: cadastrar, mudar valor e excluir junto com as parcelas', async (st, abrir) => {
     const p = await abrir();
-    await ir(p, 'equip'); await clica(p, '#view [data-a=novoE]');
+    await ir(p, 'equip'); await clica(p, '[data-a=fab]');
     await p.fill('#eN', 'Teste microfone'); await p.fill('#eV', '600');
     await clica(p, 'label[for=eF2]'); await p.selectOption('#eB', 'Inter'); await p.selectOption('#eP', '2');
     await clica(p, '#s2 .save'); await calmo(p);
@@ -22,7 +22,7 @@ module.exports = { etapa: 'Equipamentos', testes: [
   ['à vista: sai do banco no dia e excluir leva o lançamento junto', async (st, abrir) => {
     const p = await abrir();
     const antes = (await resumo(p, m0)).saiu;
-    await ir(p, 'equip'); await clica(p, '#view [data-a=novoE]');
+    await ir(p, 'equip'); await clica(p, '[data-a=fab]');
     await p.fill('#eN', 'Teste luz led'); await p.fill('#eV', '250');
     await clica(p, 'label[for=eF1]'); await p.selectOption('#eB', 'Nubank');
     await clica(p, '#s2 .save'); await calmo(p);
@@ -37,7 +37,7 @@ module.exports = { etapa: 'Equipamentos', testes: [
   ['"já tinha" só cataloga: não mexe no dinheiro', async (st, abrir) => {
     const p = await abrir();
     const n0 = st.linhas('extrato').length, antes = (await resumo(p, m0)).saiu;
-    await ir(p, 'equip'); await clica(p, '#view [data-a=novoE]');
+    await ir(p, 'equip'); await clica(p, '[data-a=fab]');
     await p.fill('#eN', 'Teste tripé'); await p.fill('#eV', '200');
     await clica(p, '#s2 .save'); await calmo(p);
     certo(st.linhas('equipamentos').some(r => r.nome === 'Teste tripé' && r.valor === 200), 'não cadastrou');
@@ -46,7 +46,7 @@ module.exports = { etapa: 'Equipamentos', testes: [
   }],
   ['compra junta (câmera + lente): cada peça com o valor de mercado, o que paguei dividido na proporção e somado no total', async (st, abrir) => {
     const p = await abrir({ aparelho: 'iphone-15' });
-    await ir(p, 'equip'); await clica(p, '#view [data-a=novoE]');
+    await ir(p, 'equip'); await clica(p, '[data-a=fab]');
     await p.fill('#eN', 'Kit teste câmera e lente'); await p.fill('#eV', '5000');
     await clica(p, '#eAddPeca'); await p.fill('#ePecas .peca:nth-child(1) .pn', 'Câmera teste'); await p.fill('#ePecas .peca:nth-child(1) .pv', '4500');
     await clica(p, '#eAddPeca'); await p.fill('#ePecas .peca:nth-child(2) .pn', 'Lente teste'); await p.fill('#ePecas .peca:nth-child(2) .pv', '1500');

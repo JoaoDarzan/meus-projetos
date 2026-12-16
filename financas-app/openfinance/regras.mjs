@@ -7,6 +7,9 @@ const dias = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a +
 const addMes = (m, n) => { let [y, mm] = m.split('-').map(Number); mm += n; y += Math.floor((mm - 1) / 12); mm = ((mm - 1) % 12 + 12) % 12 + 1; return `${y}-${pad(mm)}`; };
 const diaMax = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
 const dataNoMes = (m, d) => `${m}-${pad(Math.min(Math.max(1, d), diaMax(m)))}`;
+/* a hora da compra em Brasília, quando o banco manda (meia-noite certinha = o banco não mandou a hora) */
+const horaBR = d => { const t = new Date(d); if (isNaN(t) || (t.getUTCMinutes() === 0 && t.getUTCSeconds() === 0 && [0, 3].includes(t.getUTCHours()))) return '';
+  return new Date(t.getTime() - 3 * 3600e3).toISOString().slice(11, 16); };
 const dataBR = d => { /* a data do lançamento no fuso de Brasília */
   const t = new Date(d); if (isNaN(t)) return String(d).slice(0, 10);
   return new Date(t.getTime() - 3 * 3600e3).toISOString().slice(0, 10);
@@ -89,7 +92,7 @@ export function paraApp(t, conta, banco, cartoes, faturas = {}) {
   }
   /* pagamento da fatura que aparece dentro do cartão: o app já registra pelo lado da conta */
   const pagFatura = ehCartao && valor > 0 && /pagamento|pgto|pagto|payment|pag fatura/i.test(t.description || '');
-  return { pid: t.id, data, banco, tipo: ehCartao ? 'cartão' : 'conta', valor, desc: String(t.description || '').trim(), parcela, pendente: t.status === 'PENDING', pagFatura,
+  return { pid: t.id, data, banco, tipo: ehCartao ? 'cartão' : 'conta', valor, desc: String(t.description || '').trim(), hora: horaBR(ehCartao && cm.purchaseDate ? cm.purchaseDate : t.date), dia: dataBR(ehCartao && cm.purchaseDate ? cm.purchaseDate : t.date), parcela, pendente: t.status === 'PENDING', pagFatura,
     propria: entreMinhas(t.description, conta.owner), categoriaPluggy: t.category || '' };
 }
 
@@ -110,6 +113,9 @@ export function regraFixa(p) {
   /* Pix da conta para a "Mercado Pago Instituição de Pagamento" = pagar a fatura do cartão Mercado Pago (a conta do Mercado Pago não é usada);
      sem esta regra o robô achava que era compra de mercado e o gasto contava 2 vezes */
   if (p.tipo === 'conta' && p.valor < 0 && /mercado ?pago instituicao/.test(d)) return { grupo: 'Transferência', categoria: 'Transferência', subcategoria: 'Pagamento de fatura', fatura: `Fatura Mercado Pago ${String(p.data).slice(0, 7)}` };
+  /* Pix de outra conta para a "Nu Pagamentos" (a empresa, não uma pessoa com conta no Nubank) = pagar a fatura do cartão Nubank (pedido do João, 10/12:
+     o Pix de R$ 33,78 do PicPay era a fatura e foi parar no Revisar) */
+  if (p.tipo === 'conta' && p.valor < 0 && !p.propria && p.banco !== 'Nubank' && /\bnu pagamentos\b/.test(d)) return { grupo: 'Transferência', categoria: 'Transferência', subcategoria: 'Pagamento de fatura', fatura: `Fatura Nubank ${String(p.data).slice(0, 7)}` };
   if (p.tipo === 'conta' && p.valor < 0 && /(pagamento|pagto|pgto|pag)\.?\s*(efetuado\s*-?\s*)?(de\s+)?fatura|fatura\s+(do\s+)?cart/.test(d)) {
     const cartao = /nubank|nu pagamentos/.test(d) ? 'Nubank' : /mercado ?pago/.test(d) ? 'Mercado Pago' : /picpay/.test(d) ? 'PicPay' : /\binter\b/.test(d) ? 'Inter' : p.banco;
     return { grupo: 'Transferência', categoria: 'Transferência', subcategoria: 'Pagamento de fatura', fatura: `Fatura ${cartao} ${String(p.data).slice(0, 7)}` };
@@ -125,6 +131,10 @@ export function regraFixa(p) {
      transferência. Nenhum dos dois é renda nova nem gasto. */
   if (!conta && /same (person|owner)|mesma titularidade/i.test(p.categoriaPluggy || '')) return { grupo: 'Transferência', categoria: 'Transferência', subcategoria: 'Entre minhas contas' };
   if (/cofrinho|caixinha|porquinho|dinheiro guardado|guardad[oa] |aplicacao|resgate|\brdb\b|\bcdb\b|poupanca|meu porquinho/.test(d)) return { grupo: 'Guardado', categoria: 'Guardado', subcategoria: 'Reserva' };
+  /* fatura paga com atraso: o cartão mostra a dívida indo e voltando ("Saldo em atraso" − e "Crédito de atraso" +, "Encerramento de dívida" + e
+     "Juros de dívida encerrada" −). São ajustes do banco que se anulam, não gasto nem renda: não vão para o Revisar (pedido do João, 10/12).
+     O custo de verdade do atraso é a multa, o IOF e os juros de atraso (regra de baixo) */
+  if (p.tipo === 'cartão' && /^(saldo em atraso|credito de atraso|encerramento de divida|juros de divida encerrada)\b/.test(d.trim())) return { grupo: 'Transferência', categoria: 'Transferência', subcategoria: 'Entre minhas contas' };
   if (p.valor < 0 && /\b(iof|juros|multa|encargos?|mora|rotativo)\b/.test(d)) return { grupo: 'Necessidades', categoria: 'Dívidas e taxas', subcategoria: 'Juros e multas' };
   if (p.reembolso || (p.valor > 0 && (p.tipo === 'cartão' ? /estorno|ajuste a credito|devolu|reembolso|cancelamento/ : /estorno|devolu/).test(d))) return { grupo: 'Reembolso', categoria: 'Reembolso', subcategoria: 'Compra devolvida' };
   return null;
@@ -252,12 +262,18 @@ export function sugerir(desc, mem) {
 }
 
 /* linha nova do app (o que o banco tem e o app ainda não) */
+/* comida de seg a sex, das 9h às 18h (pedido do João, 12/12): vai para o Revisar com a pergunta "foi de trabalho?" */
+export const comidaNoTrabalho = (p, s) => {
+  if (!s || s.categoria !== 'Alimentação' || !(p.valor < 0) || !/^\d\d:\d\d$/.test(p.hora || '')) return false;
+  const sem = new Date((p.dia || p.data) + 'T12:00:00Z').getUTCDay();
+  return sem >= 1 && sem <= 5 && p.hora >= '09:00' && p.hora <= '18:00';
+};
 export function linhaNova(p, mem, prefixo = 'LOF-') {
-  const s = regraFixa(p) || sugerir(p.desc, mem);
+  const s = regraFixa(p) || sugerir(p.desc, mem), trab = comidaNoTrabalho(p, s);
   const grupo = s ? s.grupo : p.valor > 0 ? 'Renda' : 'Desejos';
   return { id: prefixo + p.pid, data: p.data, banco: p.banco, descricao: p.desc.slice(0, 120), grupo, tipo: p.tipo, valor: p.valor,
     categoria: s ? s.categoria : '', subcategoria: s ? s.subcategoria : '', status: 'Pago', parcela: p.parcela,
-    obs: `${s && s.fatura ? s.fatura + ' · ' : ''}Open Finance · OF ${p.pid}${s ? '' : ' · conferir'}` }; /* só vai para o Revisar o que o robô não sabe o que é: transferência entre contas do João, caixinha, rendimento
+    obs: `${s && s.fatura ? s.fatura + ' · ' : ''}Open Finance · OF ${p.pid}${p.hora ? ' · às ' + p.hora : ''}${!s ? ' · conferir' : trab ? ' · conferir: comida em horário de trabalho. Foi gasto de trabalho?' : ''}` }; /* só vai para o Revisar o que o robô não sabe o que é: transferência entre contas do João, caixinha, rendimento
        e o que já foi classificado antes (memória) entram prontos */
 }
 
@@ -271,6 +287,28 @@ export function saldoBate(saldoBanco, contaApp, extrato, novas = []) {
 }
 
 /* ---------- caixinhas ---------- */
+/* conta que rende (Nubank, Banco Pan): o banco não manda o rendimento como lançamento, então o saldo dele fica uns centavos acima do app.
+   Diferença pequena e a favor do banco (até R$ 2 ou 0,5% do saldo) vira o lançamento "Rendimento da conta" (pedido do João, 10/12:
+   Nubank 7 centavos e Pan 33 centavos "a mais" no Balanço). Diferença maior continua aparecendo para conferir. */
+export function rendimentoConta(saldoBanco, contaApp, extrato, dia) {
+  if (!contaApp || contaApp.saldo_conferido == null || contaApp.saldo_conferido === '' || !contaApp.data_da_conferencia || saldoBanco == null) return null;
+  const base = String(contaApp.data_da_conferencia).slice(0, 10);
+  const mov = extrato.filter(l => !/^LOFP-/.test(l.id) && sem(l.banco) === sem(contaApp.banco) && !/cart/i.test(l.tipo) && l.status !== 'Cancelado' && l.status !== 'Previsto' && String(l.data).slice(0, 10) > base);
+  const dif = r2(+saldoBanco - r2(+contaApp.saldo_conferido + mov.reduce((t, l) => t + (+l.valor || 0), 0)));
+  if (!(dif >= 0.01 && dif <= Math.max(2, Math.abs(+saldoBanco) * 0.005))) return null;
+  return { id: `LOFR-${sem(contaApp.banco).replace(/[^a-z0-9]+/g, '-')}-${dia}`, data: dia, banco: contaApp.banco, tipo: 'conta', descricao: 'Rendimento da conta', grupo: 'Renda',
+    categoria: 'Renda extra', subcategoria: 'Rendimentos', valor: dif, status: 'Pago', parcela: '', obs: 'Open Finance · rendimento da conta (o banco não manda como lançamento: é a diferença pequena do saldo)' };
+}
+
+/* a conferência fica no dia ANTERIOR, com o saldo do banco menos o que já entrou/saiu naquele dia: o que o banco lançar mais tarde
+   no mesmo dia continua contando no saldo do app. (Em 04/12 o Inter foi conferido antes de o salário cair e o salário,
+   lançado com a data de 04/12, ficou fora do saldo do app: R$ 5.614 de diferença.) */
+export function conferenciaDoDia(saldoBanco, contaApp, extrato, dia) {
+  const doDia = extrato.filter(l => !/^LOFP-/.test(l.id) && sem(l.banco) === sem(contaApp.banco) && !/cart/i.test(l.tipo) && l.status !== 'Cancelado' && l.status !== 'Previsto' && String(l.data).slice(0, 10) === dia);
+  const x = new Date(dia + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - 1);
+  return { saldo_conferido: r2(+saldoBanco - doDia.reduce((t, l) => t + (+l.valor || 0), 0)), data_da_conferencia: x.toISOString().slice(0, 10) };
+}
+
 /* saldo de uma caixinha do jeito que o app calcula: o último saldo conferido + o que foi guardado nela ("Para <caixinha>") depois */
 export function saldoCaixinha(cx, extrato, hoje) {
   if (!cx || cx.saldo_conferido == null || cx.saldo_conferido === '' || !cx.data_da_conferencia) return null;
@@ -314,4 +352,18 @@ export function avisosDoBanco(casados, hoje) {
   if (ps.length <= 4) return ps.map(p => Object.assign({ id: ('VOF-' + p.pid).slice(0, 110), titulo: `${p.valor > 0 ? 'Entrou' : 'Saiu'} ${reais(p.valor)} · ${p.banco}${p.tipo === 'cartão' ? ' (cartão)' : ''}`, corpo: String(p.desc || '').slice(0, 120) || 'Do Open Finance' }, base));
   const ent = ps.filter(p => p.valor > 0).reduce((s, p) => s + +p.valor, 0), sai = ps.filter(p => p.valor < 0).reduce((s, p) => s - p.valor, 0);
   return [Object.assign({ id: `VOF-${hoje}-${ps.length}-${String(ps[0].pid).slice(0, 12)}`, titulo: `${ps.length} novidades do banco`, corpo: `Entrou ${reais(ent)} · Saiu ${reais(sai)}. Toque para ver no app.` }, base)];
+}
+
+/* Pix que chega com o mesmo valor de uma parte "que te devolveram" (LDEV-…, ou LDV-…-AMIGO), até 10 dias depois:
+   é essa devolução, não renda. Entra pronto como Reembolso › Amigos, ligado à parte (não vai para o Revisar). */
+export function devolucao(p, extrato, usados = new Set()) {
+  if (!(p.valor > 0) || p.tipo !== 'conta') return null;
+  const dias = l => (Date.parse(p.data) - Date.parse(String(l.data).slice(0, 10))) / 864e5;
+  const parte = extrato.find(l => (/^LDEV-/.test(l.id) || /^LDV-.+-AMIGO$/.test(l.id)) && l.status !== 'Cancelado' && !usados.has(l.id)
+    && Math.abs(Math.abs(+l.valor) - p.valor) < 0.005 && dias(l) >= 0 && dias(l) <= 10
+    && !extrato.some(x => x.id !== l.id && String(x.obs || '').includes(l.id)));
+  if (!parte) return null;
+  usados.add(parte.id);
+  return { grupo: 'Reembolso', categoria: 'Reembolso', subcategoria: 'Amigos', descricao: `Pix de volta (${String(parte.descricao || '').replace(/\s*\(parte que te devolveram\)$/, '').slice(0, 90)})`,
+    obs: `Open Finance · OF ${p.pid} · Devolução de ${parte.id}` };
 }

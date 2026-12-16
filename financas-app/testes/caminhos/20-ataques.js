@@ -38,7 +38,7 @@ module.exports = { etapa: 'Vigia de segurança (ataques)', testes: [
     st.tabelas.dias.push({ id: 'WX1', user_id: 'u-joao', data: HOJE, empresa: ATAQUES[0], descricao: ATAQUES[1], valor: 100, pagamento: ATAQUES[2], obs: ATAQUES[3] });
     st.tabelas.equipamentos.push({ id: 'EX1', user_id: 'u-joao', nome: ATAQUES[1], tipo: ATAQUES[0], valor: 10, foto: `x" onerror="window.__xss=1` });
     const p = await abrir({ larg: 1280, alt: 900 });
-    const telas = [['inicio', {}], ['trabalhos', { jseg: 'quadro' }], ['trabalhos', { jseg: 'recorrentes' }], ['trabalhos', { jseg: 'balanco' }], ['trabalhos', { jseg: 'calendario' }], ['tarefas', {}], ['equip', {}]]
+    const telas = [['inicio', {}], ['trabalhos', { jseg: 'quadro' }], ['trabalhos', { jseg: 'recorrentes' }], ['trabalhos', { jseg: 'balanco' }], ['tarefas', { agseg: 'dias' }], ['tarefas', {}], ['equip', {}]]
       .concat(['extrato', 'revisar', 'bancos', 'cartoes', 'fixas', 'metas'].map(f => ['fin', { fseg: f }])).concat(['mes', 'ano', 'darzan', 'jpl', 'clt'].map(r => ['fin', { fseg: 'relatorios', rseg: r }]));
     for (const [v, o] of telas) {
       await p.evaluate(([v, o]) => { Object.assign(A.ui, o); A.ui.view = v; A.render(false); }, [v, o]);
@@ -59,7 +59,7 @@ module.exports = { etapa: 'Vigia de segurança (ataques)', testes: [
     await p.evaluate(() => { document.querySelector('#view details.perd').open = true; });
     await clica(p, '#view details.perd [data-a=editJ][data-id="JPERD"]');
     certo(!(await injetado(p)).length, 'ficha de quem não fechou: ' + await injetado(p)); await clica(p, '#s2 [data-a=fechar]');
-    await p.evaluate(() => { A.ui.view = 'trabalhos'; A.ui.jseg = 'calendario'; A.render(false); });
+    await p.evaluate(() => { A.ui.view = 'tarefas'; A.ui.agseg = 'dias'; A.render(false); });
     await clica(p, `#view [data-a=calDia][data-v="${HOJE}"]`);
     certo(!(await injetado(p)).length, 'dia trabalhado: ' + await injetado(p)); await clica(p, '#s2 [data-a=fechar]').catch(() => { });
     await p.evaluate(() => { A.ui.view = 'equip'; A.render(false); });

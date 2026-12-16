@@ -6,7 +6,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { avisosDoBanco, lerItens, conferirItens, nomeBanco, identificarBanco, faturaDe, paraApp, linhaNova, entreMinhas, estornos, casar, saldoBate, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from '../openfinance/regras.mjs';
+import { avisosDoBanco, lerItens, conferirItens, nomeBanco, identificarBanco, faturaDe, paraApp, linhaNova, devolucao, entreMinhas, estornos, casar, saldoBate, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil, memoria } from '../openfinance/regras.mjs';
 const require = createRequire(import.meta.url);
 const { criar } = require('./supabase-de-mentira.js');
 const ROBO = new URL('../openfinance/robo.mjs', import.meta.url).pathname;
@@ -35,7 +35,7 @@ function pluggyFalsa(lancs0, { conector = 'BancoTeste S.A.', nomeConta = undefin
 const T = (id, accountId, type, amount, description, date, extra = {}) => Object.assign({ id: `aaaaaaaa-0000-0000-0000-${id.padStart(12, '0')}`, accountId, type, amount, description, date, status: 'POSTED', creditCardMetadata: null }, extra);
 const LANCS = [
   T('1', 'conta1', 'DEBIT', -42.5, 'PIX ENVIADO Posto Shell 123', '2026-10-20T13:00:00Z'),        // já está no app (lançado à mão) → conferir
-  T('2', 'conta1', 'DEBIT', -19.9, 'Padaria Pão Quente', '2026-10-21T15:00:00Z'),                 // novo, a memória sabe a categoria
+  T('2', 'conta1', 'DEBIT', -19.9, 'Padaria Pão Quente', '2026-10-21T22:30:00Z'),                 // novo, a memória sabe a categoria (19h30: fora do horário de trabalho)
   T('3', 'conta1', 'CREDIT', 300, 'PIX RECEBIDO Cliente X', '2026-10-22T15:00:00Z'),              // novo, sem categoria → Revisar
   T('4', 'cartao1', 'DEBIT', 100, 'LOJA ONLINE', '2026-10-25T15:00:00Z', { creditCardMetadata: { purchaseDate: '2026-10-25T15:00:00Z', billId: 'fat-nov', installmentNumber: 1, totalInstallments: 3 } }),
   T('5', 'cartao1', 'CREDIT', 250, 'Pagamento recebido', '2026-10-08T15:00:00Z'),                 // pagamento da fatura → ignorar
@@ -99,6 +99,31 @@ test('regras: itens, fatura e formato do app', () => {
   { const l = linhaNova({ pid: 'y', data: '2026-11-25', banco: 'Inter', tipo: 'conta', valor: -166.18, desc: 'Pix enviado  - Mercado Pago Instituicao De Pagamento Ltda', parcela: '' }, new Map([['mercado', 'Alimentação|Mercado|Necessidades']]));
     assert.deepEqual([l.categoria, l.subcategoria], ['Transferência', 'Pagamento de fatura'], 'Pix para o Mercado Pago é a fatura, não compra de mercado');
     assert.ok(l.obs.startsWith('Fatura Mercado Pago 2026-11 · '), l.obs); }
+  { const l = linhaNova({ pid: 'z', data: '2026-12-08', banco: 'PicPay', tipo: 'conta', valor: -33.78, desc: 'PIX ENVIADO NU PAGAMENTOS S.A. - INSTITUICAO DE PAGAMENTO COM SALDO', parcela: '' }, new Map());
+    assert.deepEqual([l.categoria, l.subcategoria, /conferir/.test(l.obs)], ['Transferência', 'Pagamento de fatura', false], 'Pix para a Nu Pagamentos é a fatura do Nubank, sem Revisar');
+    assert.ok(l.obs.startsWith('Fatura Nubank 2026-12 · '), l.obs); }
+  { const l = linhaNova({ pid: 'w', data: '2026-12-08', banco: 'PicPay', tipo: 'conta', valor: -50, desc: 'PIX ENVIADO FULANO PEREIRA SILVA', parcela: '', propria: true }, new Map());
+    assert.equal(l.subcategoria, 'Entre minhas contas', 'Pix para a minha conta continua transferência'); }
+  { /* comida de seg a sex, das 9h às 18h: vai para o Revisar perguntando se foi de trabalho (pedido do João, 12/12) */
+    const mem = memoria([{ descricao: 'RESTAURANTE SABOR', categoria: 'Alimentação', subcategoria: 'Restaurante e lanche', grupo: 'Desejos' }]);
+    const com = (dia, hora, valor = -30) => linhaNova({ pid: 'c', data: dia, dia, banco: 'Nubank', tipo: 'cartão', valor, desc: 'RESTAURANTE SABOR', parcela: '', hora }, mem);
+    const sex = com('2026-12-11', '12:30');
+    assert.equal(sex.categoria, 'Alimentação', 'continua com a categoria sugerida');
+    assert.match(sex.obs, /conferir: comida em horário de trabalho\. Foi gasto de trabalho\?/, 'sexta 12h30 vai para o Revisar: ' + sex.obs);
+    assert.ok(/conferir/.test(com('2026-12-07', '09:00').obs) && /conferir/.test(com('2026-12-07', '18:00').obs), '9h e 18h em ponto entram');
+    for (const [d, h, por] of [['2026-12-12', '12:30', 'sábado'], ['2026-12-13', '12:30', 'domingo'], ['2026-12-11', '08:59', 'antes das 9h'], ['2026-12-11', '18:01', 'depois das 18h'], ['2026-12-11', '', 'sem hora']])
+      assert.ok(!/conferir/.test(com(d, h).obs), por + ' não vai para o Revisar');
+    assert.ok(!/conferir/.test(com('2026-12-11', '12:30', 30).obs), 'estorno de comida não pergunta');
+    /* no cartão vale o dia da compra, não o da fatura */
+    const t = { id: 'k', date: '2026-12-11T15:30:00Z', description: 'RESTAURANTE SABOR', amount: 30, type: 'DEBIT', status: 'POSTED', creditCardMetadata: { purchaseDate: '2026-12-12T15:30:00Z' } };
+    const pc = paraApp(t, { type: 'CREDIT' }, 'Nubank', [{ cartao: 'Nubank', fecha_dia: 1, vence_dia: 8 }]);
+    assert.deepEqual([pc.dia, pc.hora], ['2026-12-12', '12:30']);
+    assert.ok(!/conferir/.test(linhaNova(pc, mem).obs), 'compra de sábado no cartão não pergunta'); }
+  for (const [desc, v] of [['Saldo em atraso', -33.78], ['Crédito de atraso', 33.78], ['Encerramento de dívida', 0.81], ['Juros de dívida encerrada', -0.81]]) {
+    const l = linhaNova({ pid: 'a' + v, data: '2027-01-09', banco: 'Nubank', tipo: 'cartão', valor: v, desc, parcela: '' }, new Map());
+    assert.deepEqual([l.grupo, /conferir/.test(l.obs)], ['Transferência', false], desc + ' é ajuste do banco, sem Revisar: ' + l.obs); }
+  { const l = linhaNova({ pid: 'mt', data: '2027-01-09', banco: 'Nubank', tipo: 'cartão', valor: -0.68, desc: 'Multa de atraso', parcela: '' }, new Map());
+    assert.equal(l.subcategoria, 'Juros e multas', 'multa de atraso continua sendo o custo do atraso'); }
   assert.deepEqual(ln('Pagamento de Convênio - EMDEC DE CAMPINAS - FULANO', -176.08, 'conta', true), ['Necessidades', 'Carro e transporte', 'Multas'], 'multa da EMDEC não é transferência');
   assert.notEqual(ln('Pagamento de Convênio - SANASA FULANO', -80, 'conta', true)[0], 'Transferência', 'convênio com meu nome não é transferência');
   assert.deepEqual(ln('Salário recebido - Portabilidade', 5000), ['Renda', 'Salário CLT', 'Salário']);
@@ -284,7 +309,7 @@ test('dia do banco no horário de Brasília: atualização à noite não vira o 
     st.tabelas.contas.push({ id: 'CB', user_id: 'u-joao', banco: 'BancoTeste', conta: 'Conta', saldo_conferido: 262.4, data_da_conferencia: '2026-10-01' });
     const i = await rodar(Object.assign({}, env, { MODO: 'importar' }));
     assert.equal(i.codigo, 0, i.saida);
-    assert.equal(st.linhas('contas').find(x => x.id === 'CB').data_da_conferencia, '2026-10-27', 'o banco atualizou às 22h30 de 27/10 (01:30Z de 28/10): conferida em 27/10');
+    assert.equal(st.linhas('contas').find(x => x.id === 'CB').data_da_conferencia, '2026-10-26', 'o banco atualizou às 22h30 de 27/10 (01:30Z de 28/10): conferida com o fim de 26/10 + o que já tinha de 27/10');
   } finally { await fim(); }
 });
 
@@ -347,7 +372,7 @@ test('conferência do dia: a conta que bateu fica conferida, as caixinhas ficam 
     const i = await rodar(Object.assign({}, env, { MODO: 'importar' }));
     assert.equal(i.codigo, 0, i.saida);
     const c = id => st.linhas('contas').find(x => x.id === id);
-    assert.deepEqual([c('CB').saldo_conferido, c('CB').data_da_conferencia], [500, '2026-10-27'], 'a conta bateu com o banco: conferida no dia do banco');
+    assert.deepEqual([c('CB').saldo_conferido, c('CB').data_da_conferencia], [500, '2026-10-26'], 'a conta bateu com o banco: conferida no fim do dia anterior (o que o banco lançar mais tarde no dia ainda conta)');
     assert.equal(Math.round((c('CA').saldo_conferido + c('CC').saldo_conferido) * 100) / 100, 1614.5, 'caixinhas = total BRUTO do banco (amount; quem não manda amount usa balance; a retirada total não conta)');
     const lofi = st.linhas('extrato').find(l => l.id === 'LOFI-bancoteste');
     assert.ok(lofi && lofi.valor === 1614.5 && /líquido 1610\.50 · IR 4\.00 · IOF 0\.00/.test(lofi.obs) && lofi.status === 'Cancelado', 'guarda o bruto, o líquido e o imposto, escondido: ' + JSON.stringify(lofi));
@@ -409,9 +434,6 @@ test('Pluggy fora do ar: tenta de novo, e erro de senha continua sendo erro', as
   await assert.rejects(fora.item('x'), e => e.foraDoAr === true, 'fora do ar o tempo todo: erro marcado foraDoAr');
   const rede = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0], fetch: async () => { throw new Error('ECONNRESET'); } });
   await assert.rejects(rede.item('x'), e => e.foraDoAr === true, 'queda de conexão também');
-  let patch = 0;
-  const atualiza = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0], fetch: async (url, op) => /auth$/.test(url) ? resp(200, { apiKey: 'k' }) : (op && op.method === 'PATCH' ? (patch++, resp(200, {})) : resp(200, {})) });
-  assert.equal(await atualiza.atualizar('x'), true); assert.equal(patch, 1, 'pediu ao banco para atualizar (PATCH)');
   const senha = criarPluggy({ clientId: 'a', clientSecret: 'b', esperas: [0, 0, 0], fetch: async () => resp(401) });
   await assert.rejects(senha.item('x'), e => !e.foraDoAr && /recusou as credenciais/.test(e.message), 'senha errada não é "fora do ar"');
 });
@@ -452,4 +474,47 @@ test('conta fixa sem banco ("Qualquer banco"): o pagamento de qualquer banco lig
   assert.equal(casar([pag(-119.6, 'PIX ENVIADO PADARIA')], fixa())[0].acao, 'novo', 'valor diferente sem o nome da conta: não liga');
   assert.equal(casar([pag(-200, 'PIX SEGURO')], fixa())[0].acao, 'novo', 'muito mais caro (mais de 20%): não liga');
   assert.equal(casar([pag(-115, 'PIX X', '2027-01-10')], fixa())[0].acao, 'novo', 'fora da janela do vencimento: não liga');
+});
+
+test('hora da compra: o robô guarda "às HH:MM" (Brasília) quando o banco manda a hora; meia-noite certinha = sem hora', () => {
+  const t = (id, date) => ({ id, accountId: 'c1', type: 'DEBIT', amount: 10, description: 'LOJA', date, status: 'POSTED' });
+  const com = paraApp(t('h1', '2026-12-02T18:30:00.000Z'), { type: 'BANK' }, 'BancoTeste', []);
+  assert.equal(com.hora, '15:30');
+  assert.match(linhaNova(com, new Map()).obs, /às 15:30/);
+  for (const d of ['2026-12-02T03:00:00.000Z', '2026-12-02T00:00:00.000Z']) {
+    const semHora = paraApp(t('h2', d), { type: 'BANK' }, 'BancoTeste', []);
+    assert.equal(semHora.hora, '', d); assert.doesNotMatch(linhaNova(semHora, new Map()).obs, /às/);
+  }
+});
+
+test('devolução: Pix com o valor da parte "que te devolveram" (até 10 dias depois) entra como Reembolso ligado à parte, não como renda', () => {
+  const ext = [{ id: 'LDEV-X1', data: '2026-12-03', descricao: 'Restaurante teste (parte que te devolveram)', valor: -54.45, grupo: 'Reembolso', status: 'Pago', obs: 'Parte devolvida de LX1' }];
+  const pix = { pid: 'p1', data: '2026-12-04', valor: 54.45, tipo: 'conta', desc: 'PIX recebido' };
+  const usados = new Set(), d = devolucao(pix, ext, usados);
+  assert.equal(d.grupo, 'Reembolso'); assert.match(d.obs, /Devolução de LDEV-X1/); assert.match(d.descricao, /Restaurante teste/);
+  assert.equal(devolucao(Object.assign({}, pix, { pid: 'p2' }), ext, usados), null, 'a mesma parte não liga dois Pix');
+  assert.equal(devolucao(Object.assign({}, pix, { valor: 50 }), ext), null, 'valor diferente');
+  assert.equal(devolucao(Object.assign({}, pix, { data: '2026-12-20' }), ext), null, 'muito depois');
+  assert.equal(devolucao(pix, ext.concat([{ id: 'LOF-z', obs: 'Devolução de LDEV-X1', valor: 54.45 }])), null, 'já ligada antes');
+});
+
+test('conferência do dia não deixa de fora o que o banco lança mais tarde no mesmo dia (salário do Inter em 04/12)', async () => {
+  const { conferenciaDoDia, saldoBate } = await import('../openfinance/regras.mjs');
+  const conta = { banco: 'Inter', saldo_conferido: 1005.6, data_da_conferencia: '2026-12-01' };
+  const ext = [{ id: 'a', banco: 'Inter', tipo: 'conta', status: 'Pago', data: '2026-12-04', valor: 2500 }, { id: 'b', banco: 'Inter', tipo: 'conta', status: 'Pago', data: '2026-12-04', valor: -2500 }];
+  assert.equal(saldoBate(1005.6, conta, ext), true);
+  const n = conferenciaDoDia(1005.6, conta, ext, '2026-12-04');
+  assert.deepEqual(n, { saldo_conferido: 1005.6, data_da_conferencia: '2026-12-03' });
+  const depois = ext.concat([{ id: 'sal', banco: 'Inter', tipo: 'conta', status: 'Pago', data: '2026-12-04', valor: 5614 }]);
+  assert.equal(saldoBate(6619.6, Object.assign({}, conta, n), depois), true, 'o salário lançado depois, com a data de 04/12, entra no saldo');
+});
+
+test('conta que rende: diferença pequena a favor do banco vira "Rendimento da conta"; diferença grande continua para conferir', async () => {
+  const { rendimentoConta, saldoBate } = await import('../openfinance/regras.mjs');
+  const conta = { banco: 'Banco Pan', saldo_conferido: 1125.27, data_da_conferencia: '2026-10-30' };
+  const r = rendimentoConta(1125.6, conta, [], '2026-12-09');
+  assert.deepEqual([r.id, r.valor, r.categoria, r.subcategoria, r.grupo], ['LOFR-banco-pan-2026-12-09', 0.33, 'Renda extra', 'Rendimentos', 'Renda']);
+  assert.equal(saldoBate(1125.6, conta, [r]), true, 'com o rendimento lançado, a conta bate');
+  assert.equal(rendimentoConta(1300, conta, [], '2026-12-09'), null, 'R$ 174 a mais não é rendimento: fica para conferir');
+  assert.equal(rendimentoConta(1125.0, conta, [], '2026-12-09'), null, 'banco com menos não é rendimento');
 });

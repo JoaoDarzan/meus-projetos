@@ -4,7 +4,7 @@
    ⚠️ O registro do GitHub é público: aqui só se escrevem CONTAGENS, nunca valores, nomes ou descrições.
    Segredos (GitHub): PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET, PLUGGY_ITEMS ("Nubank=id,PicPay=id,..." ou só os ids separados por vírgula), DF_CLAUDE_CHAVE. */
 import { criarPluggy } from './pluggy.mjs';
-import { avisosDoBanco, sem, QUALQUER, lerItens, conferirItens, nomeBanco, identificarBanco, paraApp, casar, estornos, memoria, linhaNova, saldoBate, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from './regras.mjs';
+import { avisosDoBanco, sem, QUALQUER, lerItens, conferirItens, nomeBanco, identificarBanco, paraApp, casar, estornos, memoria, linhaNova, devolucao, saldoBate, conferenciaDoDia, rendimentoConta, saldoCaixinha, caixinhaDoBanco, ajustarCaixinhas, mostraLiquido, diaNoBrasil } from './regras.mjs';
 
 const SUPABASE = process.env.DF_SUPABASE_URL || 'https://sczpyzcozcaibyzekmau.supabase.co';
 const PUBLICA = process.env.DF_SUPABASE_CHAVE || 'sb_publishable_PLND7koek37GWekjKK50bQ_SodtXm14';
@@ -38,7 +38,7 @@ async function principal() {
   if (probs.length || !itens.length) { ok = false; console.log(`  ✗ PLUGGY_ITEMS: ${itens.length} número(s) de conexão certos${probs.length ? '; problemas:\n' + probs.map(x => '      · ' + x).join('\n') : ''}`); }
   else console.log(`  ✓ PLUGGY_ITEMS: ${itens.length} número(s) de conexão no formato certo`);
   if (!ok) throw new Error('arrume o segredo marcado com ✗ e rode de novo (nada foi gravado)');
-  let abertos = 0, semNome = 0, atualizados = 0;
+  let abertos = 0, semNome = 0;
   const saldos = [], caixas = [], detalhes = [];
   const propostas = [];
   for (const [i, item] of itens.entries()) {
@@ -56,9 +56,9 @@ async function principal() {
     }
     abertos++;
     if (!como) semNome++;
-    /* conexão com mais de 3 horas sem atualizar: pede uma atualização agora (os gastos do dia chegam na próxima rodada) */
-    if (MODO === 'importar' && (!it.lastUpdatedAt || Date.now() - Date.parse(it.lastUpdatedAt) > 3 * 3600e3)) { const pedi = await pg.atualizar(id).catch(() => false); if (pedi) atualizados++; }
-    console.log(`\n${banco}${como ? ` (reconhecido pelo ${como})` : ' ✗ não reconheci qual banco é'}: conexão ${it.status}${it.lastUpdatedAt ? ' · atualizada em ' + String(it.lastUpdatedAt).slice(0, 10) : ''} · ${contas.length} conta(s)`);
+    /* MeuPluggy (conexão grátis) não aceita pedido de atualizar (PATCH dá 400 MEU_PLUGGY_ITEM_UPDATE_NOT_ALLOWED):
+       o banco manda os dados uma vez por dia, e o robô roda toda hora para pegar logo que chegam */
+    console.log(`\n${banco}${como ? ` (reconhecido pelo ${como})` : ' ✗ não reconheci qual banco é'}: conexão ${it.status}${it.lastUpdatedAt ? ' · atualizada em ' + new Date(Date.parse(it.lastUpdatedAt) - 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' às ') : ''} · ${contas.length} conta(s)`);
     contas.filter(c => c.type === 'BANK' && c.subtype !== 'SAVINGS_ACCOUNT').slice(0, 1).forEach(c => saldos.push({ banco, saldo: c.balance, em: it.lastUpdatedAt || '' }));
     /* caixinhas e cofrinhos: o banco manda como investimento (ou poupança); guarda o saldo de cada um para o app conferir todo dia */
     const invs = await pg.investimentos(id);
@@ -88,7 +88,6 @@ async function principal() {
     await gravar(detalhes.map(d => ({ tabela: 'extrato', op: 'salvar', linha: { id: 'LOFD-' + sem(d.banco).replace(/[^a-z0-9]+/g, '-'), data: hoje, banco: d.banco, descricao: 'Detalhe das caixinhas (Open Finance)', grupo: 'Guardado', tipo: 'conta', valor: 0, categoria: '', subcategoria: '', status: 'Cancelado', parcela: '', obs: JSON.stringify(d).slice(0, 60000) } })));
     console.log(`\nDetalhe das caixinhas guardado no app (escondido): ${detalhes.length} banco(s).`); return;
   }
-  if (atualizados) console.log(`\nPedi aos bancos para atualizar ${atualizados} conexão(ões): o que ainda não chegou vem na próxima rodada.`);
   if (MODO === 'diagnostico') { console.log('\nDiagnóstico pronto: a conexão com os bancos funciona. Nada foi gravado.'); return; }
 
   const extrato = await ler('extrato'), mem = memoria(extrato);
@@ -129,9 +128,9 @@ async function principal() {
     return;
   }
   if (MODO === 'importar') {
-    const ops = extrato.filter(l => /^LOFP-/.test(l.id)).map(l => ({ tabela: 'extrato', op: 'apagar', linha: { id: l.id } }));
+    const ops = extrato.filter(l => /^LOFP-/.test(l.id)).map(l => ({ tabela: 'extrato', op: 'apagar', linha: { id: l.id } })), devUsadas = new Set();
     casados.forEach(p => {
-      if (p.acao === 'novo') { const l = linhaNova(p, mem); if (p.parcela) l.obs = `Compra ${grupoParcelas(p)} · ` + l.obs; /* parcelas da mesma compra andam juntas no app (uma linha só no Revisar) */ if (p.pendente) Object.assign(l, { status: 'Previsto', obs: l.obs.replace(`OF ${p.pid}`, `OFP ${p.pid}`) }); ops.push({ tabela: 'extrato', op: 'salvar', linha: l }); }
+      if (p.acao === 'novo') { const l = linhaNova(p, mem); const dev = !p.pendente && devolucao(p, extrato, devUsadas); if (dev) Object.assign(l, dev); if (p.parcela) l.obs = `Compra ${grupoParcelas(p)} · ` + l.obs; /* parcelas da mesma compra andam juntas no app (uma linha só no Revisar) */ if (p.pendente) Object.assign(l, { status: 'Previsto', obs: l.obs.replace(`OF ${p.pid}`, `OFP ${p.pid}`) }); ops.push({ tabela: 'extrato', op: 'salvar', linha: l }); }
       /* conferido pelo banco (no holerite, todas as linhas que somam o depósito ganham a marca) */
       if (p.acao === 'conferir') (p.grupo || [p.app]).forEach(id => {
         const l = extrato.find(x => x.id === id), obs = [String(l.obs || '').replace(/\s*·?\s*OFP [0-9a-f-]{20,}/gi, '').trim(), `${p.pendente ? 'OFP' : 'OF'} ${p.pid}`].filter(Boolean).join(' · ');
@@ -154,13 +153,16 @@ async function principal() {
 /* valor arredondado: o banco divide os centavos (33,78 + 33,77 + 33,77) e as parcelas têm que cair na mesma compra */
 const grupoParcelas = p => { const k = `${sem(p.banco)}|${sem(String(p.desc || '').replace(/\s*\d+\/\d+\s*$/, ''))}|${Math.round(Math.abs(+p.valor))}|${String(p.parcela || '').split('/')[1] || ''}`; let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'POF' + h.toString(36).toUpperCase(); };
 async function conferenciaDiaria(saldos, caixas, contasApp, extrato) {
-  const ops = [], dataDe = em => diaNoBrasil(em, hoje), ajustado = new Map();
+  const ops = [], dataDe = em => diaNoBrasil(em, hoje), ajustado = new Map(), rendimentos = [];
   console.log('\nConferência do dia:');
   saldos.forEach(({ banco, saldo, em }) => {
     const cx = contasApp.find(c => c.banco === banco && String(c.conta).toLowerCase() === 'conta'), d = dataDe(em);
+    if (cx && saldo != null && !saldoBate(saldo, cx, extrato) && d >= String(cx.data_da_conferencia || '').slice(0, 10)) {
+      const rend = rendimentoConta(saldo, cx, extrato, d); if (rend && !extrato.some(l => l.id === rend.id)) { extrato.push(rend); rendimentos.push(rend); } }
     if (!cx || saldo == null || !saldoBate(saldo, cx, extrato) || d < String(cx.data_da_conferencia || '').slice(0, 10)) return;
-    const n = { id: cx.id, saldo_conferido: Math.round(+saldo * 100) / 100, data_da_conferencia: d }; ops.push(n); ajustado.set(cx.id, n);
+    const n = Object.assign({ id: cx.id }, conferenciaDoDia(saldo, cx, extrato, d)); ops.push(n); ajustado.set(cx.id, n);
   });
+  if (rendimentos.length) { await gravar(rendimentos.map(linha => ({ tabela: 'extrato', op: 'salvar', linha }))); console.log(`  · rendimento da conta lançado em ${rendimentos.length} conta(s)`); }
   console.log(`  · contas que bateram com o banco: ${ops.length} conferida(s) hoje`);
   caixas.forEach(({ banco, saldo, liquido, em }) => {
     const deste = contasApp.filter(c => c.banco === banco && caixinhaDoBanco(c));

@@ -1016,7 +1016,7 @@ html{background:var(--bg);overscroll-behavior-y:none}
 body{overflow-x:hidden;overflow-x:clip;background-attachment:scroll}
 .app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60vw 45vh at 90% 0%,rgba(117,170,219,.42),transparent 70%),radial-gradient(55vw 45vh at 0% 35%,rgba(43,93,170,.42),transparent 70%),radial-gradient(55vw 40vh at 100% 70%,rgba(117,170,219,.26),transparent 70%),radial-gradient(60vw 45vh at 5% 100%,rgba(30,70,140,.45),transparent 70%)}
 .tabbar{transform:translateZ(0);-webkit-transform:translateZ(0);backface-visibility:hidden}
-.main,.wrap,#view{min-width:0;max-width:100%}
+.main,#view{min-width:0;max-width:100%}.wrap{min-width:0}
 /* bancos: lista que cabe no celular (no PC vira tabela) */
 .bkl{padding:4px 14px}
 .bkr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--stroke)}
@@ -1193,15 +1193,12 @@ body{min-height:100dvh}
   body:has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus) .fabwrap{visibility:hidden}
 }
 /* v66: no computador a Agenda e o Calendário dos trabalhos ficam em duas colunas (calendário | lista), sem esticar */
-.cal-pc{display:contents}
 @media (min-width:1100px){
   .ag-pc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
   .ag-fazer>.divt:first-child{margin-top:30px}
   .ag-fazer .kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .cal-pc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"cal dias" "emp emp" "prox prox" "ano ano";gap:0 32px;align-items:start}
-  .cal-pc>.cal-s{grid-area:cal}.cal-pc>.dias-s{grid-area:dias}.cal-pc>.emp-s{grid-area:emp}.cal-pc>.prox-s{grid-area:prox}.cal-pc>.ano-s{grid-area:ano}
 }
-@media (min-width:1600px){.ag-pc,.cal-pc{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+@media (min-width:1600px){.ag-pc{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
 /* v70: número da versão no fim do menu (para conferir se o app atualizou) */
 .sver{display:block;margin-top:10px;text-align:center;font-size:.72rem;color:var(--faint)}
 /* v71: Balanço do mês (Bancos): começou, entrou, saiu, rendeu, deveria ter x tem */
@@ -1221,3 +1218,289 @@ body{min-height:100dvh}
 .bal-l .c-warn{color:var(--xp)}
 /* v74: o nome da aba encolhe só o necessário para caber (--tabfs, calculado em ajustarAbas) */
 .tab>span:last-child{font-size:calc(var(--tabfs, 1) * 1em)}
+/* v77: data do trabalho digitada (dd/mm/aaaa) ou pelo calendário (ícone) — igual ao Finance Maker */
+.data-campo{position:relative;display:block;min-width:0;width:100%}
+.data-campo .data-txt{width:100%;padding-right:52px}
+.data-campo .data-txt.invalida{border-color:var(--out)}
+.data-campo .data-cal{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted);pointer-events:none;display:grid}
+.data-campo .data-cal svg{width:20px;height:20px}
+.data-campo input[type=date]{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px!important;height:44px!important;min-height:0!important;min-width:0!important;padding:0!important;border:0!important;background:transparent!important;opacity:0;cursor:pointer;z-index:1}
+.data-campo input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+/* v78: clientes (como no Finance Maker) */
+.cli-ini{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:700;background:rgba(117,170,219,.16);color:#bfdcf5}
+.cli-ini.g{width:52px;height:52px;font-size:1.05rem}
+.cli-top{display:flex;align-items:center;gap:12px;padding-right:36px}
+.it.cli{gap:12px}
+.vid .vmeta{display:flex;gap:8px;align-items:center;font-size:.78rem;color:var(--muted);margin-left:auto;white-space:nowrap}
+.vid .vmeta em{font-style:normal}
+.vid .vmeta a{display:inline-flex;gap:4px;align-items:center;color:#bfdcf5;text-decoration:none}
+.vid .vmeta a svg{width:14px;height:14px}
+.ag-prox .prox1{padding:10px 12px 4px}
+.ag-prox .prox1>small{display:block;padding:0 2px}
+.ag-marcar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.ag-marcar .btn2{justify-content:center;padding-left:6px;padding-right:6px;font-size:.84rem}
+/* v80: documentos do trabalho em grupos com miniatura (como no Finance Maker) */
+.xgrupo{border:1px solid var(--stroke);border-radius:14px;padding:10px 12px;margin-top:10px;background:rgba(255,255,255,.02)}
+.xgh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.xgh b{display:flex;gap:6px;align-items:center;font-size:.9rem;min-width:0}
+.xgh b svg{width:16px;height:16px;flex:none}
+.xvazio{font-size:.8rem;margin:6px 2px 0}
+.xminis{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:10px}
+.xmini{display:grid;gap:3px;border:0;background:none;color:inherit;text-align:left;padding:0;min-width:0;cursor:pointer}
+.xmini img,.xmini>i{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:10px;background:#fff;border:1px solid var(--stroke);display:grid;place-items:center}
+.xmini>i{background:rgba(255,255,255,.05);color:var(--muted)}
+.xmini>i svg{width:26px;height:26px}
+.xmini .t{font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xmini .m{font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v81: no computador nada estica: conteúdo com largura máxima e centrado; Agenda com "A fazer | Dias trabalhados"; clientes em cartões; balanço com números ao lado do gráfico */
+.ag-seg{margin-top:18px}
+@media (min-width:1100px){.ag-fazer>.ag-seg:first-child{margin-top:30px}}
+@media (min-width:1000px){
+  .wrap{max-width:1180px}
+  .search{max-width:440px}
+  .cli-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;padding:0!important;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .cli-lista>.it.cli{border:1px solid var(--stroke);border-radius:18px;background:var(--glass);padding:14px 16px}
+  .cli-lista>.it.cli:hover{border-color:rgba(117,170,219,.45)}
+  .bal-top{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:0 24px;align-items:start}
+  .bal-top .kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bal-top .chart svg{min-width:0}
+  .board .col{min-height:180px}
+}
+@media (min-width:1500px){.wrap{max-width:1280px}}
+@media (min-width:1000px){
+  .sec:has(>.balm){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  .sec:has(>.balm)>:not(.balm){grid-column:1/-1}
+  .sec>.balm+.balm{margin-top:0}
+}
+/* v82: documentos escolhidos no Novo trabalho (vão junto ao criar) */
+.xpend{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.xp{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border:1px solid var(--stroke);border-radius:12px;background:var(--glass);font-size:.86rem;min-width:0}
+.xp .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xp .x{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:0;background:rgba(255,255,255,.06);color:var(--muted);cursor:pointer}
+/* v84: comprovante que já vira recebimento; freelas e gastos do trabalho */
+.xpw{display:flex;flex-direction:column;gap:6px}
+.xprec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px}
+.xprec .txt{min-height:40px;padding:8px 10px;font-size:.88rem}
+.xpdica{font-size:.76rem;margin:0 2px 4px}
+.cus{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,1fr) 34px;gap:6px;align-items:center;margin-top:6px}
+.cus .x{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:0;background:rgba(255,255,255,.06);color:var(--muted);cursor:pointer}
+.cus.pago{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--stroke);border-radius:12px;background:var(--glass)}
+.cus.pago small{display:block;color:var(--muted);font-size:.76rem}
+.cus-sobra{margin:10px 2px 0;font-size:.9rem}.cus-sobra:empty{display:none}
+@media (max-width:520px){.xprec{grid-template-columns:1fr 1fr}.xprec select{grid-column:1/-1}.cus{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px}.cus .cT{grid-column:1/-1}}
+/* v85: A receber (janela) e relatório de vendas */
+.kpi.btnk{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.kpi.btnk:hover{border-color:rgba(117,170,219,.45)}
+.kpi.btnk span,.kpi.btnk b,.kpi.btnk small{display:block}
+.rjob{border:1px solid var(--stroke);border-radius:16px;background:var(--glass);padding:12px 14px;margin-top:10px}
+.rjob.atr{border-color:rgba(255,143,143,.45)}
+.rjh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
+.rjh small{display:block;color:var(--muted);font-size:.78rem}
+.rjob .money{margin-top:8px}
+.rjp{margin:8px 0 0;font-size:.84rem}.rjp:empty{display:none}
+.rjob .whatsl{margin-top:8px}
+.rmes,.rrel{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}.rmes:last-child,.rrel:last-child{border-bottom:0}
+.rrel small{display:block;font-size:.76rem}
+.lnk{background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;min-width:0}
+@media (min-width:1000px){.rel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}}
+/* v85: pacote mensal do recorrente (quadro dos vídeos do mês) */
+.pacr{margin-top:10px}.pacr p{margin:4px 2px;font-size:.88rem}
+.selo{font-size:.76rem;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.07);white-space:nowrap}
+.pacform{border:1px solid var(--stroke);border-radius:16px;padding:10px 14px;background:var(--glass);margin-bottom:12px}
+.pacform summary{cursor:pointer;font-weight:700;font-size:.9rem}
+.pacmes{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0 12px}
+.pack .kpi small{display:block}
+.capbt{display:flex!important;gap:6px;margin-top:4px}
+.capbt .x,.vbt .x{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:0;background:rgba(255,255,255,.08);color:var(--fg);cursor:pointer;font-weight:700}
+.vquadro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+@media (min-width:700px){.vquadro{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.vcol{border:1px solid var(--stroke);border-radius:14px;padding:8px;background:rgba(255,255,255,.02);min-width:0}
+.vcol h5{margin:2px 4px 8px;font-size:.8rem;display:flex;justify-content:space-between}.vcol h5 em{font-style:normal;color:var(--muted)}
+.vcard{border:1px solid var(--stroke);border-radius:12px;padding:8px;background:var(--glass);margin-bottom:6px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.vcard.extra{border-color:rgba(255,200,107,.45)}
+.vcard .t{font-size:.84rem;font-weight:600;overflow-wrap:anywhere}.vcard small{font-size:.72rem}
+.vbt{display:flex;gap:4px;justify-content:flex-end}
+.vadd{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:6px;margin-top:12px}
+@media (max-width:480px){.vadd{grid-template-columns:minmax(0,1fr) 96px}.vadd .btn2{grid-column:1/-1}}
+/* v86: "Lendo o comprovante…" por cima da tela enquanto o app lê o PDF ou o print */
+#aguarde{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(5,10,24,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:24px}
+#aguarde[hidden]{display:none}
+.ag-box{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;max-width:300px;padding:22px 24px;border-radius:22px;background:#0d1733;border:1px solid var(--stroke);box-shadow:0 20px 60px -20px rgba(0,0,0,.8)}
+.ag-box small{color:var(--muted);font-size:.84rem}
+.ag-roda{width:36px;height:36px;border-radius:50%;border:3px solid rgba(117,170,219,.25);border-top-color:#75aadb;animation:agroda .8s linear infinite}
+@keyframes agroda{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ag-roda{animation:agroda 2s linear infinite!important}}
+/* v87: lucro dos trabalhos (faturou − freelas e gastos) */
+.kpi.luc{grid-column:1/-1}
+.luc-t{color:var(--in,#5fe0a1);font-weight:700}
+.inc .luc-t{display:block;font-size:.72rem;margin-top:2px}
+/* v88: valor do dia visível no calendário; total bruto e líquido do dia e do mês */
+.cal .vd{font-size:.72rem;font-weight:700;color:#8fe3b8;opacity:1}
+@media (min-width:1000px){.cal .vd{font-size:.8rem}}
+.vdia{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;padding:12px 14px;margin:10px 0 12px;border:1px solid var(--stroke);border-radius:14px;background:var(--glass)}
+.vdia>span{color:var(--muted);font-size:.86rem}
+.vdia>b{font-size:1.1rem}
+.vdia small{flex-basis:100%;font-size:.8rem;color:var(--muted)}
+.v .liq{display:block;font-size:.72rem;color:#8fe3b8;font-weight:600}
+
+/* v95 (pedido do João): Revisar sem texto cortado nem encavalado; nome em até 2 linhas; "Está certo" e "Mudar" lado a lado;
+   horário que o banco mandou aparece fixo (não é anotação); categoria e subcategoria uma embaixo da outra no celular estreito */
+.rv-txt .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.3}
+.rv-txt .m{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.rv-txt{gap:3px}
+.rv.rvg{grid-template-columns:30px minmax(0,1fr);column-gap:12px;align-items:start;padding:14px 4px}
+.rvg .rv-ck{grid-row:auto;align-self:start;margin-top:2px}
+.rvg .rv-txt{grid-column:2;grid-row:auto;align-self:start;gap:4px}
+.rvg-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.rvg-top .t{flex:1;min-width:0}
+.rvg-top .v{flex:none;font-weight:700;font-size:.92rem;padding-top:1px;white-space:nowrap}
+.rvg-a{margin-top:8px;gap:8px;flex-wrap:nowrap}
+.rvg-a .chip{flex:1 1 0;justify-content:center;min-height:38px}
+.hora-banco{display:flex;gap:10px;align-items:center;margin:14px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--stroke);font-size:.88rem}
+.hora-banco svg{width:18px;height:18px;color:var(--muted);flex:none}
+.hora-banco span{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;min-width:0}
+.hora-banco small{color:var(--muted);font-size:.74rem}
+.checkline{margin-top:16px}
+.checkline+.btn2,.checkline+.aviso{margin-top:16px}
+@media (max-width:420px){.grid2.g-cat{grid-template-columns:minmax(0,1fr)}}
+
+/* v96 (pedido do João): ficha do trabalho com mais respiro; um botão só de comprovante; WhatsApp com a logo; links enviados ao cliente */
+.jsec{margin-top:26px}
+.whats .wlogo{width:18px;height:18px;flex:none}
+.whats-linha{margin:12px 0 4px}
+.whats-linha .whats{width:100%}
+.whats.sem{width:auto;min-height:0;padding:6px 2px;background:none;border:0;color:var(--blue-hi);font-weight:600;font-size:.84rem;justify-content:flex-start}
+.whats.sem svg{width:16px;height:16px}
+.whatsl{margin:4px 0 12px 54px}
+.rec-novo{margin-top:16px;padding:16px;display:grid;gap:12px}
+.rec-novo>b{font-size:.95rem}
+.rec-novo .grid2{gap:12px}
+.rec-novo .btn2.comp{margin-top:0;min-height:48px;border-color:rgba(117,170,219,.45);background:rgba(117,170,219,.12);color:var(--text, #fff)}
+.rec-novo .rec-dica{color:var(--muted);font-size:.78rem;line-height:1.4;margin-top:-4px}
+.rec-novo [data-a=receber]{margin-top:2px!important}
+.lnks{display:grid;gap:8px}
+.lnk{display:flex;align-items:center;gap:8px;padding:10px 6px 10px 12px;border-radius:14px;border:1px solid var(--stroke);background:rgba(255,255,255,.04)}
+.lnk a{flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
+.lnk a>svg{width:18px;height:18px;flex:none;color:var(--blue-hi)}
+.lnk a span{display:grid;gap:2px;min-width:0}
+.lnk b{font-size:.9rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk small{color:var(--muted);font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk-txt{flex:1;min-width:0;font-size:.88rem;overflow-wrap:anywhere}
+.lnk .x{flex:none;width:36px;height:36px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-radius:10px}
+.lnk .x svg{width:16px;height:16px}
+.lnk-novo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px 12px;margin-top:12px;align-items:end}
+.lnk-novo .btn2{grid-column:1/-1;width:100%}
+@media (max-width:420px){.lnk-novo{grid-template-columns:minmax(0,1fr)}}
+
+/* v98: pagamentos do cliente embaixo do "falta" (abre e fecha) */
+.jpags{border-top:1px solid var(--stroke);padding-top:8px}
+.jpags summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.86rem;font-weight:600;color:var(--blue-hi);min-height:36px}
+.jpags summary::-webkit-details-marker{display:none}
+.jpags summary svg{width:16px;height:16px;flex:none}
+.jpags summary span{flex:1}
+.jpags[open] summary>svg:last-child{transform:rotate(180deg)}
+.jpag{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid rgba(255,255,255,.06)}
+.jpag>span{flex:1;min-width:0;display:grid;gap:2px}
+.jpag>span b{font-size:.9rem}
+.jpag small{color:var(--muted);font-size:.76rem}
+/* Distribuir nas metas */
+.m-acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.dist{display:grid;gap:10px;margin-top:14px}
+.dist-l{display:grid;grid-template-columns:minmax(0,1fr) 92px auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--stroke);border-radius:14px;background:rgba(255,255,255,.04)}
+.dist-l>span{display:grid;gap:2px;min-width:0}
+.dist-l small{color:var(--muted);font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dist-p{position:relative;display:block}
+.dist-p .txt{padding-right:26px;text-align:right;min-height:42px}
+.dist-p i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);font-size:.85rem}
+.dist-v{min-width:84px;text-align:right;font-size:.9rem}
+.dist-livre{margin:12px 2px 0;font-size:.86rem;color:var(--muted)}
+@media (max-width:380px){.dist-l{grid-template-columns:minmax(0,1fr) 84px}.dist-v{grid-column:1/-1;text-align:left}}
+/* v99 "Para onde foi": gráfico e lista lado a lado só quando o quadro tem largura para isso (no computador com 2 colunas o quadro é
+   estreito e o nome da categoria ficava com uma letra por linha); o nome nunca fica mais estreito que ~7 letras */
+.ondefoi{container-type:inline-size}
+@container (max-width:560px){.ofcorpo{grid-template-columns:1fr!important;gap:16px!important}.ofcorpo .pizza{margin:0 auto!important}}
+.catl{grid-template-columns:8px minmax(7em,1fr) auto 3.2em}
+.catl .n{overflow-wrap:normal;word-break:normal}
+.pizza.donut .fhit{cursor:pointer}
+
+/* ===== v101 (12/12, pedido do João): Equipamentos sem a "cascata" de barras: resumo num cartão, lista enxuta e Meu PC em 3D ===== */
+.eseg{margin:0 0 14px}
+.eqtop3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.eqtop3 span{display:grid;gap:2px;min-width:0}
+.eqtop3 small{font-size:.72rem;color:var(--muted)}
+.eqtop3 b{font-size:clamp(1rem,4.4vw,1.35rem);font-weight:800;white-space:nowrap}
+@media (hover:hover) and (pointer:fine){.pcr-m:hover{border-color:rgba(117,170,219,.55)}}
+.eq-pc{border-color:rgba(117,170,219,.45)}
+/* Meu PC */
+.pcgrade{display:grid;gap:14px}
+.pc3dwrap{padding:0;overflow:hidden;position:relative;background:radial-gradient(circle at 50% 38%,rgba(117,170,219,.2),transparent 62%),var(--glass)}
+.pc3d{height:min(56vh,380px);width:100%;cursor:grab;touch-action:none}
+.pc3d:active{cursor:grabbing}
+.pc3d canvas{display:block;width:100%!important;height:100%!important;outline:0}
+.pc3d.pc3d-erro{display:grid;place-items:center}
+.pc3d.pc3d-erro::after{content:"Este aparelho não conseguiu abrir o desenho 3D.";color:var(--muted);font-size:.85rem;padding:20px;text-align:center}
+.pc3d-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--stroke);font-size:.82rem}
+#pcNome{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc3d-bar .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.pclado{display:grid;gap:14px;min-width:0}
+.pclista{padding:6px;display:grid;gap:2px}
+.pcr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-radius:14px;border:1px solid transparent;transition:background .2s,border-color .2s}
+.pcr.on{background:rgba(117,170,219,.12);border-color:rgba(117,170,219,.45)}
+.pcr-m{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid transparent;border-radius:14px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.pci{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.06)}
+.pci svg{width:18px;height:18px;color:#75aadb}
+.pcr.vazia .pci svg{color:var(--muted)}
+.pcr.vazia .t{font-weight:500;font-size:.82rem}
+.pcv{display:grid;grid-template-columns:auto auto;gap:2px 14px;justify-items:end;text-align:right}
+.pcv span{display:grid;justify-items:end}
+.pcv small{font-size:.66rem;color:var(--muted)}
+.pcv b{font-size:.86rem;font-weight:800;white-space:nowrap}
+.pcv em{grid-column:1/-1;font-style:normal;font-size:.7rem;font-weight:700;color:var(--muted)}
+.pcv em.sobe{color:var(--warn)}
+.pcv em.desce{color:var(--in)}
+.pcr>.lapis{width:38px;height:38px;margin-right:4px;border-radius:12px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.pcr>.lapis svg{width:17px;height:17px}
+@media (max-width:440px){.pcr-m{grid-template-columns:32px minmax(0,1fr)}.pcv{grid-column:2;justify-items:start;text-align:left}.pcv span{justify-items:start}}
+@media (min-width:1000px){.pcgrade{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.pc3dwrap{position:sticky;top:14px}.pc3d{height:540px}}
+.pc3d-bar .chip{white-space:nowrap;flex:none}
+/* v103 (14/12): girar de novo (play sutil no canto do 3D), foto da peça na lista do PC, galeria com mais respiro no celular */
+.pcgira{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:999px;border:1px solid var(--stroke);background:rgba(8,14,28,.55);color:var(--muted);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:.75;transition:opacity .2s,color .2s}
+.pcgira svg{width:15px;height:15px}
+.pcgira:hover,.pcgira:focus-visible{opacity:1;color:var(--fg)}
+.pcgira[aria-pressed="true"]{opacity:.45}
+.pci.foto{width:48px;height:36px;background:#fff;border-radius:8px;overflow:hidden}
+.pci.foto img{width:100%;height:100%;object-fit:contain;display:block}
+.pcr-m{grid-template-columns:auto minmax(0,1fr) auto}
+@media (max-width:600px){
+  .eqs{gap:12px}
+  .eqs .eq{padding:10px 10px 12px;gap:7px}
+  .eqs .eq .st{top:16px;right:16px}
+  .eqs .eq .t{font-size:.9rem;line-height:1.25}
+  .eqs .eq .m{margin-top:-2px}
+  .eqs .eqv{grid-template-columns:1fr;gap:6px;margin-top:4px;padding-top:8px;border-top:1px solid var(--stroke)}
+  .eqs .eqv span{display:grid;gap:1px;justify-content:start}
+  .eqs .eqv small{font-size:.68rem}
+  .eqs .eqv b{font-size:.95rem}
+  .eqfil{gap:12px}
+  .eqfil .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%;padding-bottom:2px}
+  .eqfil .chips::-webkit-scrollbar{display:none}
+  .eqresumo .eqnota{margin-top:12px}
+  .pcr-m .pcv{margin-top:4px}
+}
+@media (max-width:440px){.pcr-m{grid-template-columns:auto minmax(0,1fr)}}
+.pcr .eqi{display:grid;gap:2px;min-width:0}
+.pcr .eqi small{font-size:.72rem;color:var(--muted)}
+.pcr .eqi .t{font-weight:700;font-size:.9rem;line-height:1.25;overflow-wrap:anywhere}
+/* v104: "Novo equipamento" ao lado das abas, filtros sozinhos numa linha com respiro */
+.eseg{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.eseg .eqnovo{flex:none}
+.eqfil{margin:18px 0 16px}
+.eqfil .chips{gap:8px}
+@media (max-width:600px){.eseg .eqnovo{display:none}}
+/* v108: controles do 3D (girar, +, −, centro) empilhados no canto */
+.pcctl{position:absolute;top:10px;right:10px;display:grid;gap:8px;z-index:2}
+.pcctl .pcgira{position:static}
+/* v110: especificações da peça do PC (aparecem quando a peça está escolhida) */
+.pcspec{display:none;flex-wrap:wrap;gap:4px 6px;margin-top:6px}
+.pcr.on .pcspec{display:flex}
+.pcspec i{font-style:normal;font-size:.7rem;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--stroke);border-radius:8px;padding:2px 7px}

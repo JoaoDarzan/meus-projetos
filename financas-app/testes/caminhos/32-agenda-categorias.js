@@ -51,7 +51,7 @@ module.exports = { etapa: 'Agenda, categorias e trabalho de vários dias', teste
     st.tabelas.dias.push({ id: 'WJ1', user_id: 'u-joao', data: d1, empresa: 'JPL SOM', descricao: 'Montagem teste', valor: null, pagamento: null, obs: null },
       { id: 'WJ2', user_id: 'u-joao', data: d2, empresa: 'JPL SOM', descricao: 'Corrida teste', valor: null, pagamento: null, obs: null });
     const p = await abrir({ aparelho: 'iphone-15' });
-    await ir(p, 'trabalhos', { jseg: 'calendario', mes: d1.slice(0, 7) }); await calmo(p);
+    await ir(p, 'tarefas', { agseg: 'dias', mes: d1.slice(0, 7) }); await calmo(p);
     await clica(p, '#view .diai[data-id=WJ1]');
     await p.check('#s2 input[data-jd=WJ2]'); await clica(p, '#s2 .save'); await calmo(p);
     const g = id => (st.tabelas.dias.find(d => d.id === id).obs || '').match(/Junto: (\S+)/);

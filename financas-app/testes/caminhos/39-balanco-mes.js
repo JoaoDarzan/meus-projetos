@@ -38,4 +38,15 @@ module.exports = { etapa: 'Balanço do mês', testes: [
     const t = (await p.textContent('#bBalanco')).replace(/\s+/g, ' ');
     certo(/Banco Teste\s*banco tem R\$\s50,00 a mais/.test(t) && /Diferença de R\$\s50,00 com o banco/.test(t), 'não avisou a diferença com o banco: ' + t);
   }],
+  ['foto do dia = saldo do começo do dia (madrugada): gasto do último dia do mês passado não entra neste mês; dinheiro de dívida numa linha própria', async (st, abrir) => {
+    cenario(st);
+    st.tabelas.saldos = [[antes, 'Conta', 1050], [M + '-01', 'Conta', 1000], [antes, 'Caixinha Teste', 5000], [M + '-01', 'Caixinha Teste', 5000], [HOJE, 'Conta', 4300], [HOJE, 'Caixinha Teste', 5412]]
+      .map(([data, conta, saldo], i) => ({ id: 'S' + i, user_id: 'u-joao', data, banco: 'Banco Teste', conta, saldo }));
+    st.tabelas.extrato.push(Object.assign(L('BAL-ONTEM', '01', -50, 'Desejos'), { data: antes }), L('BAL-DIVIDA', '06', 2500, 'Transferência', { categoria: 'Transferência', subcategoria: 'Dívida' }));
+    const p = await abrir({ aparelho: 'iphone-15' });
+    const b = await p.evaluate(m => A.c.balancoMes(m), M);
+    certo(b && b.d0 === M + '-01' && b.ini === 6000 && b.gastou === 300 && b.entrou === 2000 && b.divida === 2500 && b.sobra === 0, 'balanço: ' + JSON.stringify(b));
+    await abrirBancos(p);
+    certo(/Dinheiro de dívida/.test(await p.textContent('#bBalanco')), 'sem a linha do dinheiro de dívida');
+  }],
 ] };

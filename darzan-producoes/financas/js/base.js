@@ -104,6 +104,8 @@ window.A = window.A || {};
     const abas = {};
     ABAS.forEach((aba, i) => {
       abas[aba] = lido[i].map(l => TAB.doNuvem(aba, l));
+      /* quando cada lançamento entrou no app: no mesmo dia, o mais novo aparece primeiro no extrato */
+      if (aba === 'EXTRATO') db.criado = new Map(lido[i].map(l => [l.id, String(l.criado_em || '')]));
       /* coluna nova que o Supabase ainda não tem: o app segue funcionando e só não manda essa coluna */
       const sem = lido[i].length ? T[aba].colunas.map(x => x[1]).filter(col => !(col in lido[i][0])) : [];
       if (sem.length) TAB.falta[aba] = new Set(sem); else delete TAB.falta[aba];
@@ -220,7 +222,7 @@ window.A = window.A || {};
         ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: id, 'DATA': u.dataNoMes(mf, dia), 'BANCO': f['BANCO'], 'DESCRIÇÃO': f['DESCRIÇÃO'], 'GRUPO': f['GRUPO'] || 'Necessidades', 'TIPO': tipo, 'VALOR': -Math.abs(u.num(f['VALOR'])), 'CATEGORIA': f['CATEGORIA'], 'SUB-CATEGORIA': f['SUB-CATEGORIA'], 'STATUS': 'Previsto', /* no cartão também: fica prevista até o banco mostrar a cobrança */ 'PARCELA': '', 'OBS': /d[eé]bito/i.test(f['TIPO']) ? 'Fixa · débito automático' : 'Fixa' } });
       });
     });
-    ops.push(...parcelasDosTrabalhos(m0));
+    ops.push(...parcelasDosTrabalhos(m0), ...mensalidades(m0), ...custosJaPagos(), ...recebidosDoBanco(), ...manuaisDoBanco());
     /* lembrete do mês: conferir as caixinhas no app do banco (o Open Finance só manda o total de cada banco; conferir à mão deixa a divisão
        entre as caixinhas igual à do banco). Uma tarefa por mês, no dia 1º, com ID fixo para não repetir em dois aparelhos */
     const cxsBanco = A.c.caixinhas().filter(x => /rende/i.test(x['OBS'] || '') && !/emprest/i.test((x['OBS'] || '') + ' ' + (x['CONTA'] || '')));
@@ -234,6 +236,63 @@ window.A = window.A || {};
   /* cliente que paga um tanto por mês (ex.: R$ 200 todo dia 26): a parcela vira um "a receber" no mês atual e no próximo,
      com aviso no celular, até completar o valor do trabalho. Se a parcela do mês já entrou, não cria de novo */
   const SUBJ = { 'Casamento': 'Casamento', 'Social media': 'Social media', 'Palestra': 'Palestra' };
+  /* cliente recorrente com pacote mensal (valor e dia no CRM: pacote.valor, pacote.dia): a mensalidade vira "a receber" no mês atual e no próximo,
+     de qualquer banco (o robô liga quando o Pix cai). Se o mês já foi pago (entrada com o nome dele), não cria; e a prevista que sobrou some */
+  /* freela/gasto do trabalho que já foi pago antes de ser anotado (o Pix veio do banco primeiro): o "a pagar" some e o Pix de verdade
+     fica ligado ao trabalho. Junta quando o valor é igual, o Pix ainda não é de nenhum trabalho, não tem categoria (ou é Trabalho)
+     e saiu até 30 dias antes ou 20 dias depois da data prevista; o mais perto ganha */
+  /* recebimento anotado no app (comprovante, "Registrar recebimento") e o mesmo Pix que chegou depois pelo banco com outro banco/data:
+     fica só o do banco, ligado ao trabalho (com a categoria e o nome do anotado); o comprovante passa para ele */
+  /* qualquer lançamento anotado no app (gasto ou entrada) que chegou também pelo banco e ficou sem categoria: fica só o do banco,
+     com o nome, a categoria e as anotações do anotado (comprovantes e dias ligados passam para ele). Nunca duas vezes o mesmo dinheiro */
+  function manuaisDoBanco() {
+    const ops = [], usados = new Set(), ini = u.addDias(u.hoje(), -90);
+    A.c.lancs().filter(l => l.status !== 'Previsto' && l.tipo === 'conta' && /^L[0-9A-Z]{9,}$/.test(l.id) && !/\bOF [0-9a-f-]{20,}/i.test(l.obs) && !/lançado pelo Claude/i.test(l.obs) && l.data >= ini && l.cat).forEach(m => {
+      const b = A.c.bancoSolto(m.valor, m.data, m.banco, usados); if (!b) return; usados.add(b.id);
+      const of = (b.obs.match(/Open Finance · OF [0-9a-f-]{20,}|OF [0-9a-f-]{20,}/i) || [])[0], hora = (b.obs.match(/às \d\d:\d\d/) || [])[0];
+      ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: b.id, 'DESCRIÇÃO': m.desc, 'GRUPO': m.grupo, 'CATEGORIA': m.cat, 'SUB-CATEGORIA': m.sub, 'OBS': [m.obs.replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, '').trim(), of, hora].filter(Boolean).join(' · ') } }, { op: 'apagar', aba: 'EXTRATO', id: m.id });
+      db.linhas('ANEXOS').filter(x => x['LANÇAMENTO'] === m.id).forEach(x => ops.push({ op: 'salvar', aba: 'ANEXOS', registro: { ID: x.ID, 'LANÇAMENTO': b.id } }));
+      (db.linhas('DIAS') || []).filter(x => x['PAGAMENTO'] === m.id).forEach(x => ops.push({ op: 'salvar', aba: 'DIAS', registro: { ID: x.ID, 'PAGAMENTO': b.id } }));
+    });
+    return ops;
+  }
+  function recebidosDoBanco() {
+    const ops = [], usados = new Set();
+    A.c.lancs().filter(l => l.valor > 0 && l.status !== 'Previsto' && /Recebido pelo app/.test(l.obs) && /Trabalho J/.test(l.obs) && !/\bOF [0-9a-f-]{20,}/i.test(l.obs)).forEach(m => {
+      const b = A.c.entradaSolta(m.valor, m.data, m.banco, usados); if (!b) return; usados.add(b.id);
+      const of = (b.obs.match(/Open Finance · OF [0-9a-f-]{20,}|OF [0-9a-f-]{20,}/i) || [])[0];
+      ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: b.id, 'DESCRIÇÃO': m.desc, 'GRUPO': 'Renda', 'CATEGORIA': m.cat || 'Darzan Produções', 'SUB-CATEGORIA': m.sub, 'OBS': [m.obs, of].filter(Boolean).join(' · ') } }, { op: 'apagar', aba: 'EXTRATO', id: m.id });
+      db.linhas('ANEXOS').filter(x => x['LANÇAMENTO'] === m.id).forEach(x => ops.push({ op: 'salvar', aba: 'ANEXOS', registro: { ID: x.ID, 'LANÇAMENTO': b.id } }));
+    });
+    return ops;
+  }
+  function custosJaPagos() {
+    const ops = [], ls = A.c.lancs(), usados = new Set(), dias = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
+    ls.filter(l => l.status === 'Previsto' && l.valor < 0 && /Trabalho J[\w-]* · Custo /.test(l.obs)).forEach(pv => {
+      const d0 = pv.data.slice(0, 10), cand = ls.filter(l => l.status !== 'Previsto' && l.valor < 0 && !usados.has(l.id) && l.tipo === 'conta' && Math.abs(l.valor - pv.valor) < 0.011
+        && !/Trabalho J/.test(l.obs) && (!l.cat || l.cat === 'Trabalho') && dias(d0, l.data.slice(0, 10)) >= -30 && dias(d0, l.data.slice(0, 10)) <= 20)
+        .sort((a, b) => Math.abs(dias(d0, a.data.slice(0, 10))) - Math.abs(dias(d0, b.data.slice(0, 10))));
+      const p = cand[0]; if (!p) return; usados.add(p.id);
+      const marca = (pv.obs.match(/Trabalho J[\w-]* · Custo [^·]+/) || [])[0].trim(), obs = [String(p.obs || '').replace(/\s*·?\s*conferir\b/ig, '').replace(/^\s*·\s*/, '').trim(), marca].filter(Boolean).join(' · ');
+      ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: p.id, 'OBS': obs, 'CATEGORIA': 'Trabalho', 'SUB-CATEGORIA': pv.sub || 'Equipe e freelancers', 'GRUPO': 'Necessidades', 'DESCRIÇÃO': p.desc && !/^PIX|^Pix|^Transfer/i.test(p.desc) ? p.desc : pv.desc } },
+        { op: 'apagar', aba: 'EXTRATO', id: pv.id });
+    });
+    return ops;
+  }
+  function mensalidades(m0) {
+    const ops = [];
+    A.c.trabalhos().filter(A.c.recorrente).forEach(j => {
+      const pk = A.c.pacote(j); if (!(pk.valor > 0) || !pk.dia) return;
+      const recs = A.c.recebimentos(j);
+      [m0, u.addMes(m0, 1)].forEach(m => {
+        const id = `LMS-${j.ID}-${m}`, x = db.achar('EXTRATO', id), pago = u.sum(recs.filter(l => u.mes(l.data) === m && l.id !== id), l => l.valor) >= pk.valor - 0.005;
+        if (x) { if (pago && x['STATUS'] === 'Previsto') ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: id, 'STATUS': 'Cancelado' } }); return; }
+        if (pago) return;
+        ops.push({ op: 'salvar', aba: 'EXTRATO', registro: { ID: id, 'DATA': u.dataNoMes(m, pk.dia), 'BANCO': A.c.QUALQUER, 'DESCRIÇÃO': `${j['CLIENTE']} - mensalidade`, 'GRUPO': 'Renda', 'TIPO': 'conta', 'VALOR': u.r2(pk.valor), 'CATEGORIA': 'Darzan Produções', 'SUB-CATEGORIA': SUBJ[j['TIPO DE EVENTO']] || 'Social media', 'STATUS': 'Previsto', 'PARCELA': '', 'OBS': `Trabalho ${j.ID} · Mensalidade ${m}` } });
+      });
+    });
+    return ops;
+  }
   function parcelasDosTrabalhos(m0) {
     const ops = [];
     A.c.trabalhos().forEach(j => {
@@ -320,7 +379,13 @@ window.A = window.A || {};
     return L.map((l, i) => [l, i]).sort(([a, i], [b, j]) => { const fa = a.data > h, fb = b.data > h;
       if (fa !== fb) return fa ? 1 : -1;
       if (a.data !== b.data) return (a.data < b.data ? 1 : -1) * (fa ? -1 : 1);
+      /* mesmo dia: o mais recente primeiro (hora da compra que o banco mandou; senão, quando entrou no app; recém-anotado = agora) */
+      const ha = c.hora(a), hb = c.hora(b), ca = c.criadoEm(a), cb = c.criadoEm(b);
+      if (ha && hb && ha !== hb) return ha < hb ? 1 : -1;
+      if (ca !== cb) return ca < cb ? 1 : -1;
       return j - i; }).map(x => x[0]); };
+  c.hora = l => { const h = /às (\d\d:\d\d)/.exec(l.obs); return h ? h[1] : ''; };
+  c.criadoEm = l => (db.criado && db.criado.get(l.id)) || '9999';
   c.ehGasto = l => l.grupo === 'Necessidades' || l.grupo === 'Desejos';
 
   c.resumo = m => {
@@ -483,20 +548,25 @@ window.A = window.A || {};
      Rendeu = o que as caixinhas cresceram menos o que saiu das contas para elas. O que sobra sem explicação = dinheiro a conferir. */
   c.balancoMes = m => {
     const todas = c.contas(), contas = todas.filter(x => String(x['CONTA']).toLowerCase() === 'conta'), cxs = c.caixinhas();
-    const hj = u.hoje(), fimM = u.addDias(u.addMes(m, 1) + '-01', -1), ate = fimM < hj ? fimM : hj, antes = u.addDias(m + '-01', -1);
+    /* a foto do dia D é tirada de madrugada (quando o banco atualiza): é o saldo do COMEÇO do dia D. Então o mês vai da foto do dia 1º
+       (ou a última antes) até a foto do dia 1º do mês seguinte (ou a de hoje), e conta os lançamentos de d0 até a véspera de d1.
+       Antes contava como fim do dia e o último dia do mês caía no mês errado (30/11: R$ 75,71 de "sem explicação" em novembro e em dezembro) */
+    const hj = u.hoje(), prox = u.addMes(m, 1) + '-01', ate = prox < hj ? prox : hj;
     const ds = [...new Set(todas.flatMap(cx => c.fotos(cx).map(z => z.data)))].sort();
-    const d0 = ds.filter(d => d <= antes).pop() || ds.find(d => d >= m + '-01' && d <= ate), d1 = ds.filter(d => d <= ate).pop();
-    if (!d0 || !d1 || d1 < d0) return null;
+    const d0 = ds.filter(d => d <= m + '-01').pop() || ds.find(d => d >= m + '-01' && d <= ate), d1 = ds.filter(d => d <= ate).pop();
+    if (!d0 || !d1 || d1 <= d0) return null;
     const tot = (xs, d) => u.r2(u.sum(xs, cx => c.saldoEm(cx, d) || 0));
-    const L = c.lancs().filter(l => l.tipo === 'conta' && c.paga(l) && l.data > d0 && l.data <= d1);
-    const fat = l => l.sub === 'Pagamento de fatura', neutro = l => (l.grupo === 'Transferência' || l.grupo === 'Guardado') && !fat(l);
-    const entrou = u.r2(u.sum(L.filter(l => l.valor > 0 && !neutro(l) && !fat(l)), l => l.valor));
+    const primeira = d0 === ds[0]; /* a primeira foto de todas (09/11) foi tirada à noite, depois do que entrou e saiu naquele dia */
+    const L = c.lancs().filter(l => l.tipo === 'conta' && c.paga(l) && (primeira ? l.data > d0 : l.data >= d0) && l.data < d1);
+    const fat = l => l.sub === 'Pagamento de fatura', neutro = l => (l.grupo === 'Transferência' || l.grupo === 'Guardado') && !fat(l) && !(l.sub === 'Dívida' && l.valor > 0); /* dinheiro de dívida vem de fora: não é renda, mas entra na conta (o que sai dele para a caixinha é como guardar) */
+    const div = l => l.sub === 'Dívida' && l.valor > 0, divida = u.r2(u.sum(L.filter(div), l => l.valor)); /* aparece numa linha própria: não é renda */
+    const entrou = u.r2(u.sum(L.filter(l => l.valor > 0 && !neutro(l) && !fat(l) && !div(l)), l => l.valor));
     const gastou = u.r2(-u.sum(L.filter(l => l.valor < 0 && !neutro(l) && !fat(l)), l => l.valor));
     const faturas = u.r2(-u.sum(L.filter(fat), l => l.valor));
     const guardou = u.r2(-u.sum(L.filter(neutro), l => l.valor));
     const rendeu = u.r2(tot(cxs, d1) - tot(cxs, d0) - guardou);
-    const ini = tot(todas, d0), fim = tot(todas, d1), deveria = u.r2(ini + entrou - gastou - faturas + rendeu);
-    return { d0, d1, ini, fim, dif: u.r2(fim - ini), entrou, gastou, faturas, rendeu, deveria, sobra: u.r2(fim - deveria) };
+    const ini = tot(todas, d0), fim = tot(todas, d1), deveria = u.r2(ini + entrou + divida - gastou - faturas + rendeu);
+    return { d0, d1, ini, fim, dif: u.r2(fim - ini), entrou, divida, gastou, faturas, rendeu, deveria, sobra: u.r2(fim - deveria) };
   };
   /* o saldo que o próprio banco informou (o robô guarda escondido em "LOFS-<banco>") x o que o app calcula para a conta */
   c.bancosInformam = () => c.L().filter(r => /^LOFS-/.test(r.ID || '')).map(r => {
@@ -531,6 +601,10 @@ window.A = window.A || {};
   c.noPote = g => { const p = c.pctDaCaixinha(g), cx = p != null && g['ONDE ESTÁ'] ? c.caixinhas().find(x => u.sem(x['CONTA']).trim() === u.sem(g['ONDE ESTÁ']).trim()) : null;
     return cx ? u.r2(p * (c.saldo(cx) || 0)) : c.noPoteGuardado(g); };
   c.noPoteGuardado = g => u.r2(c.num(g['JÁ GUARDADO']) - u.sum(c.lancs().filter(l => l.grupo === 'Guardado' && c.paga(l) && new RegExp('(^|· )Pote ' + g.ID + '( ·|$)').test(l.obs)), l => l.valor));
+  /* quanto de cada dinheiro guardado vai para a meta (OBS "Recebe 30%"); meta que é parte fixa da caixinha não entra (já é automática) */
+  c.pctDistribui = g => { const m = String(g['OBS'] || '').match(/Recebe (\d+(?:[.,]\d+)?)\s*%/i); return m ? +m[1].replace(',', '.') : 0; };
+  c.distribuir = (valor, pcts) => { const ps = Object.entries(pcts).filter(([, p]) => p > 0), por = ps.map(([id, p]) => [id, u.r2(valor * p / 100)]);
+    return { por, livre: u.r2(valor - u.sum(por, x => x[1])), soma: u.sum(ps, x => x[1]) }; };
   c.potesDa = cx => c.metas().filter(g => g['ONDE ESTÁ'] && u.sem(g['ONDE ESTÁ']).trim() === u.sem(cx['CONTA']).trim());
 
   /* ---------- tarefas: contas previstas + faturas + aba TAREFAS ---------- */
@@ -595,9 +669,47 @@ window.A = window.A || {};
     if (m) return { v: +m[1], data: m[2] || '', estimado: false, pago };
     const d = String(e['DATA DA COMPRA'] || '').slice(0, 10), anos = /^\d{4}-\d{2}-\d{2}$/.test(d) ? Math.max(0, -u.ateHoje(d) / 365.25) : 0;
     return { v: u.r2(pago * Math.max(0.25, Math.pow(0.8, anos))), estimado: true, pago }; };
+  /* Meu PC (aba Equipamentos › Meu PC): cada peça é um equipamento do tipo "Peça do PC" com "PC: <peça>" e "Novo hoje 1234 em AAAA-MM-DD" na OBS */
+  c.PC_TIPO = 'Peça do PC';
+  c.PC_SLOTS = [['cpu', 'Processador', 'cpu'], ['gpu', 'Placa de vídeo', 'monitor'], ['ram', 'Memória RAM', 'memory-stick'], ['placa-mae', 'Placa-mãe', 'circuit-board'], ['ssd', 'SSD', 'hard-drive'], ['hd', 'HD', 'hard-drive'], ['fonte', 'Fonte', 'zap'], ['cooler', 'Cooler', 'fan'], ['ventoinhas', 'Ventoinhas', 'fan'], ['gabinete', 'Gabinete', 'box']];
+  /* especificações da peça (OBS "Specs: item; item; …"), mostradas na lista do Meu PC quando a peça é escolhida */
+  c.specs = e => { const m = String(e['OBS'] || '').match(/Specs: ([^·]+)/); return m ? m[1].split(';').map(x => x.trim()).filter(Boolean) : []; };
+  c.pcPecas = () => c.equips().filter(e => e['TIPO'] === c.PC_TIPO);
+  c.pcSlot = e => (String(e['OBS'] || '').match(/PC: ([\w-]+)/) || [])[1] || '';
+  c.novoHoje = e => { const m = String(e['OBS'] || '').match(/Novo hoje (\d+(?:\.\d+)?)(?: em (\d{4}-\d{2}-\d{2}))?/); return m ? { v: +m[1], data: m[2] || '' } : null; };
   c.faltaPagar = e => { const p = c.compraDo(e); return p ? u.r2(-u.sum(c.linhasDaCompra(p).filter(l => l.status === 'Previsto' || l.data > u.hoje()))) : 0; };
 
   /* ---------- trabalhos ---------- */
+  /* lê o texto de um comprovante (Pix/TED em PDF): valor, data e o banco que recebeu (só os do João) */
+  const MESES_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  c.lerComprovante = texto => {
+    const t = String(texto || '').replace(/\s+/g, ' '), num = x => +x.replace(/[.\s]/g, '').replace(',', '.');
+    const vs = [...t.matchAll(/R\s?[$S5]\s*(\d{1,3}(?:[.\s]\d{3})*,\d{2})/g)], perto = vs.find(m => /valor/i.test(t.slice(Math.max(0, m.index - 40), m.index)));
+    const m = perto || vs[0], valor = m ? num(m[1]) : 0;
+    let data = '';
+    const d1 = t.match(/\b(\d{2})\/(\d{2})\/(\d{4})\b/), d2 = t.match(/\b(\d{1,2})(?: de)? (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\.?(?: de)? (\d{4})\b/i);
+    if (d1) data = `${d1[3]}-${d1[2]}-${d1[1]}`; else if (d2) data = `${d2[3]}-${String(MESES_PT.indexOf(d2[2].toLowerCase()) + 1).padStart(2, '0')}-${d2[1].padStart(2, '0')}`;
+    if (data && isNaN(new Date(data + 'T12:00:00'))) data = '';
+    const nomes = { 'Nubank': /nu ?bank|nu pagamentos/i, 'PicPay': /picpay/i, 'Mercado Pago': /mercado ?pago/i, 'Inter': /banco inter|\binter\b/i, 'Banco Pan': /banco pan|\bpan\b/i };
+    const dest = t.split(/destin|recebedor|favorecid|quem recebeu|\bpara\b/i).slice(1).join(' ');
+    const achados = Object.keys(nomes).filter(b => nomes[b].test(dest || t));
+    return { valor: valor > 0 ? valor : 0, data, banco: achados.length === 1 ? achados[0] : '' };
+  };
+  /* freelas e gastos do trabalho (lançamentos ligados a ele, valor negativo); a previsão fica "de qualquer banco" e o robô liga quando o Pix sair */
+  c.TIPOS_CUSTO = [['Freelancer', 'Equipe e freelancers'], ['Aluguel de equipamento', 'Equipamentos'], ['Transporte e viagem', 'Viagem de trabalho']];
+  c.custos = j => c.lancs().filter(l => l.valor < 0 && l.status !== 'Cancelado' && c.doTrabalho(j, l));
+  c.sobraTrabalho = j => { const t = c.num(j['VALOR TOTAL']); return t ? u.r2(t + u.sum(c.custos(j), l => l.valor)) : null; };
+  /* Pix que já veio do banco (marca OF) e ainda não é de nenhum trabalho, com o mesmo valor e até 7 dias de diferença: é o mesmo dinheiro
+     do comprovante/recebimento anotado à mão (não pode virar 2 entradas). Prefere o mesmo banco e a data mais perto */
+  const diasEntre = (a, b) => Math.round((Date.parse(String(b).slice(0, 10) + 'T12:00:00Z') - Date.parse(String(a).slice(0, 10) + 'T12:00:00Z')) / 864e5);
+  c.entradaSolta = (v, data, banco, fora) => c.lancs().filter(l => l.valor > 0 && l.status !== 'Previsto' && l.tipo === 'conta' && Math.abs(l.valor - v) < 0.011 && !(fora && fora.has(l.id))
+    && /\bOF [0-9a-f-]{20,}/i.test(l.obs) && !/Trabalho J/.test(l.obs) && (!l.cat || l.cat === 'Darzan Produções') && Math.abs(diasEntre(data, l.data)) <= 7)
+    .sort((x, y) => (x.banco !== banco) - (y.banco !== banco) || Math.abs(diasEntre(data, x.data)) - Math.abs(diasEntre(data, y.data)))[0] || null;
+  /* lançamento do banco (marca OF) que ainda não foi classificado (sem categoria): é o mesmo dinheiro de um lançamento anotado à mão
+     com o mesmo valor (mesmo sinal) e até 7 dias de diferença. Prefere o mesmo banco e a data mais perto */
+  c.bancoSolto = (valor, data, banco, fora) => c.lancs().filter(l => l.status !== 'Previsto' && l.tipo === 'conta' && Math.abs(l.valor - valor) < 0.011 && !(fora && fora.has(l.id))
+    && /\bOF [0-9a-f-]{20,}/i.test(l.obs) && !/Trabalho J/.test(l.obs) && !l.cat && Math.abs(diasEntre(data, l.data)) <= 7)
+    .sort((x, y) => (x.banco !== banco) - (y.banco !== banco) || Math.abs(diasEntre(data, x.data)) - Math.abs(diasEntre(data, y.data)))[0] || null;
   c.trabalhos = () => db.linhas('TRABALHOS').filter(j => j['CLIENTE']);
   /* o que entrou do trabalho: lançamentos ligados a ele ("Trabalho J012" na anotação) ou com o nome do cliente na descrição.
      Parcela ainda prevista não conta como recebida */
@@ -617,8 +729,17 @@ window.A = window.A || {};
   };
   c.parcelasPrevistas = j => c.lancs().filter(l => l.grupo === 'Renda' && l.status === 'Previsto' && c.doTrabalho(j, l));
   /* vídeos a entregar: uma linha cada, "[x] teaser" quando está pronto */
-  c.entregas = j => String(j['ENTREGAS'] || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^\[([ xX])\]\s*(.*)$/); return m ? { feito: m[1] !== ' ', nome: m[2] } : { feito: false, nome: x }; });
-  c.textoEntregas = lista => lista.map(e => `[${e.feito ? 'x' : ' '}] ${e.nome}`).join('\n');
+  /* vídeos a entregar, um por linha: "[x] teaser | 2026-12-20 | https://drive…" (prazo e link do Drive são opcionais) */
+  c.entregas = j => String(j['ENTREGAS'] || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^\[([ xX])\]\s*(.*)$/), feito = !!m && m[1] !== ' ';
+    const ps = (m ? m[2] : x).split(' | '), prazo = ps.find((q, i) => i && /^\d{4}-\d{2}-\d{2}$/.test(q)) || '', link = ps.find((q, i) => i && /^https?:\/\//i.test(q)) || '';
+    return { feito, nome: ps.filter((q, i) => !i || (q !== prazo && q !== link)).join(' | '), prazo, link }; });
+  c.links = j => String((j && j['CONTRATO']) || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => { const p = x.split(' | ').map(y => y.trim());
+    const url = p.find(y => /^https?:\/\//i.test(y)) || ''; return url ? { nome: p[0] === url ? '' : p[0], url, data: p.find(y => /^\d{4}-\d\d-\d\d$/.test(y)) || '' } : { nome: x, url: '', data: '' }; });
+  c.textoLinks = ls => ls.map(l => [l.nome || (l.url ? '' : 'Link'), l.url, l.data].filter(Boolean).join(' | ')).join('\n');
+  c.textoEntregas = lista => lista.map(e => `[${e.feito ? 'x' : ' '}] ${[e.nome, e.prazo, e.link].filter(Boolean).join(' | ')}`).join('\n');
+  /* visitas técnicas e reuniões de um trabalho (ficam no CRM do trabalho) */
+  c.visitas = j => (Array.isArray(c.crm(j).visitas) ? c.crm(j).visitas : []).slice().sort((a, b) => (a.data + (a.hora || '')) < (b.data + (b.hora || '')) ? -1 : 1);
+  c.todasVisitas = () => c.trabalhos().filter(j => j['ETAPA'] !== 'Perdido').flatMap(j => c.visitas(j).map(v => Object.assign({ job: j }, v)));
   /* cliente recorrente (ex.: social media todo mês): fica fora do quadro, com o que rende mês a mês */
   c.recorrente = j => j['ETAPA'] === 'Recorrente';
 
@@ -629,6 +750,9 @@ window.A = window.A || {};
   c.etapaQuadro = j => { const e = j['ETAPA'] || 'Orçamento'; return e === 'Novo contato' ? 'Orçamento' : e; };
   c.naoFechado = j => c.ETAPAS_VENDA.includes(j['ETAPA'] || 'Orçamento');
   c.crm = j => { try { const o = JSON.parse((j && j['CRM']) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+  /* horário do trabalho (no CRM, sem mudar o banco): "14:00 às 19:00", "14:00" ou "" */
+  c.HORA_OK = h => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(h || ''));
+  c.horario = j => { const k = c.crm(j), h = c.HORA_OK(k.hora) ? k.hora : ''; return h ? (c.HORA_OK(k.fim) ? `${h} às ${k.fim}` : h) : ''; };
   c.semCrm = () => !!(TAB.falta.TRABALHOS && TAB.falta.TRABALHOS.has('crm')); /* falta rodar a atualização no Supabase */
   /* há quantos dias o cliente não responde (só de quem ainda está decidindo) */
   c.semResposta = j => { if (!['Novo contato', 'Orçamento'].includes(j['ETAPA'] || 'Orçamento')) return null; const k = String(c.crm(j).contato || ''); return /^\d{4}-\d{2}-\d{2}$/.test(k) ? Math.max(0, -u.ateHoje(k)) : null; };
@@ -636,6 +760,37 @@ window.A = window.A || {};
   /* números do mês: quantos clientes chamaram, quantos orçamentos foram, quantos fecharam e quantos não */
   c.funil = m => { const js = c.trabalhos(), em = k => js.filter(j => String(c.crm(j)[k] || '').slice(0, 7) === m).length;
     return { novos: em('criado'), enviados: js.filter(j => String(c.crm(j).enviado || c.crm(j).criado || '').slice(0, 7) === m).length, fechados: em('fechado'), perdidos: em('perdido'), esperando: js.filter(j => (c.semResposta(j) || 0) >= c.DIAS_RESPOSTA).length }; };
+  /* A receber de todos os trabalhos fechados: parcelas combinadas (com data) + o resto sem data; atrasado = parcela que já venceu.
+     Cada parcela é cortada no que o cliente ainda deve (nunca soma mais do que falta) */
+  c.aReceber = () => {
+    const h = u.hoje(), m0 = u.mes(h), itens = [];
+    c.trabalhos().filter(j => j['ETAPA'] !== 'Perdido' && !c.naoFechado(j)).forEach(j => {
+      const prev = c.parcelasPrevistas(j).sort((a, b) => a.data < b.data ? -1 : 1), rec = c.recorrente(j);
+      let resta = rec ? u.r2(u.sum(prev, l => l.valor)) : Math.max(c.faltaReceber(j) || 0, 0); const falta = resta;
+      if (falta < 0.01) return;
+      const parcelas = []; prev.forEach(l => { const v = Math.min(l.valor, resta); if (v >= 0.01) { parcelas.push({ data: l.data.slice(0, 10), valor: u.r2(v), id: l.id }); resta = u.r2(resta - v); } });
+      const atrasado = u.r2(u.sum(parcelas.filter(x => x.data < h), x => x.valor));
+      itens.push({ j, falta, parcelas, semData: u.r2(resta), atrasado, prox: parcelas.find(x => x.data >= h) || null, primeira: parcelas[0] || null });
+    });
+    const dP = x => String((x.primeira || {}).data || '9');
+    itens.sort((a, b) => (b.atrasado > 0) - (a.atrasado > 0) || (dP(a) < dP(b) ? -1 : dP(a) > dP(b) ? 1 : b.falta - a.falta));
+    const ps = itens.flatMap(x => x.parcelas);
+    const porMes = {}; ps.forEach(x => { const k = x.data < h ? 'atrasado' : u.mes(x.data); porMes[k] = u.r2((porMes[k] || 0) + x.valor); });
+    const semData = u.r2(u.sum(itens, x => x.semData));
+    return { itens, total: u.r2(u.sum(itens, x => x.falta)), atrasado: porMes.atrasado || 0, esteMes: porMes[m0] || 0, depois: u.r2(u.sum(Object.keys(porMes).filter(k => k !== 'atrasado' && k > m0), k => porMes[k])), semData, porMes };
+  };
+  /* relatório de vendas do mês: pedidos, fechados, perdidos, faturamento, de onde vieram, o que vendeu e por que não fechou */
+  c.relatorio = m => {
+    const js = c.trabalhos(), k = j => c.crm(j), noMes = (j, campo) => String(k(j)[campo] || '').slice(0, 7) === m;
+    const pedidos = js.filter(j => String(k(j).enviado || k(j).criado || '').slice(0, 7) === m), fechados = js.filter(j => noMes(j, 'fechado')), perdidos = js.filter(j => noMes(j, 'perdido'));
+    const conta = (lista, chave) => { const o = {}; lista.forEach(j => { const n = chave(j) || 'Não anotado'; o[n] = o[n] || { n: 0, valor: 0, fechou: 0 }; o[n].n++; o[n].valor = u.r2(o[n].valor + c.num(j['VALOR TOTAL'])); }); return Object.entries(o).sort((a, b) => b[1].n - a[1].n || b[1].valor - a[1].valor); };
+    const origem = conta(pedidos.concat(fechados.filter(j => !pedidos.includes(j))), j => k(j).origem); origem.forEach(([n, x]) => { x.fechou = fechados.filter(j => (k(j).origem || 'Não anotado') === n).length; });
+    const lm = c.lucroMes(m);
+    return { m, pedidos: pedidos.length, fechados: fechados.length, perdidos: perdidos.length, faturou: (c.resumo(m).fonte || {})['Darzan Produções'] || 0, custos: lm.custos, lucro: u.r2(((c.resumo(m).fonte || {})['Darzan Produções'] || 0) - lm.custos),
+      vendido: u.r2(u.sum(fechados, j => c.num(j['VALOR TOTAL']))), taxa: fechados.length + perdidos.length ? Math.round(fechados.length / (fechados.length + perdidos.length) * 100) : null,
+      origem, tipos: conta(fechados, j => j['TIPO DE EVENTO']), motivos: conta(perdidos, j => k(j).motivo), listaFechados: fechados,
+      esperando: js.filter(j => (c.semResposta(j) || 0) >= c.DIAS_RESPOSTA).sort((a, b) => c.semResposta(b) - c.semResposta(a)) };
+  };
   c.primeiroNome = j => { const n = String(j['CLIENTE'] || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(); return / e /i.test(n) ? n : n.split(' ')[0]; };
   c.linkConversa = (j, texto) => { const f = c.foneWhats(j['TELEFONE']); return f ? `https://wa.me/${f}?text=${encodeURIComponent(texto)}` : null; };
   c.msgRetorno = j => j['ETAPA'] === 'Novo contato' && !c.crm(j).enviado
@@ -664,7 +819,7 @@ window.A = window.A || {};
   /* o que vem pela frente (dias marcados e eventos da Darzan), do mais perto ao mais longe */
   c.proximosTrabalhos = (n = 5) => { const h = u.hoje();
     return c.dias().filter(d => d.data > h).map(d => ({ data: d.data, empresa: d.empresa, titulo: d.desc || d.empresa, dia: d }))
-      .concat(c.trabalhos().filter(j => j['DATA DO EVENTO'] && String(j['DATA DO EVENTO']).slice(0, 10) > h && !c.naoFechado(j) && !c.recorrente(j)).map(j => ({ data: String(j['DATA DO EVENTO']).slice(0, 10), empresa: 'Darzan Produções', titulo: j['CLIENTE'], job: j })))
+      .concat(c.trabalhos().filter(j => j['DATA DO EVENTO'] && String(j['DATA DO EVENTO']).slice(0, 10) > h && !c.naoFechado(j) && !c.recorrente(j)).map(j => ({ data: String(j['DATA DO EVENTO']).slice(0, 10), hora: c.horario(j), empresa: 'Darzan Produções', titulo: j['CLIENTE'], job: j })))
       .sort((a, b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0).slice(0, n); };
   /* o ano: quantos dias trabalhou em cada mês (só o que já passou) e por empresa */
   c.anoTrabalho = ano => {
@@ -695,9 +850,26 @@ window.A = window.A || {};
     const linha = m => { const ps = pags.filter(l => u.mes(l.data) === m), mk = ps.map(c.prodDe).filter(Boolean);
       return { m, pags: ps, video: u.sum(mk, x => x.video), captacao: u.sum(mk, x => x.captacao), recebido: u.r2(u.sum(ps, l => l.valor)), semMarca: ps.filter(l => !c.prodDe(l)).length }; };
     return { precos: pr, pags, linha, meses: [...new Set(pags.map(l => u.mes(l.data)))].sort() }; };
+  /* pacote mensal do recorrente (no CRM): valor por mês, dia do pagamento, vídeos e captações por mês, o que foi combinado */
+  c.pacote = j => { const p = c.crm(j).pacote || {}; return { valor: c.num(p.valor), dia: parseInt(p.dia, 10) || 0, videos: parseInt(p.videos, 10) || 0, captacoes: parseInt(p.captacoes, 10) || 0, escopo: String(p.escopo || '') }; };
+  /* vídeos do mês no quadro (A fazer, Gravado, Editando, Entregue); vídeo além do combinado é extra, com valor */
+  c.ETAPAS_VID = ['A fazer', 'Gravado', 'Editando', 'Entregue'];
+  c.videosMes = (j, m) => { const q = (c.crm(j).quadro || {})[m]; return Array.isArray(q) ? q : []; };
+  c.captMes = (j, m) => parseInt((c.crm(j).capt || {})[m], 10) || 0;
+  /* situação do mês: mensalidade paga / a receber / atrasada, vídeos entregues x combinados, extras a cobrar */
+  c.mesPacote = (j, m) => { const pk = c.pacote(j), vs = c.videosMes(j, m), h = u.hoje(), rec = u.r2(u.sum(c.recebimentos(j).filter(l => u.mes(l.data) === m), l => l.valor));
+    const venc = pk.dia ? u.dataNoMes(m, pk.dia) : null, pago = pk.valor > 0 && rec >= pk.valor - 0.005;
+    const sit = !(pk.valor > 0) ? 'sem' : pago ? 'pago' : venc && venc < h ? 'atrasado' : 'receber';
+    const extras = vs.filter(v => v.extra);
+    return { pk, vs, venc, rec, sit, entregues: vs.filter(v => v.etapa === 3).length, previstos: Math.max(pk.videos, vs.filter(v => !v.extra).length), capt: c.captMes(j, m),
+      extras, aCobrar: u.r2(u.sum(extras.filter(v => !v.cobrado), v => c.num(v.valor))) }; };
   c.ganhosPorMes = j => { const o = {}; c.recebimentos(j).forEach(l => { const m = u.mes(l.data); o[m] = u.r2((o[m] || 0) + l.valor); }); return o; };
   /* balanço da Darzan num ano: por mês, o que faturou (trabalhos e recorrentes) e quais trabalhos aconteceram */
   c.anosDarzan = () => [...new Set(c.lancs().filter(l => l.cat === 'Darzan Produções').map(l => l.data.slice(0, 4)).concat(c.trabalhos().map(j => String(j['DATA DO EVENTO'] || '').slice(0, 4)).filter(a => a && a <= u.hoje().slice(0, 4))))].sort();
+  /* lucro dos trabalhos: o que entrou na Darzan − freelas e gastos dos trabalhos (os ligados a um trabalho e os de Equipe e freelancers) no mês */
+  c.custoTrabalho = l => l.valor < 0 && (/Trabalho J\S* · Custo/.test(l.obs) || (l.cat === 'Trabalho' && l.sub === 'Equipe e freelancers'));
+  c.lucroMes = m => { const fat = u.r2(u.sum(c.lancs().filter(l => l.cat === 'Darzan Produções' && l.grupo === 'Renda' && l.status !== 'Previsto' && u.mes(l.data) === m)));
+    const custos = u.r2(-u.sum(c.lancs().filter(l => c.custoTrabalho(l) && u.mes(l.data) === m), l => l.valor)); return { fat, custos, lucro: u.r2(fat - custos) }; };
   c.balancoDarzan = ano => {
     const fim = ano === u.hoje().slice(0, 4) ? u.mes(u.hoje()) : ano + '-12', rec = {};
     c.trabalhos().filter(c.recorrente).forEach(j => Object.entries(c.ganhosPorMes(j)).forEach(([m, v]) => { rec[m] = u.r2((rec[m] || 0) + v); }));
@@ -705,12 +877,24 @@ window.A = window.A || {};
     for (let m = ano + '-01'; m <= fim; m = u.addMes(m, 1)) {
       const fat = u.r2(u.sum(c.lancs().filter(l => l.cat === 'Darzan Produções' && l.grupo === 'Renda' && l.status !== 'Previsto' && u.mes(l.data) === m)));
       const jobs = c.trabalhos().filter(j => !c.recorrente(j) && !c.naoFechado(j) && String(j['DATA DO EVENTO'] || '').slice(0, 7) === m).sort((a, b) => String(a['DATA DO EVENTO']) < String(b['DATA DO EVENTO']) ? -1 : 1);
-      out.push({ m, fat, rec: rec[m] || 0, trab: u.r2(fat - (rec[m] || 0)), jobs });
+      const custos = c.lucroMes(m).custos;
+      out.push({ m, fat, rec: rec[m] || 0, trab: u.r2(fat - (rec[m] || 0)), jobs, custos, lucro: u.r2(fat - custos) });
     }
     return out;
   };
   /* lembrete de pagamento no WhatsApp: o número do cliente (com 55 do Brasil) e uma mensagem educada, que muda se
      a parcela ainda vai vencer, vence hoje ou já venceu. Abre o WhatsApp com o texto pronto; você confere e envia */
+  /* clientes: juntos pelo WhatsApp (ou pelo nome, quando não tem número). Não tem tabela própria: sai dos trabalhos */
+  c.chaveCliente = j => c.foneWhats(j['TELEFONE']) || 'n:' + String(j['CLIENTE'] || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  c.clientes = () => { const m = new Map();
+    c.trabalhos().forEach(j => { const k = c.chaveCliente(j); if (!m.has(k)) m.set(k, { chave: k, trabalhos: [] }); m.get(k).trabalhos.push(j); });
+    return [...m.values()].map(x => { const ts = x.trabalhos.slice().sort((a, b) => String(b['DATA DO EVENTO'] || '') < String(a['DATA DO EVENTO'] || '') ? -1 : 1), fech = ts.filter(j => !c.naoFechado(j)), h = u.hoje();
+      const ult = fech.map(j => String(j['DATA DO EVENTO'] || '')).filter(d => d && d <= h).sort().pop() || '', prox = fech.map(j => String(j['DATA DO EVENTO'] || '')).filter(d => d > h).sort()[0] || '';
+      const com = ts.find(j => j['TELEFONE']) || ts[0], org = ts.map(j => c.crm(j).origem).find(Boolean) || '';
+      return Object.assign(x, { trabalhos: ts, nome: ts[0]['CLIENTE'], fone: com['TELEFONE'] || '', origem: org, fechados: fech.length, pago: u.r2(u.sum(fech, c.recebido)), falta: u.r2(u.sum(fech, j => Math.max(c.faltaReceber(j) || 0, 0))), ultimo: ult, proximo: prox,
+        diasSem: ult ? -u.ateHoje(ult) : null }); })
+      .sort((a, b) => (b.proximo || b.ultimo || '') < (a.proximo || a.ultimo || '') ? -1 : 1); };
+  c.msgChamar = cl => `Oi ${String(cl.nome).split(/\s+e\s+|\s+/)[0]}, tudo bem? Aqui é o João, da Darzan Produções. Passando para saber se você tem algum evento ou projeto vindo aí, posso te ajudar com o vídeo!`;
   c.foneWhats = t => { let d = String(t || '').replace(/\D/g, ''); if (d.length === 10 || d.length === 11) d = '55' + d; return /^55\d{10,11}$/.test(d) ? d : null; };
   c.msgCobranca = (j, valor, venc) => {
     const nome = String(j['CLIENTE'] || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(), primeiro = / e /i.test(nome) ? nome : nome.split(' ')[0];
@@ -816,7 +1000,10 @@ window.A = window.A || {};
       const quem = j['CLIENTE'], ev = j['TIPO DE EVENTO'] || 'evento';
       add(`J-ev-${j.ID}`, String(j['DATA DO EVENTO'] || ''), `${ev.toLowerCase()} ${quem}`, [j['LOCAL'], j['O QUE FOI FECHADO']].filter(Boolean).join(' · ') || 'Trabalho da Darzan', 'trabalho');
       add(`J-en-${j.ID}`, String(j['ENTREGA'] || ''), `entregar o trabalho de ${quem}`, j['O QUE FOI FECHADO'] || ev, 'trabalho');
+      c.entregas(j).forEach((v, i) => { if (!v.feito && v.prazo) add(`J-vd-${j.ID}-${i}`, v.prazo, `entregar ${v.nome} de ${quem}`, ev, 'trabalho'); });
     });
+    /* visitas e reuniões: aviso na véspera e no dia (visita que passou sem marcar não vira "atrasada") */
+    c.todasVisitas().filter(v => !v.feito && v.data >= hoje).forEach(v => add(`J-vis-${v.job.ID}-${v.id}`, v.data, `${v.tipo.toLowerCase()} ${v.job['CLIENTE']}`, [v.hora && 'às ' + v.hora, v.local].filter(Boolean).join(' · ') || 'Visita do trabalho', 'trabalho'));
     return out;
   };
 

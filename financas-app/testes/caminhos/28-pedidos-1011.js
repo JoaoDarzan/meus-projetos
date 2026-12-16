@@ -11,7 +11,7 @@ module.exports = { etapa: 'Pedidos de 10/11', testes: [
     await ir(p, 'tarefas');
     const t = await p.textContent('#view');
     certo(!/\bXP\b|Nv \d|nível/i.test(t) && !(await p.$('#view .miniplayer')), 'sem cara de jogo');
-    certo((await p.$$eval('#view .divt', xs => xs.map(x => x.textContent))).join('|') === 'A fazer', 'tarefas com título "A fazer" embaixo do calendário');
+    certo((await p.textContent('#view .ag-seg [aria-pressed=true]')).trim() === 'A fazer', 'tarefas com "A fazer" escolhido embaixo do calendário');
     await conferirLayout(p, 'tarefas sem jogo');
   }],
   ['tarefa atrasada: o iPhone recebe um lembrete por dia até fazer (além da véspera e do dia)', async (st, abrir) => {
@@ -29,11 +29,11 @@ module.exports = { etapa: 'Pedidos de 10/11', testes: [
       { id: 'EQV2', user_id: 'u-joao', nome: 'Tripé teste', tipo: 'Estabilizador', valor: 0, estado: 'Usado', como_pagou: 'Já tinha', data_da_compra: null, numero_de_serie: null, foto: null, obs: `Vale hoje 100 em ${HOJE}` });
     const p = await abrir({ aparelho: 'iphone-se' });
     await ir(p, 'equip'); await calmo(p);
-    const bar = (await p.textContent('#view .eqbar[data-id="EQV1"]')).replace(/\s+/g, ' ');
-    certo(/Drone teste/.test(bar) && /R\$\s1\.000 → R\$\s1\.500/.test(bar), 'item: paguei → vale hoje: ' + bar);
-    const larg = await p.$eval('#view .eqbar[data-id="EQV1"] .lv', e => e.style.width), larg2 = await p.$eval('#view .eqbar[data-id="EQV1"] .lp', e => e.style.width);
-    certo(parseFloat(larg) > parseFloat(larg2), 'a barra do "vale hoje" é maior que a do "paguei"');
-    certo(/Tripé teste/.test(await p.textContent('#view .eqval')), 'item que não custou nada também entra (vale R$ 100)');
+    const lin = (await p.textContent('#view .eq[data-id="EQV1"]')).replace(/\s+/g, ' ');
+    certo(/Drone teste/.test(lin) && /Vale hoje\s*R\$\s1\.500,00/.test(lin) && /Paguei\s*R\$\s1\.000,00/.test(lin), 'item: paguei e vale hoje: ' + lin);
+    certo(/R\$\s100,00/.test(await p.textContent('#view .eq[data-id="EQV2"]')), 'item que não custou nada também aparece (vale R$ 100)');
+    const res = (await p.textContent('#view .eqresumo')).replace(/\s+/g, ' ');
+    certo(/Paguei/.test(res) && /Vale hoje/.test(res), 'resumo com quanto paguei e quanto vale hoje: ' + res);
     await conferirLayout(p, 'painel de valores dos equipamentos');
     await ir(p, 'fin', { fseg: 'bancos' }); await calmo(p);
     igual(await p.$$eval('#view .bank .bank-h .logob', x => x.length), await p.$$eval('#view .bank', x => x.length), 'cada banco com a logo');
