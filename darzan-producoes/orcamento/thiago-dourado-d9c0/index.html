@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comum/orcamento.css?v=10">
+<link rel="stylesheet" href="../comum/orcamento.css?v=11">
 </head>
 <body>
 <main id="app"></main>
@@ -38,12 +38,13 @@ window.ORCAMENTO = {
     { nuvem: 'story-4' },
     { nuvem: 'take-14' }
   ],
-  feedbacks: [
-    { titulo: 'Depoimento', nuvem: 'depoimento-2025-12-23' },
-    { titulo: 'Depoimento', nuvem: 'depoimento-2026-05-12' }
-  ],
-  textoFeedbacks: 'O que os noivos falam do trabalho.',
   quem: { texto: 'Storymaker em Campinas e região. Filmo com o celular, sem atrapalhar a equipe, e entrego os vídeos editados, prontos para o Instagram.' },
+
+  entregas: [                       // o que o cerimonial recebe
+    ['1 vídeo resumo', 'Todo o making of do cerimonial num vídeo só, mostrando o dia inteiro de trabalho da equipe.'],
+    ['Vídeos complementares', 'Vídeos curtos que mostram o cuidado e a atenção do cerimonial com os noivos, para trazer autoridade nas redes.'],
+    ['Tudo editado em até 10 dias', 'Sem postagem em tempo real: os vídeos chegam prontos, em pé (9:16), para postar quando quiser.']
+  ],
 
   opcoes: [
     { nome: 'Making of do cerimonial', foto: 'joao-bastidores-1', valor: 800, destaque: true,
@@ -66,6 +67,6 @@ window.ORCAMENTO = {
   pdfFotos: []
 };
 </script>
-<script src="../comum/orcamento.js?v=10"></script>
+<script src="../comum/orcamento.js?v=11"></script>
 </body>
 </html>

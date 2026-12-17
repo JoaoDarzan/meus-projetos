@@ -101,6 +101,12 @@
       '<p class="sub rv d2">' + esc(O.textoFeedbacks || 'Toque para ouvir o que os noivos acharam.') + '</p></div>' + gradeV(feeds, 'fb') + '</div></section>';
   }
 
+  // O que vai ser entregue (opcional)
+  if ((O.entregas || []).length) {
+    h += '<section id="entregas"><div class="cx"><div class="cab lado"><div>' + eti('O que você recebe') + '<h2 class="h2 rv d1">' + (O.entregasTitulo || 'O que eu <i>vou entregar.</i>') + '</h2></div></div>' +
+      '<div class="entregas">' + O.entregas.map(function (e, i) { return '<div class="ent rv d' + (i % 3 + 1) + '"><span class="ent-n">' + dd(i + 1) + '</span><h3>' + esc(e[0]) + '</h3><p>' + esc(e[1]) + '</p></div>'; }).join('') + '</div></div></section>';
+  }
+
   // 5. Opções
   var nOp = opcoes.length;
   h += '<section class="cinza" id="opcoes"><div class="cx"><div class="cab lado"><div>' + eti(nOp > 1 ? 'Escolha a sua' : 'O que está incluso') +
