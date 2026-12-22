@@ -558,15 +558,17 @@ window.A = window.A || {};
     const tot = (xs, d) => u.r2(u.sum(xs, cx => c.saldoEm(cx, d) || 0));
     const primeira = d0 === ds[0]; /* a primeira foto de todas (09/11) foi tirada à noite, depois do que entrou e saiu naquele dia */
     const L = c.lancs().filter(l => l.tipo === 'conta' && c.paga(l) && (primeira ? l.data > d0 : l.data >= d0) && l.data < d1);
-    const fat = l => l.sub === 'Pagamento de fatura', neutro = l => (l.grupo === 'Transferência' || l.grupo === 'Guardado') && !fat(l) && !(l.sub === 'Dívida' && l.valor > 0); /* dinheiro de dívida vem de fora: não é renda, mas entra na conta (o que sai dele para a caixinha é como guardar) */
+    const fat = l => l.sub === 'Pagamento de fatura', neutro = l => (l.grupo === 'Transferência' || l.grupo === 'Guardado') && !fat(l) && !(l.sub === 'Dívida' && l.valor > 0) && !(l.sub === 'Venda de equipamento' && l.valor > 0); /* dinheiro de dívida vem de fora: não é renda, mas entra na conta (o que sai dele para a caixinha é como guardar) */
     const div = l => l.sub === 'Dívida' && l.valor > 0, divida = u.r2(u.sum(L.filter(div), l => l.valor)); /* aparece numa linha própria: não é renda */
-    const entrou = u.r2(u.sum(L.filter(l => l.valor > 0 && !neutro(l) && !fat(l) && !div(l)), l => l.valor));
+    /* venda de equipamento (a6500 vendida em 21/12): o dinheiro entra na conta, mas não é renda nem lucro (vai para a próxima câmera) */
+    const vnd = l => l.sub === 'Venda de equipamento' && l.valor > 0, vendas = u.r2(u.sum(L.filter(vnd), l => l.valor));
+    const entrou = u.r2(u.sum(L.filter(l => l.valor > 0 && !neutro(l) && !fat(l) && !div(l) && !vnd(l)), l => l.valor));
     const gastou = u.r2(-u.sum(L.filter(l => l.valor < 0 && !neutro(l) && !fat(l)), l => l.valor));
     const faturas = u.r2(-u.sum(L.filter(fat), l => l.valor));
     const guardou = u.r2(-u.sum(L.filter(neutro), l => l.valor));
     const rendeu = u.r2(tot(cxs, d1) - tot(cxs, d0) - guardou);
-    const ini = tot(todas, d0), fim = tot(todas, d1), deveria = u.r2(ini + entrou + divida - gastou - faturas + rendeu);
-    return { d0, d1, ini, fim, dif: u.r2(fim - ini), entrou, divida, gastou, faturas, rendeu, deveria, sobra: u.r2(fim - deveria) };
+    const ini = tot(todas, d0), fim = tot(todas, d1), deveria = u.r2(ini + entrou + divida + vendas - gastou - faturas + rendeu);
+    return { d0, d1, ini, fim, dif: u.r2(fim - ini), entrou, divida, vendas, gastou, faturas, rendeu, deveria, sobra: u.r2(fim - deveria) };
   };
   /* o saldo que o próprio banco informou (o robô guarda escondido em "LOFS-<banco>") x o que o app calcula para a conta */
   c.bancosInformam = () => c.L().filter(r => /^LOFS-/.test(r.ID || '')).map(r => {
