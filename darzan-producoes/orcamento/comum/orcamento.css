@@ -413,3 +413,11 @@ body::after { content: ''; position: fixed; inset: -50%; z-index: 100; pointer-e
 .grade-v.fb { grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: start; }
 #feedbacks .vert span { font-size: 14px; }
 @media (max-width: 600px) { .grade-v.sm { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; } .grade-v.sm::-webkit-scrollbar { display: none; } .grade-v.sm .vert { flex: 0 0 44%; scroll-snap-align: start; } .grade-v.fb { grid-template-columns: 1fr 1fr; } }
+
+/* O que vai ser entregue */
+.entregas { display: grid; gap: 14px; }
+@media (min-width: 820px) { .entregas { grid-template-columns: repeat(3, 1fr); } }
+.ent { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 24px; }
+.ent-n { font: 500 13px/1 var(--sans); color: var(--ouro-esc); font-variant-numeric: tabular-nums; }
+.ent h3 { font: 600 22px/1.15 var(--disp); letter-spacing: -.02em; margin: 14px 0 8px; }
+.ent p { color: var(--cinza); font-size: 15px; }

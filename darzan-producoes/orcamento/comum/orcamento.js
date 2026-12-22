@@ -81,7 +81,7 @@
   function capaV(v) { return v.capa ? foto(v.capa) : (v.youtube ? 'https://i.ytimg.com/vi/' + ytId(v.youtube) + '/hqdefault.jpg' : capa(v)); }
   if (vids.length) {
     h += '<section class="preto" id="videos"><div class="cx"><div class="cab lado"><div>' + eti('Filmes') + '<h2 class="h2 rv d1">Veja como <i>fica o filme.</i></h2></div>' +
-      '<p class="sub rv d2">Trabalhos de casais que já viveram esse dia com a gente.</p></div>';
+      '<p class="sub rv d2">' + esc(O.textoFilmes || 'Trabalhos de casais que já viveram esse dia com a gente.') + '</p></div>';
     if (vids.length) {
       h += '<div><div class="palco rv"><div id="palcoBox"></div>' +
         '<button class="seta esq" id="vAnt" aria-label="Vídeo anterior">‹</button><button class="seta dir" id="vProx" aria-label="Próximo vídeo">›</button>' +
@@ -98,7 +98,13 @@
   var feeds = O.feedbacks || [];
   if (feeds.length) {
     h += '<section id="feedbacks"><div class="cx"><div class="cab lado"><div>' + eti('Feedbacks') + '<h2 class="h2 rv d1">Quem já viveu, <i>conta.</i></h2></div>' +
-      '<p class="sub rv d2">Toque para ouvir o que os noivos acharam.</p></div>' + gradeV(feeds, 'fb') + '</div></section>';
+      '<p class="sub rv d2">' + esc(O.textoFeedbacks || 'Toque para ouvir o que os noivos acharam.') + '</p></div>' + gradeV(feeds, 'fb') + '</div></section>';
+  }
+
+  // O que vai ser entregue (opcional)
+  if ((O.entregas || []).length) {
+    h += '<section id="entregas"><div class="cx"><div class="cab lado"><div>' + eti('O que você recebe') + '<h2 class="h2 rv d1">' + (O.entregasTitulo || 'O que eu <i>vou entregar.</i>') + '</h2></div></div>' +
+      '<div class="entregas">' + O.entregas.map(function (e, i) { return '<div class="ent rv d' + (i % 3 + 1) + '"><span class="ent-n">' + dd(i + 1) + '</span><h3>' + esc(e[0]) + '</h3><p>' + esc(e[1]) + '</p></div>'; }).join('') + '</div></div></section>';
   }
 
   // 5. Opções
@@ -140,7 +146,7 @@
   // 8. Final
   h += '<section class="final"><div class="final-bg">' + (O.fotoFinal !== '' ? '<img loading="lazy" src="' + esc(foto(O.fotoFinal || 'joao-bastidores-1')) + '" alt="">' : '') + '</div><div class="cx">' +
     '<h2 class="h2 rv">' + (O.fraseFinal || 'Vamos garantir <i>o ' + (O.data ? curta(O.data) : 'seu dia') + '?</i>') + '</h2>' +
-    '<p class="sub rv d1">Me conta qual opção combina com vocês e eu envio o contrato.</p>' +
+    '<p class="sub rv d1">' + esc(O.textoFinal || 'Me conta qual opção combina com vocês e eu envio o contrato.') + '</p>' +
     (vencida ? '<p class="vencido">Esta proposta venceu em ' + longa(O.validade) + '. Me chama no WhatsApp que eu atualizo para vocês.</p>' : '') +
     '<div class="botoes rv d2"><a class="bt dourado" id="zap2" target="_blank" rel="noopener">' + ICO.zap + 'Aceitar pelo WhatsApp</a><button class="bt vazio" id="pdf">Baixar em PDF</button></div>' +
     '<div class="rodape"><img src="../comum/logo-dourado.svg" alt=""><span>Darzan Produções · Campinas e região</span><span>WhatsApp (19) 99527-3041</span>' +
