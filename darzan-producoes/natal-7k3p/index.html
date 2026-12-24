@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Nossa história</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Caveat:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2a0b12;--bg2:#3a0f19;--ink:#fbeee4;--soft:#e7c9c1;--gold:#f3c56b;--red:#ff4d5e;--paper:#fffaf2;--paper-ink:#3a1d1f;
+--t:'DM Serif Display',Georgia,serif;--h:'Caveat','Segoe Script',cursive;--b:'Nunito',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 var(--b);overflow-x:clip}
+img{max-width:100%}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.band{padding-block:clamp(56px,9vw,110px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));position:relative}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2{font-family:var(--t);font-weight:400;line-height:1.05}
+h2{font-size:clamp(34px,6vw,54px);margin-bottom:14px}
+h2 i{color:var(--gold)}
+.lead{color:var(--soft);max-width:560px}
+.mao{font-family:var(--h);font-size:26px;color:var(--gold)}
+#neve{position:fixed;inset:0;pointer-events:none;z-index:5}
+#abre{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,#5a1624,var(--bg) 70%);transition:opacity .9s,visibility .9s}
+#abre.fora{opacity:0;visibility:hidden}
+#abre .mao{font-size:30px;display:block;margin-bottom:8px}
+#abre h1{font-size:clamp(44px,11vw,84px)}
+#abre button{margin-top:28px;padding:16px 30px;border-radius:99px;background:var(--gold);color:#2a0b12;font-weight:800;font-size:17px;box-shadow:0 10px 30px -8px rgba(243,197,107,.6);animation:pulsa 2s infinite}
+@keyframes pulsa{50%{transform:scale(1.05)}}
+.topo{min-height:100svh;display:grid;align-content:center;text-align:center;background:radial-gradient(ellipse at 50% 0%,#5a1624 0%,var(--bg) 65%);overflow:hidden}
+.luzes{position:absolute;top:0;left:0;right:0;height:60px;display:flex;justify-content:space-around}
+.luzes i{width:12px;height:18px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;margin-top:18px;background:var(--c);box-shadow:0 0 14px 3px var(--c);animation:pisca 1.8s infinite alternate;animation-delay:var(--d)}
+.luzes::before{content:"";position:absolute;left:0;right:0;top:6px;height:30px;border-bottom:2px solid #6b2a33;border-radius:0 0 50% 50%}
+@keyframes pisca{to{opacity:.35}}
+.topo h1{font-size:clamp(52px,12vw,120px)}
+.topo h1 i{color:var(--gold)}
+.desde{font-family:var(--h);font-size:clamp(26px,4vw,34px);color:var(--soft);margin-top:10px}
+.cont{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:34px}
+.cont div{min-width:88px;padding:14px 10px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(243,197,107,.25)}
+.cont b{display:block;font-family:var(--t);font-size:clamp(34px,6vw,46px);font-weight:400;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1}
+.cont small{font-size:13px;color:var(--soft)}
+.desce{margin-top:42px;font-size:14px;color:var(--soft);animation:sobe 2s infinite}
+@keyframes sobe{50%{transform:translateY(6px)}}
+.chat{display:grid;gap:40px;align-items:center}
+@media(min-width:860px){.chat{grid-template-columns:1fr 1fr}}
+.fone{width:min(320px,100%);margin:0 auto;background:#111;border-radius:42px;padding:14px;box-shadow:0 30px 70px -20px #000,inset 0 0 0 2px #333}
+.tela{background:#fff;border-radius:30px;height:520px;overflow:hidden;display:flex;flex-direction:column;color:#222;font-size:15px}
+.tela header{padding:20px 16px 12px;border-bottom:1px solid #eee;display:flex;align-items:center;gap:10px;font-weight:800}
+.tela header i{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7)}
+.msgs{flex:1;padding:16px;display:flex;flex-direction:column;gap:10px;justify-content:flex-end}
+.m{max-width:80%;padding:10px 14px;border-radius:20px;opacity:0;transform:translateY(10px) scale(.96);transition:.5s}
+.m.on{opacity:1;transform:none}
+.m.eu{align-self:flex-end;background:#3797f0;color:#fff;border-bottom-right-radius:6px}
+.m.sis{align-self:center;background:none;color:#999;font-size:12px;padding:0}
+.m.pensa{align-self:flex-end;background:#fff3c4;color:#6b4e00;font-family:var(--h);font-size:22px;border-radius:20px}
+.m.zap{align-self:flex-end;background:#d9fdd3;color:#111;border-bottom-right-radius:6px}
+.dig{align-self:flex-start;display:flex;gap:4px;padding:12px 14px;background:#efefef;border-radius:20px;opacity:0;transition:.4s}
+.dig.on{opacity:1}
+.dig i{width:7px;height:7px;border-radius:50%;background:#999;animation:pula 1s infinite}
+.dig i:nth-child(2){animation-delay:.15s}.dig i:nth-child(3){animation-delay:.3s}
+@keyframes pula{50%{transform:translateY(-4px)}}
+.linha{position:relative;display:grid;gap:34px;margin-top:40px}
+.linha::before{content:"";position:absolute;left:43px;top:0;bottom:0;width:2px;background:repeating-linear-gradient(var(--gold) 0 8px,transparent 8px 16px);opacity:.5}
+.ev{display:grid;grid-template-columns:88px 1fr;gap:20px;align-items:start;opacity:0;transform:translateY(24px);transition:.8s}
+.ev.on{opacity:1;transform:none}
+.cal{position:relative;z-index:1;background:var(--paper);color:var(--paper-ink);border-radius:10px;overflow:hidden;text-align:center;box-shadow:0 12px 24px -10px #000;transform:rotate(var(--r));transition:transform .4s}
+.ev:hover .cal{transform:rotate(0) scale(1.05)}
+.cal span{display:block;background:var(--red);color:#fff;font-size:12px;font-weight:800;padding:4px 0;letter-spacing:.06em}
+.cal b{display:block;font-family:var(--t);font-weight:400;font-size:40px;line-height:1.1;padding-top:2px}
+.cal small{display:block;font-size:12px;padding-bottom:6px;color:#8a6a66}
+.cal.ico b{font-size:30px;padding:8px 0 4px}
+.ev h3{font-family:var(--t);font-weight:400;font-size:clamp(26px,3.6vw,34px);line-height:1.1;margin-bottom:6px}
+.ev p{color:var(--soft);max-width:600px}
+.ev .pol{margin-top:16px;width:min(240px,70%)}
+@media(min-width:860px){.ev>div:last-child{display:grid;grid-template-columns:minmax(0,1fr) 240px;grid-template-rows:auto 1fr;gap:8px 36px;align-items:start}.ev h3,.ev p{grid-column:1}.ev .pol{grid-column:2;grid-row:1/span 2;width:100%;margin-top:0}.ev h3{margin-top:8px}}
+.pol{display:block;background:var(--paper);padding:10px 10px 0;border-radius:3px;box-shadow:0 18px 30px -12px rgba(0,0,0,.7);transform:rotate(var(--r,-3deg));color:var(--paper-ink)}
+.pol .f{position:relative;aspect-ratio:1;background:linear-gradient(135deg,#d9c4b8,#b99a8f);display:grid;place-items:center;color:#7c5b55;font-size:13px;overflow:hidden}
+.pol .f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pol figcaption{font-family:var(--h);font-size:22px;text-align:center;padding:8px 4px 12px;line-height:1.1}
+.mural{position:relative;height:640px;margin-top:30px}
+.mural .pol{position:absolute;width:clamp(150px,24vw,220px);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;transition:box-shadow .2s}
+.mural .pol:active{cursor:grabbing;box-shadow:0 30px 50px -14px #000}
+.dica{font-size:14px;color:var(--soft);margin-top:6px}
+.filme{text-align:center}
+.filme video{display:block;width:100%;max-width:900px;aspect-ratio:16/9;margin:28px auto 0;border-radius:12px;background:#0b0b1e;box-shadow:0 30px 60px -20px #000}
+.env{position:relative;width:min(420px,92%);aspect-ratio:1.55;margin:40px auto 0;background:#e9d3bf;border-radius:8px;box-shadow:0 30px 60px -20px #000;cursor:pointer;perspective:900px}
+.env::after{content:"";position:absolute;inset:0;background:linear-gradient(32deg,transparent 49.6%,#dcc1aa 50%) left/50% 100% no-repeat,linear-gradient(-32deg,transparent 49.6%,#dcc1aa 50%) right/50% 100% no-repeat;border-radius:8px;pointer-events:none}
+.aba{position:absolute;left:0;right:0;top:0;height:60%;background:#d6b89f;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .8s;z-index:2}
+.selo{position:absolute;left:50%;top:52%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff6b78,#b3132a);display:grid;place-items:center;font-size:26px;color:#fff;z-index:3;box-shadow:0 4px 10px rgba(0,0,0,.4);transition:opacity .4s}
+.env.aberta .aba{transform:rotateX(180deg)}
+.env.aberta .selo{opacity:0}
+.carta{max-width:640px;margin:-20px auto 0;background:var(--paper);color:var(--paper-ink);border-radius:6px;padding:clamp(28px,5vw,48px);text-align:left;box-shadow:0 30px 60px -20px #000;font-family:var(--h);font-size:clamp(24px,3.4vw,28px);line-height:1.35;max-height:0;overflow:hidden;opacity:0;transform:translateY(40px);transition:max-height 1.2s,opacity .8s .3s,transform .8s .3s;position:relative;z-index:4}
+.carta.on{max-height:4000px;opacity:1;transform:none}
+.carta p+p{margin-top:14px}
+.carta .ass{margin-top:24px;text-align:right;color:#b3132a}
+.fim{text-align:center;background:radial-gradient(ellipse at 50% 100%,#5a1624,var(--bg) 70%);min-height:80svh;display:grid;align-content:center}
+.fim h2{font-size:clamp(44px,9vw,90px)}
+.arvore{font-size:0;margin:0 auto 20px;width:120px;height:150px;position:relative}
+.arvore i{position:absolute;left:50%;transform:translateX(-50%);border-left:var(--w) solid transparent;border-right:var(--w) solid transparent;border-bottom:var(--hh) solid #1f6b44;top:var(--y)}
+.arvore b{position:absolute;left:50%;top:-14px;transform:translateX(-50%);color:var(--gold);font-size:34px;animation:pisca 1.5s infinite alternate}
+.natais{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:26px}
+.natais span{padding:8px 16px;border-radius:99px;border:1px solid rgba(243,197,107,.4);font-size:15px}
+.natais span:last-child{background:var(--gold);color:#2a0b12;font-weight:800}
+.jornada{background:linear-gradient(180deg,var(--bg) 0%,#1d3a2c 100%);text-align:center}
+.jornada .lead{margin:0 auto}
+.comecar{margin-top:26px;padding:16px 30px;border-radius:99px;background:var(--gold);color:#2a0b12;font-weight:800;font-size:17px;box-shadow:0 10px 30px -8px rgba(243,197,107,.6)}
+.mapa{position:relative;max-width:520px;height:880px;margin:36px auto 0}
+.mapa svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mapa .rota{fill:none;stroke:rgba(255,255,255,.25);stroke-width:4;stroke-dasharray:2 12;stroke-linecap:round}
+.mapa .feito{fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset 1.2s}
+.pt{position:absolute;width:92px;margin-left:-46px;margin-top:-46px;text-align:center}
+.pt small{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
+.cx2{position:relative;width:72px;height:64px;margin:0 auto;top:12px}
+.cx2 .base{position:absolute;bottom:0;left:6px;right:6px;height:44px;background:var(--c,#555);border-radius:5px}
+.cx2 .tampa{position:absolute;top:0;left:0;right:0;height:18px;background:var(--c,#555);filter:brightness(1.15);border-radius:4px;transition:transform .6s}
+.cx2 .fita{position:absolute;left:50%;top:0;bottom:0;width:10px;margin-left:-5px;background:var(--fita,#888)}
+.cx2 .laco{position:absolute;left:50%;top:-12px;width:30px;height:14px;margin-left:-15px;border:4px solid var(--fita,#888);border-radius:50% 50% 0 0;border-bottom:0}
+.pt.trancado{opacity:.45;filter:grayscale(1)}
+.pt.trancado .cx2::after{content:"🔒";position:absolute;left:50%;top:50%;transform:translate(-50%,-30%);font-size:20px}
+.pt.atual .cx2{animation:balanca 1.6s infinite}
+.pt.atual small{color:var(--gold);font-weight:800}
+.pt.aberto .tampa{transform:translateY(-16px) rotate(-18deg)}
+.pt.aberto .cx2::after{content:"♥";position:absolute;left:50%;top:14px;transform:translateX(-50%);color:var(--red);font-size:22px}
+@keyframes balanca{0%,100%{transform:rotate(0)}20%{transform:rotate(-6deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-3deg)}}
+.etapa{max-width:560px;margin:10px auto 0;background:var(--paper);color:var(--paper-ink);border-radius:16px;padding:28px 24px;box-shadow:0 30px 60px -20px #000;text-align:left}
+.etapa .num{font-size:13px;font-weight:800;color:#b3132a}
+.etapa h3{font-family:var(--t);font-weight:400;font-size:32px;line-height:1.1;margin:6px 0 12px}
+.etapa ol{margin:0 0 20px 20px;display:grid;gap:8px}
+.etapa .ja{width:100%;padding:16px;border-radius:12px;background:#b3132a;color:#fff;font-weight:800;font-size:17px}
+.etapa .obs{font-size:13px;color:#8a6a66;margin-top:10px;text-align:center}
+#surpresa{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:24px;background:rgba(20,5,9,.92);text-align:center;opacity:0;visibility:hidden;transition:.4s}
+#surpresa.on{opacity:1;visibility:visible}
+#surpresa .cx2{transform:scale(2.2);margin:40px auto 70px;top:0}
+#surpresa.abre .cx2 .tampa{transform:translateY(-60px) rotate(-30deg);opacity:0;transition:transform .7s,opacity .7s .3s}
+#surpresa h3{font-family:var(--t);font-weight:400;font-size:clamp(34px,8vw,52px);line-height:1.05;opacity:0;transform:translateY(20px);transition:.6s .6s}
+#surpresa p{color:var(--soft);max-width:440px;margin:12px auto 0;opacity:0;transition:.6s .9s}
+#surpresa button{margin-top:26px;padding:15px 28px;border-radius:99px;background:var(--gold);color:#2a0b12;font-weight:800;opacity:0;transition:.6s 1.2s}
+#surpresa .frase-s{font-family:var(--h);font-size:clamp(26px,6vw,34px);line-height:1.2;color:var(--gold);max-width:480px;margin-top:16px}
+#surpresa.abre h3,#surpresa.abre p,#surpresa.abre button{opacity:1;transform:none}
+#confete{position:fixed;inset:0;z-index:31;pointer-events:none}
+.final-j{display:none}
+.final-j.on{display:block}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ev,.m{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="neve"></canvas>
+
+<div id="abre">
+  <div>
+    <span class="mao">Feliz Natal, meu amor</span>
+    <h1>Luiza,<br>preparei<br>uma coisa<br>pra você</h1>
+    <button id="btAbre">Abrir 🎁</button>
+  </div>
+</div>
+
+<header class="band topo">
+  <div class="luzes" id="luzes"></div>
+  <div class="wrap">
+    <p class="mao">a nossa história</p>
+    <h1>Eu &amp; <i>você</i></h1>
+    <p class="desde">juntos desde 10 de fevereiro de 2023</p>
+    <div class="cont" id="cont"></div>
+    <p class="desce">role devagar ↓</p>
+  </div>
+</header>
+
+<section class="band" style="background:var(--bg2)">
+  <div class="wrap chat">
+    <div>
+      <p class="mao">onde tudo começou</p>
+      <h2>Um <i>oi</i> às 7 da manhã</h2>
+      <p class="lead">Eu te vi por acaso no Instagram e pensei: nossaaaa, que gata. Vou mandar mensagem. Era 11 de novembro de 2022, sete da manhã. Comecei a conversar e fiquei encantado.</p>
+      <p class="lead" style="margin-top:12px">Depois, como quem não quer nada, perguntei se você tinha WhatsApp. Todo mundo tem, né? kkkkkk. E desde então a gente se falava todo dia. Mas todo dia mesmo.</p>
+    </div>
+    <div class="fone"><div class="tela">
+      <header><i></i>Instagram</header>
+      <div class="msgs" id="msgs">
+        <div class="m sis">11 de novembro de 2022 · 07:00</div>
+        <div class="m pensa">nossaaaa que gata 😍</div>
+        <div class="m eu">Oi! 😊</div>
+        <div class="dig" id="dig"><i></i><i></i><i></i></div>
+        <div class="m sis">algumas conversas depois…</div>
+        <div class="m zap">você tem WhatsApp?</div>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <p class="mao">o nosso calendário</p>
+    <h2>Os dias que <i>mudaram tudo</i></h2>
+    <div class="linha" id="linha"></div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--bg2)">
+  <div class="wrap">
+    <p class="mao">nosso mural</p>
+    <h2>Momentos <i>nossos</i></h2>
+    <p class="dica">Arraste as fotos pra bagunçar o mural 💕</p>
+    <div class="mural" id="mural"></div>
+  </div>
+</section>
+
+<section class="band filme">
+  <div class="wrap">
+    <p class="mao">aumenta o som</p>
+    <h2>O nosso <i>filme</i></h2>
+    <video id="filme" controls playsinline preload="metadata" poster="fotos/da782a67cc8b78e05ec8d78a2d5fb1d4.jpg" src="fotos/3fa4e3998877e11f91ae9d4a3ca84183.mp4"></video>
+  </div>
+</section>
+
+<section class="band fim">
+  <div class="wrap">
+    <div class="arvore"><b>★</b><i style="--w:34px;--hh:50px;--y:6px"></i><i style="--w:46px;--hh:60px;--y:38px"></i><i style="--w:60px;--hh:70px;--y:74px"></i></div>
+    <p class="mao">esse é o nosso</p>
+    <h2>4º Natal <i>juntos</i></h2>
+    <p class="lead" style="margin:16px auto 0">Passamos por altos e baixos, mas o nosso amor sempre ganhou. Eu te amo demais e faria tudo por você. Que venham muitos outros Natais.</p>
+    <div class="natais"><span>2023</span><span>2024</span><span>2025</span><span>2026 ♥</span></div>
+  </div>
+</section>
+
+<section class="band jornada" id="jornada">
+  <div class="wrap">
+    <p class="mao">mas ainda não acabou…</p>
+    <h2>A jornada dos <i>6 presentes</i></h2>
+    <p class="lead">Preparei 6 presentes pra você. Cada um tem uma cartinha. Siga o mapa: abra um presente, volte aqui e conte que abriu. Aí o próximo é liberado.</p>
+    <button class="comecar" id="btComecar">Começar a jornada</button>
+    <div class="mapa" id="mapa"></div>
+    <div id="etapa"></div>
+    <div class="final-j" id="finalJ">
+      <p class="mao" style="margin-top:50px">você conseguiu!</p>
+      <h2>Parabéns, você chegou ao <i>final da jornada</i></h2>
+      <p class="lead">Abriu os 6 presentes e leu todas as cartinhas. Agora falta só uma coisa.</p>
+      <div class="env" id="env2" role="button" tabindex="0" aria-label="Abrir a carta final"><div class="aba"></div><div class="selo">♥</div></div>
+      <div class="carta" id="carta2">
+        <p>Meu amor,</p>
+        <p>Eu sei que esse presente não é o mais caro nem o mais chique. Mas deu muito, muito, muito trabalho, e eu fiz cada parte pensando em você. Eu queria algo diferente, algo único, e foi isso que pensei em fazer: juntei algumas coisas e fui montando aos pouquinhos. Espero de verdade que você tenha gostado.</p>
+        <p>Eu sou muito feliz ao seu lado. E sinto falta do cuidado que você tinha comigo no começo. Eu não sou fácil, você também não é, mas eu quero ser seu pro resto da vida. E quero ser amado também.</p>
+        <p>Uma coisa que parece boba, mas que pra mim mudou tudo: quando eu sentia muita dor nas costas à noite, você ficava ali fazendo massagem pra eu conseguir dormir. Eu nunca vou esquecer disso. Já falei isso em várias e várias cartas, mas é algo que me marcou demais.</p>
+        <p>Hoje em dia você não faz mais, e tudo bem. Você pediu um tempo pra organizar a sua vida, e eu estou esperando, sem querer ficar cobrando nada. Espero que você volte a ser aquela Luiza comigo: o cuidado, as surpresas, os gestos e tudo mais. Porque pra mim o cuidado fala mais alto.</p>
+        <p>E esse presente é isso. Não é sobre dinheiro. É sobre o nosso amor, sobre a nossa história, os altos e baixos, e como a gente está junto até hoje.</p>
+        <p>Eu te amo hoje, eu te amo amanhã, eu te amo sempre.</p>
+        <p class="ass">Pra sempre seu,<br>João</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="surpresa" role="dialog" aria-modal="true">
+  <div>
+    <div class="cx2" id="sCx"><div class="base"></div><div class="fita"></div><div class="tampa"></div><div class="laco"></div></div>
+    <h3 id="sT"></h3>
+    <p class="frase-s" id="sF"></p><p id="sP"></p>
+    <button id="sB">Continuar</button>
+  </div>
+</div>
+<canvas id="confete"></canvas>
+
+<script>
+{
+  const EVENTOS = [
+    {mes:'NOV',dia:'11',ano:'2022',t:'A primeira mensagem',p:'Te vi por acaso no Instagram e mandei mensagem às 7 da manhã. Fiquei encantado logo de cara.',foto:"fotos/7d0bacbaa220704e8aaf21525aa66bbf.jpg",leg:'o começo de tudo'},
+    {ico:'💬',ano:'nov 2022',t:'"Você tem WhatsApp?"',p:'Como quem não quer nada… E a partir daí a gente se falava todo dia, o dia inteiro.',foto:null,leg:'conversa sem fim'},
+    {mes:'DEZ',dia:'03',ano:'2022',t:'O primeiro encontro',p:'Shopping Bandeiras, em frente à Americanas. Eu nervoso, você também. Aí você derrubou alguma coisa na loja, toda estabanada, e a gente não parou mais de rir.',foto:"fotos/e3e094b8306b7e61ff65bd8f7d883cd0.jpg",pos:'50% 72%',leg:'em frente à Americanas'},
+    {mes:'DEZ',dia:'17',ano:'2022',t:'Os seus 18 anos',p:'Você me chamou pro seu aniversário. A gente se conheceu com 17 e foi crescendo junto.',foto:null,leg:'seus 18'},
+    {ico:'🌊',ano:'antes do pedido',t:'A praia com a sua família',p:'Conheci seus pais e você me chamou pra praia. Eu estava numa praia perto e sem dinheiro pra voltar de ônibus… foi o destino. kkkkkk',foto:"fotos/69bab648353beee340555203a4b997d3.jpg",pos:'50% 62%',leg:'o destino'},
+    {mes:'FEV',dia:'10',ano:'2023',t:'O pedido de namoro',p:'Te pedi em namoro. E desde então a gente sempre se amou.',foto:"fotos/0a964fd8bb2c417a97ee06fe4d63ae78.jpg",pos:'50% 35%',leg:'10/02/2023'},
+    {mes:'DEZ',dia:'25',ano:'2026',t:'O nosso 4º Natal',p:'Mais um Natal do seu lado. Que venham muitos outros.',foto:"fotos/692b4b61281d84dd0dd0c31c6da17bc6.jpg",pos:'50% 5%',leg:'nosso Natal'}
+  ];
+  const MURAL = [
+    {foto:"fotos/736d41532eddecdb1153368a8222ba79.jpg",pos:'50% 60%',leg:"nós ♥"},
+    {foto:"fotos/4efdb8fe38281e3676400ac4c69ae942.jpg",pos:'65% 50%',leg:""},
+    {foto:"fotos/9d0ff62a3969e104d8a43f308796e96b.jpg",pos:'50% 60%',leg:""},
+    {foto:"fotos/1e4f3e3215e4abfbfd7e6ce537a8f96c.jpg",pos:'50% 85%',leg:"aquele dia"},
+    {foto:"fotos/dc564d185e512a09efbbcad8806eb81d.jpg",pos:'50% 25%',leg:""},
+    {foto:"fotos/ec911c4aac646ebb418cacd0fcadd7bb.jpg",pos:'50% 70%',leg:""},
+    {foto:"fotos/e7464c72f0922f9d00528f5475c61377.jpg",pos:'50% 65%',leg:""},
+    {foto:"fotos/4cfad3d02b67459a88624943ed3833d4.jpg",pos:'50% 50%',leg:""},
+    {foto:"fotos/f47ddba9884c9312e2fead46baeb8313.jpg",pos:'50% 65%',leg:""},
+    {foto:"fotos/774abc57cadf60f568a82f572d4fa365.jpg",pos:'50% 50%',leg:"pra sempre"},
+    {foto:"fotos/47e0f9fd00fa5172bb7a13a524ab535a.jpg",pos:'50% 80%',leg:""},
+    {foto:"fotos/79af3e3fc37fc2e70b8470e8a507fc16.jpg",pos:'100% 50%',leg:""},
+    {foto:"fotos/0c53cf5adc7be30bfa38ae9eff068840.jpg",pos:'50% 65%',leg:""},
+    {foto:"fotos/b6df781ed0386e9fd08e9a6b7a89450f.jpg",pos:'50% 75%',leg:""},
+    {foto:"fotos/bc696369885dca27b6c5b148eaa89994.jpg",pos:'50% 65%',leg:""},
+    {foto:"fotos/c97952bcf8731bb98eac455329a986f2.jpg",pos:'80% 50%',leg:""},
+    {foto:"fotos/4f524a598d142e09bdf77d6aa577ab6c.jpg",pos:'50% 90%',leg:""},
+    {foto:"fotos/0c75c56a06cbc52eb7a937160f589530.jpg",pos:'50% 85%',leg:""},
+    {foto:"fotos/c0f46e1abbddde15bf1b6b22044a5f22.jpg",pos:'50% 35%',leg:""},
+    {foto:"fotos/c19f4ab28d0951c7e71041672014522a.jpg",pos:'30% 50%',leg:""},
+    {foto:"fotos/770c9b6254a131d57bac10652c3b8e7f.jpg",pos:'50% 50%',leg:""},
+    {foto:"fotos/aa0860c5a75bf9a57870582e396e6c35.jpg",pos:'50% 65%',leg:""},
+    {foto:"fotos/05d6e3e615fe65f9f3548a75bb31e78e.jpg",pos:'85% 50%',leg:""},
+    {foto:"fotos/6df97d76cf18fb09c9e39b9a56715a09.jpg",pos:'50% 30%',leg:"você linda"},
+    {foto:"fotos/7f7ee8ee46feb33771ff5ddf7e6c5c02.jpg",pos:'50% 10%',leg:""},
+    {foto:"fotos/5938737ece6b0602debedce2d4454aab.jpg",pos:'50% 75%',leg:"rindo à toa"},
+    {foto:"fotos/fc1f76b2999b118f7895ddf46bd38227.jpg",pos:'50% 50%',leg:""},
+    {foto:"fotos/4bda66f951a2325c924347adf978593d.jpg",pos:'50% 65%',leg:""},
+    {foto:"fotos/2209450030794bb94f4522c39da72832.jpg",pos:'50% 50%',leg:""},
+    {foto:"fotos/857348e0cbd72ba06e2daf377d667b5a.jpg",pos:'50% 70%',leg:"te amo"},
+    {foto:"fotos/6fea3aac77342e69dd70c09c0ac8b5af.jpg",pos:'50% 90%',leg:""},
+    {foto:"fotos/a196adbb11e197cd4185a02cc309750c.jpg",pos:'30% 50%',leg:"meu lugar favorito"},
+    {foto:"fotos/0e2784e878f8b75c1490db782a4c2dfc.jpg",pos:'50% 60%',leg:""},
+    {foto:"fotos/553d6383558b502330e80985bd337af9.jpg",pos:'50% 70%',leg:""},
+    {foto:"fotos/c72a4e90682e8576a79f52f46b4abe00.jpg",pos:'50% 78%',leg:""},
+    {foto:"fotos/5d5079c74b2b14215d99610a356a9c29.jpg",pos:'97% 50%',leg:""},
+    {foto:"fotos/a5681f5970e8a6319725bdaa9fd1e8dc.jpg",pos:'50% 60%',leg:""},
+    {foto:"fotos/b4e4a3b2f9392a148596aa8dd9118cd2.jpg",pos:'30% 50%',leg:""}
+  ];
+  const INICIO = new Date(2023, 1, 10);
+
+  const pol = (f, r) => !f.foto ? '' : `<figure class="pol" style="--r:${r}deg"><div class="f"><img src="${f.foto}" alt="${f.leg}" loading="lazy" decoding="async" draggable="false" style="object-position:${f.pos || '50% 50%'}"></div><figcaption>${f.leg || '&nbsp;'}</figcaption></figure>`;
+
+  const cores = ['#ff4d5e', '#f3c56b', '#5fd38a', '#6fb7ff'];
+  document.getElementById('luzes').innerHTML = Array.from({length: 14}, (_, i) => `<i style="--c:${cores[i % 4]};--d:${(i % 5) * .3}s"></i>`).join('');
+
+  const cont = document.getElementById('cont');
+  function conta() {
+    const agora = new Date();
+    let a = agora.getFullYear() - INICIO.getFullYear(), m = agora.getMonth() - INICIO.getMonth(), d = agora.getDate() - INICIO.getDate();
+    if (d < 0) { m--; d += new Date(agora.getFullYear(), agora.getMonth(), 0).getDate(); }
+    if (m < 0) { a--; m += 12; }
+    const ini = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+    const s = Math.floor((agora - ini) / 1000);
+    const itens = [[a, a === 1 ? 'ano' : 'anos'], [m, m === 1 ? 'mês' : 'meses'], [d, d === 1 ? 'dia' : 'dias'], [Math.floor(s / 3600), 'horas'], [Math.floor(s % 3600 / 60), 'min'], [s % 60, 'seg']];
+    cont.innerHTML = itens.map(([n, l]) => `<div><b>${String(n).padStart(2, '0')}</b><small>${l}</small></div>`).join('');
+  }
+  conta(); setInterval(conta, 1000);
+
+  document.getElementById('linha').innerHTML = EVENTOS.map((e, i) => {
+    const r = (i % 2 ? 3 : -3);
+    const cal = e.ico ? `<div class="cal ico" style="--r:${r}deg"><span>${e.ano.toUpperCase()}</span><b>${e.ico}</b><small>&nbsp;</small></div>`
+      : `<div class="cal" style="--r:${r}deg"><span>${e.mes}</span><b>${e.dia}</b><small>${e.ano}</small></div>`;
+    return `<article class="ev">${cal}<div><h3>${e.t}</h3><p>${e.p}</p>${pol(e, -r)}</div></article>`;
+  }).join('');
+
+  const mural = document.getElementById('mural');
+  mural.innerHTML = MURAL.map((f, i) => pol(f, [-8, 6, -4, 9, -10, 4, -2, 7][i % 8])).join('');
+  let z = 10;
+  const pos = () => {
+    const w = mural.clientWidth, itens = [...mural.children], cols = w < 600 ? 2 : 4;
+    const pw = Math.min(220, (w / cols) * .92); itens.forEach(el => el.style.width = pw + 'px');
+    const eh = itens[0].offsetHeight, rows = Math.ceil(itens.length / cols), passo = eh * (cols === 2 ? .98 : .78);
+    mural.style.height = (rows - 1) * passo + eh + 30 + 'px';
+    itens.forEach((el, i) => {
+      const col = i % cols, lin = Math.floor(i / cols), sobra = w / cols - pw;
+      el.style.left = (col * w / cols + sobra * ((i * 37 % 10) / 10)) + 'px';
+      el.style.top = (lin * passo + (col % 2) * 18) + 'px';
+    });
+  };
+  pos(); let lw = innerWidth; addEventListener('resize', () => { if (innerWidth !== lw) { lw = innerWidth; pos(); } });
+  [...mural.children].forEach(el => {
+    el.addEventListener('pointerdown', ev => {
+      el.setPointerCapture(ev.pointerId); el.style.zIndex = ++z;
+      const sx = ev.clientX - el.offsetLeft, sy = ev.clientY - el.offsetTop;
+      const mv = e2 => { el.style.left = (e2.clientX - sx) + 'px'; el.style.top = (e2.clientY - sy) + 'px'; };
+      const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+  });
+
+  const obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); obs.unobserve(e.target); } }), {threshold: .2});
+  document.querySelectorAll('.ev').forEach(el => obs.observe(el));
+  const msgs = document.getElementById('msgs');
+  let tempos = [];
+  const zerarChat = () => { tempos.forEach(clearTimeout); tempos = []; [...msgs.children].forEach(el => el.classList.remove('on')); };
+  const tocarChat = () => { zerarChat(); [...msgs.children].forEach((el, i) => tempos.push(setTimeout(() => { el.classList.add('on'); if (el.id === 'dig') tempos.push(setTimeout(() => el.classList.remove('on'), 1400)); }, 300 + i * 900))); };
+  let chatVisivel = false;
+  const obsChat = new IntersectionObserver(es => {
+    const e = es[0];
+    if (e.isIntersecting && !chatVisivel) { chatVisivel = true; tocarChat(); }
+    else if (!e.isIntersecting && chatVisivel) { chatVisivel = false; zerarChat(); }
+  }, {threshold: .35});
+  obsChat.observe(msgs);
+
+  document.getElementById('btAbre').addEventListener('click', () => document.getElementById('abre').classList.add('fora'));
+
+  const PRESENTES = [
+    {cor:'#c8203a', fita:'#f3c56b', nome:'A cesta', onde:'Procure a cesta.', frase:'Tudo começou com um "oi" às 7 da manhã. E até hoje eu te escolho, todos os dias.'},
+    {cor:'#1f6b44', fita:'#fffaf2', nome:'Presente 2', onde:'Procure o presente com o número 2 (o número está embaixo da foto).', frase:'Você derrubou alguma coisa na Americanas, e eu me apaixonei pela risada que veio depois.'},
+    {cor:'#2a5bd7', fita:'#f3c56b', nome:'Presente 3', onde:'Procure o presente com o número 3 (o número está embaixo da foto).', frase:'A gente está junto desde o começo, construindo tudo lado a lado. Cada conquista nossa tem um pouquinho de nós dois.'},
+    {cor:'#e08a1e', fita:'#c8203a', nome:'Presente 4', onde:'Procure o presente com o número 4 (o número está embaixo da foto).', frase:'Já são 4 Natais, e você continua sendo o meu presente favorito.'},
+    {cor:'#7b3fa0', fita:'#f3c56b', nome:'Presente 5', onde:'Procure o presente com o número 5 (o número está embaixo da foto).', frase:'Nos dias bons e nos difíceis, o nosso amor sempre ganhou. E vai continuar ganhando.'},
+    {cor:'#f3c56b', fita:'#c8203a', nome:'Presente 6', onde:'Procure o presente com o número 6 (o número está embaixo da foto).', frase:'Esse é o último presente da jornada. Mas o nosso caminho juntos está só começando.'}
+  ];
+  const CHAVE = 'jornada-natal-2026-luiza';
+  let feitos = 0, comecou = false;
+  try { const v = JSON.parse(localStorage.getItem(CHAVE) || '{}'); feitos = v.feitos || 0; comecou = !!v.comecou; } catch (e) {}
+  const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify({feitos, comecou})); } catch (e) {} };
+  const POS = [[22,6],[74,22],[28,38],[72,54],[26,70],[62,88]];
+  const caixa = p => `<div class="cx2" style="--c:${p.cor};--fita:${p.fita}"><div class="base"></div><div class="fita"></div><div class="tampa"></div><div class="laco"></div></div>`;
+  const mapa = document.getElementById('mapa'), etapa = document.getElementById('etapa'), finalJ = document.getElementById('finalJ');
+  function desenha() {
+    const w = mapa.clientWidth, h = mapa.clientHeight;
+    const pts = POS.map(([x, y]) => [x / 100 * w, y / 100 * h]);
+    const d = 'M' + pts.map(p => p.join(' ')).join(' L');
+    let total = 0; for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    let ate = 0; for (let i = 1; i <= Math.min(feitos, 5); i++) ate += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    mapa.innerHTML = `<svg viewBox="0 0 ${w} ${h}"><path class="rota" d="${d}"/><path class="feito" d="${d}" stroke-dasharray="${total}" stroke-dashoffset="${total - ate}"/></svg>` +
+      PRESENTES.map((p, i) => { const est = i < feitos ? 'aberto' : (i === feitos && comecou ? 'atual' : 'trancado');
+        return `<div class="pt ${est}" style="left:${POS[i][0]}%;top:${POS[i][1]}%">${caixa(p)}<small>${i < feitos ? 'aberto' : i + 1 + 'º presente'}</small></div>`; }).join('');
+  }
+  function mostra() {
+    document.getElementById('btComecar').hidden = comecou;
+    mapa.hidden = !comecou;
+    if (comecou) desenha();
+    if (!comecou || feitos >= PRESENTES.length) { etapa.innerHTML = ''; finalJ.classList.toggle('on', feitos >= PRESENTES.length); return; }
+    finalJ.classList.remove('on');
+    const p = PRESENTES[feitos];
+    etapa.innerHTML = `<div class="etapa"><span class="num">Etapa ${feitos + 1} de ${PRESENTES.length}</span><h3>Abra o ${feitos + 1}º presente: ${p.nome}</h3>
+      <ol><li>${p.onde}</li><li>Abra o presente e leia a cartinha que está dentro.</li><li>Depois volte aqui e toque no botão abaixo.</li></ol>
+      <button class="ja" id="btJa">Voltei! Já abri o ${feitos + 1}º presente</button><p class="obs">Pode fechar o site à vontade: quando voltar, ele lembra onde você parou.</p></div>`;
+    document.getElementById('btJa').addEventListener('click', abriu);
+  }
+  const sur = document.getElementById('surpresa');
+  function abriu() {
+    const p = PRESENTES[feitos];
+    feitos++; salvar();
+    document.getElementById('sCx').style.cssText = `--c:${p.cor};--fita:${p.fita}`;
+    const ultimo = feitos >= PRESENTES.length;
+    document.getElementById('sT').textContent = ultimo ? 'Jornada completa!' : `Presente ${feitos} aberto!`;
+    document.getElementById('sF').textContent = '“' + p.frase + '”';
+    document.getElementById('sP').textContent = ultimo ? 'Você abriu todos os presentes! ❤' : `Agora o ${feitos + 1}º presente está liberado no mapa.`;
+    document.getElementById('sB').textContent = ultimo ? 'Ver o final' : `Ir para o ${feitos + 1}º presente`;
+    sur.classList.remove('abre'); sur.classList.add('on');
+    setTimeout(() => { sur.classList.add('abre'); confete(); }, 700);
+  }
+  document.getElementById('sB').addEventListener('click', () => { sur.classList.remove('on', 'abre'); mostra(); (feitos >= PRESENTES.length ? finalJ : etapa).scrollIntoView({behavior: 'smooth', block: 'center'}); });
+  document.getElementById('btComecar').addEventListener('click', () => { comecou = true; salvar(); mostra(); etapa.scrollIntoView({behavior: 'smooth', block: 'center'}); });
+  addEventListener('resize', () => { if (comecou) desenha(); });
+  mostra();
+  const env2 = document.getElementById('env2'), carta2 = document.getElementById('carta2');
+  const abreCarta2 = () => { env2.classList.add('aberta'); setTimeout(() => carta2.classList.add('on'), 500); confete(); };
+  env2.addEventListener('click', abreCarta2);
+  env2.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abreCarta2(); } });
+
+  const cf = document.getElementById('confete'), cc = cf.getContext('2d');
+  function confete() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    cf.width = innerWidth; cf.height = innerHeight;
+    const cores2 = ['#ff4d5e', '#f3c56b', '#fffaf2', '#5fd38a', '#ff8fa3'];
+    const ps = Array.from({length: 140}, () => ({x: cf.width / 2, y: cf.height / 2, vx: (Math.random() - .5) * 16, vy: Math.random() * -16 - 4, r: Math.random() * 6 + 4, c: cores2[Math.floor(Math.random() * 5)], co: Math.random() < .4, a: Math.random() * 6}));
+    let t = 0;
+    (function anda() {
+      cc.clearRect(0, 0, cf.width, cf.height);
+      ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .35; p.vx *= .99; p.a += .1; cc.fillStyle = p.c;
+        if (p.co) { cc.font = (p.r * 3) + 'px serif'; cc.fillText('♥', p.x, p.y); } else { cc.save(); cc.translate(p.x, p.y); cc.rotate(p.a); cc.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); cc.restore(); } });
+      if (++t < 160) requestAnimationFrame(anda); else cc.clearRect(0, 0, cf.width, cf.height);
+    })();
+  }
+
+  const cv = document.getElementById('neve'), cx = cv.getContext('2d');
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let flocos = [];
+  const tam = () => { cv.width = innerWidth; cv.height = innerHeight; flocos = Array.from({length: Math.round(innerWidth / 12)}, () => ({x: Math.random() * cv.width, y: Math.random() * cv.height, r: Math.random() * 2.2 + .6, v: Math.random() * .6 + .3, d: Math.random() * 2})); };
+  tam(); addEventListener('resize', tam);
+  (function cai() {
+    cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = 'rgba(255,255,255,.8)';
+    flocos.forEach(f => { f.y += f.v; f.x += Math.sin((f.y + f.d * 100) / 60) * .4; if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; } cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.3); cx.fill(); });
+    if (!calmo) requestAnimationFrame(cai);
+  })();
+}
+</script>
+</body>
+</html>
