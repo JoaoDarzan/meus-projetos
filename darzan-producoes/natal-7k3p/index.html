@@ -143,6 +143,20 @@ h2 i{color:var(--gold)}
 #surpresa .frase-s{font-family:var(--h);font-size:clamp(26px,6vw,34px);line-height:1.2;color:var(--gold);max-width:480px;margin-top:16px}
 #surpresa.abre h3,#surpresa.abre p,#surpresa.abre button{opacity:1;transform:none}
 #confete{position:fixed;inset:0;z-index:31;pointer-events:none}
+.disco{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;gap:12px;padding:8px 16px 8px 8px;border-radius:99px;background:rgba(20,5,9,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(243,197,107,.35);box-shadow:0 12px 30px -10px #000;text-align:left}
+.vinil{position:relative;width:58px;height:58px;flex:none;border-radius:50%;background:radial-gradient(circle,transparent 30%,rgba(255,255,255,.08) 31%,transparent 33%),repeating-radial-gradient(circle,#0c0c0c 0 1.5px,#1d1d1d 1.5px 3px);box-shadow:0 0 0 2px #000,inset 0 0 8px rgba(255,255,255,.08);display:grid;place-items:center;animation:gira 3.2s linear infinite;animation-play-state:paused}
+.vinil::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.18),transparent 40%,transparent 60%,rgba(255,255,255,.1))}
+.vinil img{width:24px;height:24px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+.vinil i{position:absolute;width:4px;height:4px;border-radius:50%;background:#000}
+.disco.toca .vinil{animation-play-state:running}
+@keyframes gira{to{transform:rotate(360deg)}}
+.disco:not(.toca) .bt{animation:pulsa 1.6s infinite}
+.disco .nome{line-height:1.15}
+.disco .nome small{display:block;font-size:11px;color:var(--gold);letter-spacing:.04em}
+.disco .nome b{display:block;font-size:14px}
+.disco .nome span{font-size:12px;color:var(--soft)}
+.disco .bt{width:34px;height:34px;flex:none;border-radius:50%;background:var(--gold);color:#2a0b12;display:grid;place-items:center;font-size:13px;font-weight:800}
+#yt{position:fixed;width:200px;height:200px;left:0;bottom:0;opacity:.01;pointer-events:none;z-index:-1}
 .final-j{display:none}
 .final-j.on{display:block}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ev,.m{opacity:1;transform:none}}
@@ -262,6 +276,12 @@ h2 i{color:var(--gold)}
     <button id="sB">Continuar</button>
   </div>
 </div>
+<button class="disco" id="disco" aria-label="Tocar ou pausar a música">
+  <div class="vinil"><img src="https://i.ytimg.com/vi/n1Hzf_is8tI/hqdefault.jpg" alt=""><i></i></div>
+  <div class="nome"><small id="dEst">toque para ouvir</small><b>The First Time</b><span>Damiano David</span></div>
+  <span class="bt" id="dBt">▶</span>
+</button>
+<div id="yt"></div>
 <canvas id="confete"></canvas>
 
 <script>
@@ -467,6 +487,28 @@ h2 i{color:var(--gold)}
     flocos.forEach(f => { f.y += f.v; f.x += Math.sin((f.y + f.d * 100) / 60) * .4; if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; } cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.3); cx.fill(); });
     if (!calmo) requestAnimationFrame(cai);
   })();
+}
+</script>
+
+<script>
+{
+  const disco = document.getElementById('disco'), dBt = document.getElementById('dBt'), dEst = document.getElementById('dEst');
+  let yt = null, pronto = false, querTocar = false;
+  const marca = tocando => { disco.classList.toggle('toca', tocando); dBt.textContent = tocando ? '❚❚' : '▶'; dEst.textContent = tocando ? 'tocando agora' : 'toque para ouvir'; };
+  window.onYouTubeIframeAPIReady = () => {
+    yt = new YT.Player('yt', {videoId: 'n1Hzf_is8tI', playerVars: {playsinline: 1, controls: 0, loop: 1, playlist: 'n1Hzf_is8tI'},
+      events: {onReady: () => { pronto = true; yt.setVolume(70); if (querTocar) yt.playVideo(); },
+               onStateChange: e => marca(e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING)}});
+  };
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  const tocar = () => { querTocar = true; if (pronto) yt.playVideo(); };
+  const pausar = () => { querTocar = false; if (pronto) yt.pauseVideo(); };
+  disco.addEventListener('click', () => disco.classList.contains('toca') ? pausar() : tocar());
+  document.getElementById('btAbre').addEventListener('click', tocar);   // começa a tocar quando ela abre o presente
+  const filme = document.getElementById('filme');
+  let voltar = false;
+  filme.addEventListener('play', () => { voltar = disco.classList.contains('toca'); pausar(); });   // o filme tem som: a música pausa
+  filme.addEventListener('pause', () => { if (voltar) { voltar = false; tocar(); } });
 }
 </script>
 </body>
