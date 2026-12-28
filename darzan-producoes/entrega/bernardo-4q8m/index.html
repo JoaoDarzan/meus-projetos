@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#121110">
+<title>Bernardo · 1 aninho · Darzan Produções</title>
+<meta property="og:title" content="Bernardo · 1 aninho">
+<meta property="og:description" content="A entrega do aniversário chegou. Darzan Produções">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../../img/favicon-64.png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum/entrega.css?v=14">
+</head>
+<body>
+<main id="app"></main>
+<script>
+/* ===== DADOS DESTA ENTREGA (só isto muda de um casal para outro) ===== */
+window.ENTREGA = {
+  casal: 'Bernardo',
+  rotulo: 'Entrega do aniversário',
+  antesTitulo: 'O primeiro aninho do',
+  titulo: 'Bernardo',
+  data: '19 de dezembro de 2026',
+  drive: 'https://drive.google.com/drive/folders/141MvyxsZBgEhixHF-G1n1ObCKjuAwbSg',
+  tamanho: '',
+
+  capa: 'fotos/30.jpg',
+  aspectoCelular: '4 / 5',
+  posCelular: 'center 35%',
+  posPC: 'center 30%',
+  tituloFilme: 'O mini filme <i>do Bernardo.</i>',
+  textoFilme: 'Aperte o play para assistir aqui mesmo. Todos os arquivos em qualidade máxima estão na pasta do Google Drive.',
+  filme: { video: 'videos/mini-filme.mp4', capa: 'capas/mini-filme.jpg', emPe: true },
+  textoBaixar: 'O filme, todos os vídeos e todas as fotos em alta estão juntos numa pasta do Google Drive.',
+  dicas: ['No celular, abra pelo app do Google Drive.', 'Baixe no Wi-Fi e confira se tem espaço livre.', 'Guarde uma cópia em mais de um lugar: computador, HD ou outra nuvem.'],
+
+  // vídeos em pé (stories): { titulo, video, capa }
+  videos: [
+    { titulo: 'Carta para o Bernardo', video: 'videos/carta-para-bernardo.mp4', capa: 'capas/carta-para-bernardo.jpg' },
+    { titulo: 'A festa do Bernardo', video: 'videos/festa-do-bernardo.mp4', capa: 'capas/festa-do-bernardo.jpg' },
+    { titulo: 'A decoração', video: 'videos/decoracao.mp4', capa: 'capas/decoracao.jpg' },
+    { titulo: 'Bernardo', video: 'videos/bernardo.mp4', capa: 'capas/bernardo.jpg' },
+    { titulo: 'Com os pais', video: 'videos/com-os-pais.mp4', capa: 'capas/com-os-pais.jpg' },
+    { titulo: 'Parabéns', video: 'videos/parabens.mp4', capa: 'capas/parabens.jpg' },
+    { titulo: 'O presente', video: 'videos/presente.mp4', capa: 'capas/presente.jpg' },
+    { titulo: 'Edit relâmpago', video: 'videos/edit-relampago.mp4', capa: 'capas/edit-relampago.jpg' },
+    { titulo: 'Agradecimento a todos', video: 'videos/agradecimento.mp4', capa: 'capas/agradecimento.jpg' }
+  ],
+  // cenas com música / câmera lenta
+  cenasEmPe: [
+    { video: 'videos/cena-01.mp4', capa: 'capas/cena-01.jpg' },
+    { video: 'videos/cena-02.mp4', capa: 'capas/cena-02.jpg' },
+    { video: 'videos/cena-03.mp4', capa: 'capas/cena-03.jpg' },
+    { video: 'videos/cena-04.mp4', capa: 'capas/cena-04.jpg' },
+    { video: 'videos/cena-05.mp4', capa: 'capas/cena-05.jpg' },
+    { video: 'videos/cena-06.mp4', capa: 'capas/cena-06.jpg' },
+    { video: 'videos/cena-07.mp4', capa: 'capas/cena-07.jpg' },
+    { video: 'videos/cena-08.mp4', capa: 'capas/cena-08.jpg' },
+    { video: 'videos/cena-09.mp4', capa: 'capas/cena-09.jpg' },
+    { video: 'videos/cena-10.mp4', capa: 'capas/cena-10.jpg' }
+  ],
+  // fotos leves (as originais ficam no Drive)
+  fotos: ['fotos/01.jpg', 'fotos/02.jpg', 'fotos/03.jpg', 'fotos/04.jpg', 'fotos/05.jpg', 'fotos/06.jpg', 'fotos/07.jpg', 'fotos/08.jpg', 'fotos/09.jpg', 'fotos/10.jpg', 'fotos/11.jpg', 'fotos/12.jpg', 'fotos/13.jpg', 'fotos/14.jpg', 'fotos/15.jpg', 'fotos/16.jpg', 'fotos/17.jpg', 'fotos/18.jpg', 'fotos/19.jpg', 'fotos/20.jpg', 'fotos/21.jpg', 'fotos/22.jpg', 'fotos/23.jpg', 'fotos/24.jpg', 'fotos/25.jpg', 'fotos/26.jpg', 'fotos/27.jpg', 'fotos/28.jpg', 'fotos/29.jpg', 'fotos/30.jpg', 'fotos/31.jpg', 'fotos/32.jpg', 'fotos/33.jpg', 'fotos/34.jpg', 'fotos/35.jpg', 'fotos/36.jpg', 'fotos/37.jpg', 'fotos/38.jpg', 'fotos/39.jpg', 'fotos/40.jpg', 'fotos/41.jpg', 'fotos/42.jpg', 'fotos/43.jpg', 'fotos/44.jpg', 'fotos/45.jpg', 'fotos/46.jpg', 'fotos/47.jpg', 'fotos/48.jpg', 'fotos/49.jpg', 'fotos/50.jpg', 'fotos/51.jpg', 'fotos/52.jpg', 'fotos/53.jpg', 'fotos/54.jpg', 'fotos/55.jpg', 'fotos/56.jpg', 'fotos/57.jpg', 'fotos/58.jpg', 'fotos/59.jpg', 'fotos/60.jpg', 'fotos/61.jpg', 'fotos/62.jpg', 'fotos/63.jpg', 'fotos/64.jpg', 'fotos/65.jpg', 'fotos/66.jpg', 'fotos/67.jpg', 'fotos/68.jpg', 'fotos/69.jpg', 'fotos/70.jpg', 'fotos/71.jpg', 'fotos/72.jpg', 'fotos/73.jpg', 'fotos/74.jpg', 'fotos/75.jpg', 'fotos/76.jpg', 'fotos/77.jpg', 'fotos/78.jpg'],
+
+  tituloObrigado: 'Obrigado por me deixarem <i>contar esse capítulo.</i>',
+  carta: [
+    'Obrigado por confiarem no meu trabalho para guardar o primeiro aniversário do Bernardo.',
+    'Foi muito especial estar perto de vocês nesse dia: a decoração, os sorrisos, a família toda reunida. Agora tudo isso está aqui, para assistir e reviver sempre que quiserem.',
+    'Que venham muitos outros aniversários!'
+  ],
+  fotoJoao: 'joao-camera',
+  tituloIndique: 'Conhece alguém <i>com festa chegando?</i>',
+  textoIndique: 'Postou os vídeos? Me marca no Instagram. E se alguém perguntar quem fez, pode mandar meu contato.'
+};
+</script>
+<script src="../comum/entrega.js?v=14"></script>
+</body>
+</html>
