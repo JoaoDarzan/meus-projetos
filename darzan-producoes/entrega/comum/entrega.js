@@ -35,13 +35,21 @@
       '<img loading="lazy" src="' + esc(cp) + '" alt=""><i class="play"></i><span class="yt-nome">' + esc(rotulo) + '</span></button>' +
       '<a class="yt-link" href="https://youtu.be/' + vid + '" target="_blank" rel="noopener">Assistir no YouTube ↗</a></div>';
   }
+  var todos = [];
+  function grade(lista, cls) {
+    return '<div class="st-grade ' + (cls || '') + '">' + lista.map(function (c) {
+      var i = todos.push(c) - 1;
+      return '<button class="gv st rv' + (c.destaque ? ' destaque' : '') + '" data-c="' + i + '" aria-label="Assistir ' + esc(c.titulo || 'vídeo') + '"><img loading="lazy" src="' + esc(c.capa) + '" alt=""><i class="play"></i>' + (c.titulo ? '<span class="st-nome">' + esc(c.titulo) + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  function gradeTodos() { return grade(E.todosVideos, 'escuro todos'); }
   function local(f, rotulo) {
     if (!f || !f.video) return '';
     return '<div class="video grande rv"><video class="vlocal' + (f.emPe ? ' em-pe' : '') + '" controls playsinline preload="none" poster="' + esc(f.capa || '') + '" src="' + esc(f.video) + '" aria-label="' + esc(rotulo) + '"></video></div>';
   }
-  h += '<section class="preto" id="filme"><div class="cx"><p class="eti rv">O filme</p><h2 class="h2 rv d1">' + (E.tituloFilme || 'Chegou <i>o filme de vocês.</i>') + '</h2>' +
+  h += '<section class="preto" id="filme"><div class="cx"><p class="eti rv">' + esc(E.etiFilme || 'O filme') + '</p><h2 class="h2 rv d1">' + (E.tituloFilme || 'Chegou <i>o filme de vocês.</i>') + '</h2>' +
     '<p class="sub rv d1">' + esc(E.textoFilme || 'Aperte o play para assistir aqui mesmo. Para ver com a melhor qualidade, assistam direto no YouTube ou baixem o vídeo pelo Google Drive.') + '</p>' +
-    '<div class="videos">' + (E.filme ? local(E.filme, 'O filme') : player('filme', 'O filme', E.capaFilme, true)) +
+    (E.todosVideos ? gradeTodos() : '') + '<div class="videos">' + (E.filme ? local(E.filme, 'O filme') : player('filme', 'O filme', E.capaFilme, true)) +
     player('teaser', 'Teaser', E.capaTeaser) +
     '<div class="baixar rv"><p class="eti">Qualidade original</p><h3>Baixe os arquivos</h3><p class="baixar-txt">' + esc(E.textoBaixar || 'O filme, o teaser e todos os vídeos estão juntos numa pasta do Google Drive.') + '</p>' +
     '<a class="bt dourado" href="' + esc(E.drive) + '" target="_blank" rel="noopener">' + ICO.baixar + 'Abrir a pasta no Drive</a>' +
@@ -53,13 +61,6 @@
     '</div></div></section>';
 
   // Vídeos em pé (stories): grade com título; toca na janela
-  var todos = [];
-  function grade(lista, cls) {
-    return '<div class="st-grade ' + (cls || '') + '">' + lista.map(function (c) {
-      var i = todos.push(c) - 1;
-      return '<button class="gv st rv" data-c="' + i + '" aria-label="Assistir ' + esc(c.titulo || 'vídeo') + '"><img loading="lazy" src="' + esc(c.capa) + '" alt=""><i class="play"></i>' + (c.titulo ? '<span class="st-nome">' + esc(c.titulo) + '</span>' : '') + '</button>';
-    }).join('') + '</div>';
-  }
   var vids = E.videos || [];
   if (vids.length) {
     h += '<section id="videos"><div class="cx"><p class="eti rv">' + esc(E.etiVideos || 'Os vídeos') + '</p><h2 class="h2 rv d1">' + (E.tituloVideos || 'Os stories <i>da festa.</i>') + '</h2>' +
