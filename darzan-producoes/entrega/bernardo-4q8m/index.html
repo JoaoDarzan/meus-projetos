@@ -25,21 +25,42 @@ window.ENTREGA = {
   rotulo: 'Entrega do aniversário',
   antesTitulo: 'O primeiro aninho do',
   titulo: 'Bernardo',
-  data: 'DATA',
-  drive: 'LINK_DRIVE',
+  data: '19 de dezembro de 2026',
+  drive: 'https://drive.google.com/drive/folders/141MvyxsZBgEhixHF-G1n1ObCKjuAwbSg',
   tamanho: '',
 
   capa: 'fotos/01.jpg',
   tituloFilme: 'O mini filme <i>do Bernardo.</i>',
   textoFilme: 'Aperte o play para assistir aqui mesmo. Todos os arquivos em qualidade máxima estão na pasta do Google Drive.',
-  filme: { video: 'videos/filme.mp4', capa: 'capas/filme.jpg' },
+  filme: { video: 'videos/mini-filme.mp4', capa: 'capas/mini-filme.jpg', emPe: true },
   textoBaixar: 'O filme, todos os vídeos e todas as fotos em alta estão juntos numa pasta do Google Drive.',
   dicas: ['No celular, abra pelo app do Google Drive.', 'Baixe no Wi-Fi e confira se tem espaço livre.', 'Guarde uma cópia em mais de um lugar: computador, HD ou outra nuvem.'],
 
   // vídeos em pé (stories): { titulo, video, capa }
-  videos: [],
+  videos: [
+    { titulo: 'Carta para o Bernardo', video: 'videos/carta-para-bernardo.mp4', capa: 'capas/carta-para-bernardo.jpg' },
+    { titulo: 'A festa do Bernardo', video: 'videos/festa-do-bernardo.mp4', capa: 'capas/festa-do-bernardo.jpg' },
+    { titulo: 'A decoração', video: 'videos/decoracao.mp4', capa: 'capas/decoracao.jpg' },
+    { titulo: 'Bernardo', video: 'videos/bernardo.mp4', capa: 'capas/bernardo.jpg' },
+    { titulo: 'Com os pais', video: 'videos/com-os-pais.mp4', capa: 'capas/com-os-pais.jpg' },
+    { titulo: 'Parabéns', video: 'videos/parabens.mp4', capa: 'capas/parabens.jpg' },
+    { titulo: 'O presente', video: 'videos/presente.mp4', capa: 'capas/presente.jpg' },
+    { titulo: 'Edit relâmpago', video: 'videos/edit-relampago.mp4', capa: 'capas/edit-relampago.jpg' },
+    { titulo: 'Agradecimento a todos', video: 'videos/agradecimento.mp4', capa: 'capas/agradecimento.jpg' }
+  ],
   // cenas com música / câmera lenta
-  cenasEmPe: [],
+  cenasEmPe: [
+    { video: 'videos/cena-01.mp4', capa: 'capas/cena-01.jpg' },
+    { video: 'videos/cena-02.mp4', capa: 'capas/cena-02.jpg' },
+    { video: 'videos/cena-03.mp4', capa: 'capas/cena-03.jpg' },
+    { video: 'videos/cena-04.mp4', capa: 'capas/cena-04.jpg' },
+    { video: 'videos/cena-05.mp4', capa: 'capas/cena-05.jpg' },
+    { video: 'videos/cena-06.mp4', capa: 'capas/cena-06.jpg' },
+    { video: 'videos/cena-07.mp4', capa: 'capas/cena-07.jpg' },
+    { video: 'videos/cena-08.mp4', capa: 'capas/cena-08.jpg' },
+    { video: 'videos/cena-09.mp4', capa: 'capas/cena-09.jpg' },
+    { video: 'videos/cena-10.mp4', capa: 'capas/cena-10.jpg' }
+  ],
   // fotos leves (as originais ficam no Drive)
   fotos: [],
 
