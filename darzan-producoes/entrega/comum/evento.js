@@ -46,10 +46,13 @@
     '<div class="ev-brutos rv"><div><h3>' + esc(E.tituloBrutos) + '</h3><p>' + esc(E.textoBrutos) + '</p></div>' + btDrive('Baixar os brutos no Drive') + '</div></div></section>';
 
   // Fotos
-  var fotos = E.fotos || [];
+  var fotos = E.fotos || [], PAG = 60;
+  // miniatura para a grade (fotos/p/), se a página tiver (E.miniFotos)
+  function mini(s) { return E.miniFotos ? s.replace(/([^/]+)$/, 'p/$1') : s; }
   h += '<section id="fotos"><div class="cx">' + cab('Fotos', E.tituloFotos, E.textoFotos) +
-    '<div class="ev-fotos">' + fotos.map(function (s, i) { return '<button class="ev-f rv" data-f="' + i + '"><img loading="lazy" src="' + esc(s) + '" alt=""></button>'; }).join('') + '</div>' +
-    '<div class="ev-centro rv">' + btDrive('Baixar as fotos originais no Drive') + '</div></div></section>';
+    '<div class="ev-fotos">' + fotos.map(function (s, i) { return '<button class="ev-f' + (i >= PAG ? ' oculta' : '') + '" data-f="' + i + '"><img loading="lazy" src="' + esc(mini(s)) + '" alt=""></button>'; }).join('') + '</div>' +
+    (fotos.length > PAG ? '<div class="ev-centro"><button class="bt ev-mais" id="maisF">Ver mais fotos <span></span></button></div>' : '') +
+    '<div class="ev-centro rv">' + btDrive('Baixar todas as fotos no Drive') + '</div></div></section>';
 
   // Obrigado (escuro)
   h += '<section class="preto ev-obrigado"><div class="cx obrigado"><figure class="rv"><img loading="lazy" src="' + COMUM + 'fotos/' + esc(E.fotoJoao || 'joao-camera') + '.webp" alt="João Darzan com a câmera"></figure>' +
@@ -93,6 +96,9 @@
   // Fotos em tela cheia
   var luz = document.getElementById('luz'), li = luz.querySelector('img'), lc = luz.querySelector('.cont'), at = 0, x0 = null;
   function mostra(i) { at = (i + fotos.length) % fotos.length; li.src = fotos[at]; link(document.getElementById('baixaF'), fotos[at], (E.fotosDrive || [])[at], nomeArq(fotos[at], 'foto')); lc.textContent = (at + 1) + ' / ' + fotos.length; }
+  var mf = document.getElementById('maisF');
+  function contaMais() { var r = document.querySelectorAll('.ev-f.oculta').length; if (!r) mf.parentNode.remove(); else mf.querySelector('span').textContent = '(faltam ' + r + ')'; }
+  if (mf) { contaMais(); mf.addEventListener('click', function () { var o = document.querySelectorAll('.ev-f.oculta'); for (var k = 0; k < PAG && k < o.length; k++) o[k].classList.remove('oculta'); contaMais(); }); }
   document.querySelectorAll('.ev-f').forEach(function (b) { b.addEventListener('click', function () { mostra(+b.dataset.f); luz.classList.add('on'); }); });
   luz.addEventListener('click', function (e) {
     if (e.target.classList.contains('ant')) mostra(at - 1); else if (e.target.classList.contains('prox')) mostra(at + 1);
