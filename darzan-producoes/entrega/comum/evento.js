@@ -68,7 +68,7 @@
   h += '<div class="luz" id="luz" role="dialog" aria-modal="true"><button class="fechar" aria-label="Fechar">×</button><button class="ant" aria-label="Anterior">‹</button><img alt=""><button class="prox" aria-label="Próxima">›</button><span class="cont"></span><a class="bt dourado baixa-um" id="baixaF">' + ICO.baixar + 'Baixar esta foto</a></div>';
   // Link para baixar um arquivo: o original no Drive (id do arquivo) ou, sem id, a versão do site
   function link(a, arq, idDrive, nome) {
-    if (idDrive) { a.href = 'https://drive.google.com/uc?export=download&id=' + idDrive; a.removeAttribute('download'); a.target = '_blank'; a.rel = 'noopener'; }
+    if (idDrive) { a.href = 'https://drive.usercontent.google.com/download?id=' + idDrive + '&export=download&confirm=t'; a.removeAttribute('download'); a.target = '_blank'; a.rel = 'noopener'; }
     else { a.href = arq; a.setAttribute('download', nome); a.removeAttribute('target'); }
   }
   function nomeArq(arq, pre) { return (E.prefixo || 'darzan') + '-' + pre + '-' + arq.split('/').pop().split('?')[0]; }
