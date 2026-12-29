@@ -45,3 +45,13 @@
   #videos .ev-v.d1 { grid-column: 1 / span 2; grid-row: auto; aspect-ratio: 3 / 4; }
   #videos .ev-v.d2 { grid-column: auto; grid-row: auto; aspect-ratio: 9 / 16; }
 }
+
+/* Baixar um arquivo só */
+.janela, .luz { flex-direction: column; gap: 14px; }
+.janela video.em-pe { height: 80svh; }
+.luz img { max-height: 76svh; }
+.baixa-um { position: relative; z-index: 2; padding: 12px 20px; font-size: 14px; }
+.luz .cont { bottom: auto; top: 26px; left: 20px; right: auto; text-align: left; pointer-events: none; }
+.ev-baixa-filme { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--ouro-claro); font-size: 14px; font-weight: 500; }
+.ev-baixa-filme svg { width: 18px; height: 18px; }
+.ev-player { text-align: center; }
