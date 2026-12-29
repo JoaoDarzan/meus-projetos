@@ -32,7 +32,7 @@
   // Mini filme: vídeo ao lado do texto
   var f = E.filme || {};
   h += '<section class="preto" id="filme"><div class="cx ev-filme">' +
-    '<div class="ev-player rv"><video controls playsinline preload="none" poster="' + esc(f.capa) + '" src="' + esc(f.video) + '"></video></div>' +
+    '<div class="ev-player rv"><video controls playsinline preload="none" poster="' + esc(f.capa) + '" src="' + esc(f.video) + '"></video><a class="ev-baixa-filme">' + ICO.baixar + 'Baixar o mini filme</a></div>' +
     '<div class="ev-filme-txt">' + cab('O mini filme', E.tituloFilme, E.textoFilme) +
     '<div class="baixar rv"><p class="eti">Qualidade original</p><h3>Baixe tudo em alta</h3><p class="baixar-txt">' + esc(E.textoBaixar) + '</p>' + btDrive('Abrir a pasta no Drive') +
     '<ul class="dicas">' + (E.dicas || []).map(function (d, i) { return '<li><b>0' + (i + 1) + '</b><span>' + esc(d) + '</span></li>'; }).join('') + '</ul></div>' +
@@ -64,9 +64,17 @@
     '<a class="bt vazio" href="https://wa.me/5519995273041" target="_blank" rel="noopener">' + ICO.zap + 'WhatsApp</a></div>' +
     '<div class="linha"><img src="' + COMUM + 'logo-dourado.svg" alt=""><span>Darzan Produções · Campinas e região</span><span>WhatsApp (19) 99527-3041</span></div></div></footer>';
 
-  h += '<div class="janela" id="janela" role="dialog" aria-modal="true"><button class="fechar" aria-label="Fechar">×</button><video id="cenaV" class="em-pe" controls playsinline></video></div>';
-  h += '<div class="luz" id="luz" role="dialog" aria-modal="true"><button class="fechar" aria-label="Fechar">×</button><button class="ant" aria-label="Anterior">‹</button><img alt=""><button class="prox" aria-label="Próxima">›</button><span class="cont"></span></div>';
+  h += '<div class="janela" id="janela" role="dialog" aria-modal="true"><button class="fechar" aria-label="Fechar">×</button><video id="cenaV" class="em-pe" controls playsinline></video><a class="bt dourado baixa-um" id="baixaV">' + ICO.baixar + 'Baixar este vídeo</a></div>';
+  h += '<div class="luz" id="luz" role="dialog" aria-modal="true"><button class="fechar" aria-label="Fechar">×</button><button class="ant" aria-label="Anterior">‹</button><img alt=""><button class="prox" aria-label="Próxima">›</button><span class="cont"></span><a class="bt dourado baixa-um" id="baixaF">' + ICO.baixar + 'Baixar esta foto</a></div>';
+  // Link para baixar um arquivo: o original no Drive (id do arquivo) ou, sem id, a versão do site
+  function link(a, arq, idDrive, nome) {
+    if (idDrive) { a.href = 'https://drive.google.com/uc?export=download&id=' + idDrive; a.removeAttribute('download'); a.target = '_blank'; a.rel = 'noopener'; }
+    else { a.href = arq; a.setAttribute('download', nome); a.removeAttribute('target'); }
+  }
+  function nomeArq(arq, pre) { return (E.prefixo || 'darzan') + '-' + pre + '-' + arq.split('/').pop().split('?')[0]; }
   document.getElementById('app').innerHTML = h;
+  var bf = document.querySelector('.ev-baixa-filme');
+  if (bf) link(bf, f.video, f.drive, nomeArq(f.video, 'filme'));
   if (E.posCelular) document.documentElement.style.setProperty('--pos-cel', E.posCelular);
   if (E.aspectoCelular) document.documentElement.style.setProperty('--asp-cel', E.aspectoCelular);
 
@@ -76,6 +84,7 @@
   document.querySelectorAll('.ev-v').forEach(function (b) {
     b.addEventListener('click', function () {
       var c = todos[+b.dataset.c]; if (fv) fv.pause();
+      link(document.getElementById('baixaV'), c.video, c.drive, nomeArq(c.video, 'video'));
       cv.poster = c.capa; cv.src = c.video; jan.classList.add('on'); cv.play().catch(function () {});
     });
   });
@@ -83,7 +92,7 @@
 
   // Fotos em tela cheia
   var luz = document.getElementById('luz'), li = luz.querySelector('img'), lc = luz.querySelector('.cont'), at = 0, x0 = null;
-  function mostra(i) { at = (i + fotos.length) % fotos.length; li.src = fotos[at]; lc.textContent = (at + 1) + ' / ' + fotos.length; }
+  function mostra(i) { at = (i + fotos.length) % fotos.length; li.src = fotos[at]; link(document.getElementById('baixaF'), fotos[at], (E.fotosDrive || [])[at], nomeArq(fotos[at], 'foto')); lc.textContent = (at + 1) + ' / ' + fotos.length; }
   document.querySelectorAll('.ev-f').forEach(function (b) { b.addEventListener('click', function () { mostra(+b.dataset.f); luz.classList.add('on'); }); });
   luz.addEventListener('click', function (e) {
     if (e.target.classList.contains('ant')) mostra(at - 1); else if (e.target.classList.contains('prox')) mostra(at + 1);
