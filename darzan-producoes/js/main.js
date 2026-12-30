@@ -4,13 +4,20 @@
    ===================================================================== */
 
 const TIPOS = {
-  'filme': 'Filme',
-  'teaser': 'Teaser',
-  'cerimonia': 'Cerimônia na íntegra',
-  'motion': 'Vídeo com motion',
-  'empresa': 'Vídeo para empresa',
+  'casamento': 'Casamento',
+  'festa': 'Festa e família',
+  'empresa': 'Empresa',
   'depoimento': 'Depoimento'
 };
+/* área de cada vídeo do bucket: pela pasta (casamentos/, festas/, empresas/, stories/, depoimentos/) ou pelo nome */
+const AREA_PELA_PASTA = { casamentos: 'casamento', festas: 'festa', empresas: 'empresa', stories: 'story', depoimentos: 'depoimento' };
+const AREA_PELO_NOME = [
+  ['depoimento', /depoimento|feedback/i],
+  ['story', /(^|[-_ ])(story|stories|reels?|vertical)([-_ ]|$)/i],
+  ['festa', /anivers|infantil|(^|[-_ ])ch[aá]([-_ ]|$)|beb[eê]|revela|15[-_ ]?anos|debutante|batizado/i],
+  ['empresa', /empresa|institucional|corporativ|cl[ií]nica|cirurgi|pl[aá]stica|comercial/i]
+];
+let DEPOS = [];
 
 /* recarregou a página: volta sempre para o começo (não para onde estava) */
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -263,7 +270,7 @@ function videoCard(v, i, { lista, classe, tag, vazio }) {
       ${info && v.duracao ? `<span class="media-card__tempo">${esc(v.duracao)}</span>` : ''}
       ${v.titulo || tag ? `<div class="media-card__info">
         ${tag ? `<span class="media-card__cat">${esc(tag)}</span>` : ''}
-        <strong>${esc(v.titulo)}</strong>
+        ${v.titulo ? `<strong>${esc(v.titulo)}</strong>` : ''}
       </div>` : ''}
     </${el}>`;
 }
@@ -278,7 +285,7 @@ function bindCards(grid) {
   // prévia ao passar o mouse (vídeos da Cloudflare R2): carrega a versão leve só nessa hora
   const temMouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   $$('[data-index]', grid).forEach(card => {
-    const lista = card.dataset.lista === 'stories' ? STORIES : VIDEOS;
+    const lista = card.dataset.lista === 'stories' ? STORIES : card.dataset.lista === 'depo' ? DEPOS : VIDEOS;
     const info = parseVideo(lista[card.dataset.index].video);
     if (!temMouse || !info || !info.leve) return;
     const media = $('.media-card__media', card);
@@ -304,8 +311,8 @@ function bindCards(grid) {
   });
   $$('[data-index]', grid).forEach(card => {
     card.addEventListener('click', () => {
-      const vertical = card.dataset.lista === 'stories';
-      const item = (vertical ? STORIES : VIDEOS)[card.dataset.index];
+      const vertical = card.dataset.lista !== 'filmes';
+      const item = (card.dataset.lista === 'stories' ? STORIES : card.dataset.lista === 'depo' ? DEPOS : VIDEOS)[card.dataset.index];
       openVideo(item, vertical);
     });
   });
@@ -328,7 +335,7 @@ function renderVideos() {
   grid.innerHTML = VIDEOS.map((v, i) => videoCard(v, i, {
     lista: 'filmes',
     classe: 'media-card film-card',
-    tag: v.detalhe || [TIPOS[v.tipo], v.evento].filter(Boolean).join(' · '),
+    tag: v.detalhe || TIPOS[v.tipo] || '',
     vazio: ''
   })).join('') + cartaoVazio('media-card film-card', 'Em breve').repeat(vagas(reais.length, 3));
   bindCards(grid);
@@ -379,11 +386,12 @@ function openVideo(v, vertical) {
   const formato = vertical || info.tipo === 'instagram' ? 'vertical' : 'horizontal';
   if (info.tipo === 'arquivo') {
     openModal(`<div class="modal__video modal__video--${formato} modal__video--arquivo"></div>`);
-    const msg = `Olá! Vi o vídeo "${v.titulo}" no seu site e quero um orçamento.`;
+    const nome = v.titulo || v.detalhe || TIPOS[v.tipo] || 'vídeo';
+    const msg = `Olá! Vi o vídeo "${nome}" no seu site e quero um orçamento.`;
     Player.criar($('#modalContent .modal__video'), {
       fontes: info.fontes,
       capa: v.capa || info.thumb || '',
-      titulo: v.titulo,
+      titulo: v.titulo || v.detalhe || '',
       whatsapp: SITE.whatsapp ? `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(msg)}` : ''
     });
     return;
@@ -447,6 +455,19 @@ function stepPhoto(step) {
 }
 
 /* ---------- Feedbacks ---------- */
+/* depoimentos em vídeo (e, sem texto escrito ainda, os espaços vazios somem) */
+function renderDepoimentos() {
+  const caixa = $('#depoVideos');
+  if (!caixa) return;
+  caixa.hidden = !DEPOS.length;
+  caixa.innerHTML = DEPOS.map((v, i) => videoCard(v, i, { lista: 'depo', classe: 'media-card story-card depo-card', tag: '', vazio: '' })).join('');
+  bindCards(caixa);
+  observarReveal(caixa);
+  const semTexto = FEEDBACKS.every(f => !f.texto);
+  $('#feedbackTrack').hidden = semTexto && DEPOS.length > 0;
+  $('.feedback-nav').hidden = semTexto && DEPOS.length > 0;
+}
+
 function renderFeedbacks() {
   const track = $('#feedbackTrack');
   track.innerHTML = FEEDBACKS.map(f => {
@@ -501,19 +522,6 @@ function renderFeedbacks() {
    - "depoimento" vai para o filtro Depoimentos; "story-1" aparece sem título
    - ordem: teasers, casal, making of, festa, trends, depoimentos, takes (mais novo primeiro em cada grupo)
    - à mão (opcional): lista.json no bucket com { "nome": { "titulo", "detalhe", "tipo", "ordem" } } */
-const TIPO_PELO_NOME = [
-  ['depoimento', /depoimento|feedback/i],
-  ['cerimonia', /cerim[oô]nia|[ií]ntegra/i],
-  ['teaser', /teaser|trailer/i],
-  ['motion', /motion|vinheta|anima[cç]/i],
-  ['empresa', /empresa|institucional|corporativ|comercial/i]
-];
-const EVENTO_PELO_NOME = [
-  ['Casamento', /casamento|wedding|noiv/i],
-  ['Aniversário', /anivers|15[-_ ]?anos|debutante/i],
-  ['Chá revelação', /ch[aá][-_ ]?(de[-_ ])?revela/i],
-  ['Empresa', /empresa|institucional|corporativ|comercial/i]
-];
 
 const ACENTOS = {
   leticia: 'letícia', helloa: 'helloa', joao: 'joão', vitoria: 'vitória', antonio: 'antônio', lucia: 'lúcia',
@@ -562,7 +570,7 @@ function descreverNome(stem, tipo) {
 /* ordem dentro de um mesmo dia de envio: teasers e filmes primeiro, depoimentos e takes por último */
 function prioridade(item, stem) {
   const n = stem.toLowerCase();
-  if (item.tipo === 'teaser') return 0;
+  if (/teaser/.test(n)) return 0;
   if (item.tipo === 'cerimonia') return 2;
   if (item.tipo === 'depoimento') return 8;
   if (/take/.test(n)) return 9;
@@ -672,12 +680,17 @@ function aplicarLista(dados) {
         else if (!SITE.videoFundo) { SITE.videoFundo = video; mudouFundo = true; }
         return;
       }
-      const tipo = TIPOS[extra.tipo] ? extra.tipo : (TIPO_PELO_NOME.find(([, re]) => re.test(nome)) || ['filme'])[0];
-      const evento = extra.evento || (EVENTO_PELO_NOME.find(([, re]) => re.test(nome)) || [''])[0];
-      const nomeBonito = descreverNome(g.stem, tipo);
+      if (/(^|[-_ ])take([-_ ]|$)/i.test(nome)) return; /* takes soltos não vão para o site */
+      const pasta = g.stem.includes('/') ? g.stem.split('/')[0].toLowerCase() : '';
+      const area = extra.area || AREA_PELA_PASTA[pasta] || (AREA_PELO_NOME.find(([, re]) => re.test(nome)) || ['casamento'])[0];
+      const tipo = area === 'story' ? 'casamento' : area;
+      const evento = '';
+      /* sem o nome do casal (fica datado): só o que é o vídeo, ex. "Teaser", "Making of do noivo" */
+      const nb = descreverNome(g.stem, area === 'depoimento' ? 'depoimento' : 'filme');
+      const rotulo = area === 'depoimento' ? nb.detalhe : (nb.detalhe || (nb.titulo && !nb.titulo.includes('&') ? nb.titulo : ''));
       const item = {
-        titulo: extra.titulo != null ? extra.titulo : nomeBonito.titulo,
-        detalhe: extra.detalhe != null ? extra.detalhe : nomeBonito.detalhe,
+        titulo: extra.titulo || '',
+        detalhe: extra.detalhe != null ? extra.detalhe : rotulo,
         tipo, evento, video,
         capa: extra.capa || '',
         duracao: extra.duracao || ''
@@ -685,7 +698,8 @@ function aplicarLista(dados) {
       novos.push({
         item, stem: g.stem, dia: g.enviado.slice(0, 10), enviado: g.enviado,
         ordem: typeof extra.ordem === 'number' ? extra.ordem : null,
-        story: extra.lista === 'stories' || /story|stories|vertical|reels?/i.test(nome)
+        area,
+        story: extra.lista === 'stories' || area === 'story'
       });
     });
   /* ordem: "ordem" do lista.json (se tiver); senão teasers primeiro, depois vídeos de casal,
@@ -696,7 +710,9 @@ function aplicarLista(dados) {
     if (pa !== pb) return pa - pb;
     return a.enviado < b.enviado ? 1 : -1;
   });
-  novos.forEach(n => (n.story ? stories : filmes).push(n.item));
+  const depos = [];
+  novos.forEach(n => (n.area === 'depoimento' ? depos : n.story ? stories : filmes).push(n.item));
+  if (depos.length) { DEPOS = depos; renderDepoimentos(); }
 
   if (filmes.length) {
     VIDEOS.splice(0, VIDEOS.length, ...BASE.videos, ...filmes);

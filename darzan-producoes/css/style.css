@@ -1611,3 +1611,32 @@ p { margin: 0; }
   .story-grid::-webkit-scrollbar { display: none; }
   .story-grid > .media-card { flex: 0 0 38%; scroll-snap-align: start; }
 }
+
+/* =====================================================================
+   FILMES EM MOSAICO (jan/2026, pedido do João): sem nome do casal,
+   o primeiro grande e os outros em volta, pouco espaço entre eles.
+   A etiqueta (Teaser, Making of...) aparece ao passar o mouse.
+   ===================================================================== */
+@media (min-width: 641px) {
+  .film-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; grid-auto-flow: dense; }
+  .film-grid > .film-card:first-child:not(.is-empty) { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
+  .film-card { border-radius: 14px; }
+}
+@media (hover: hover) {
+  .film-card .media-card__info { opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .35s var(--ease); }
+  .film-card:hover .media-card__info { opacity: 1; transform: none; }
+  .film-card:not(.is-empty)::after { opacity: 0; transition: opacity .35s; }
+  .film-card:hover::after { opacity: 1; }
+  .film-card .media-card__play { opacity: .85; }
+}
+.film-card .media-card__info { left: 16px; right: 16px; bottom: 12px; }
+
+/* depoimentos em vídeo (em pé), na parte de Feedbacks */
+.depo-videos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 34px; }
+.depo-videos[hidden] { display: none; }
+.feedback-track[hidden], .feedback-nav[hidden] { display: none; }
+@media (max-width: 760px) {
+  .depo-videos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -18px 28px; padding: 0 18px 4px; scrollbar-width: none; }
+  .depo-videos::-webkit-scrollbar { display: none; }
+  .depo-videos > .media-card { flex: 0 0 62%; scroll-snap-align: start; }
+}
